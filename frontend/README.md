@@ -67,4 +67,4 @@ Tailwind v4 butuh Chrome 111+, Safari 16.4+, atau Firefox 128+. Browser yang leb
 
 ## Font
 
-Inter (400, 500, 600) dimuat dari Google Fonts di semua halaman; halaman Login juga memuat Plus Jakarta Sans. Tanpa internet, browser memakai font sistem.
+Inter dimuat dari Google Fonts (400, 500, 600 di halaman dalam aplikasi; halaman Login juga 700). Inter satu-satunya keluarga font yang dipakai, sesuai `DESIGN.md`. Tanpa internet, browser memakai font sistem.
