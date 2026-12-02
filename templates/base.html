@@ -47,7 +47,7 @@
     </script>
 
     <!-- CSS hasil build (sumber: frontend/src). Naikkan angka v setiap selesai build ulang. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=13) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=14) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/legacy.css', v=11) }}">
 
     {% block head %}{% endblock %}
@@ -764,7 +764,7 @@
                     console.error('Widget chat error:', error);
                     const typingEl = document.getElementById(typingId);
                     if (typingEl) typingEl.remove();
-                    addMessage(`⚠️ ${error.message}`, 'bot text-danger');
+                    addMessage(error.message, 'bot text-danger');
                 })
                 .finally(() => {
                     inputBox.disabled = false;

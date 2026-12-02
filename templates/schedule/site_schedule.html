@@ -1,496 +1,220 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
 {% block head %}
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-    .fc {
-        background-color: #ffffff;
-        border-radius: 1.25rem;
-        box-shadow: 0 10px 30px -5px rgba(0,0,0,0.08);
-        padding: 24px;
-        border: none;
-    }
-    
-    .fc-theme-standard td, .fc-theme-standard th {
-        border-color: #f1f5f9;
-    }
-    
-    .fc-day-today {
-        background-color: rgba(79, 70, 229, 0.03) !important;
-    }
-    
-    .modal-content {
-        border-radius: 1.25rem;
-        border: none;
-        box-shadow: 0 20px 50px -10px rgba(0,0,0,0.2);
-    }
-    
-    .modal-header, .modal-footer {
-        border: none;
-        background: #f8fafc;
-    }
-    
-    .modal-header {
-        border-top-left-radius: 1.25rem;
-        border-top-right-radius: 1.25rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    
-    .modal-footer {
-        border-bottom-left-radius: 1.25rem;
-        border-bottom-right-radius: 1.25rem;
-        border-top: 1px solid #f1f5f9;
-    }
-    
-    .form-control, .form-select {
-        border-radius: 0.75rem;
-        border: 1px solid #e2e8f0;
-        background-color: #f8fafc;
-        padding: 0.6rem 1rem;
-    }
-    
-    .form-control:focus, .form-select:focus {
-        border-color: #4f46e5;
-        background-color: #ffffff;
-        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
-    }
-    
-    /* High Performance Event Styling for Calendar */
-    .fc-event {
-        cursor: pointer;
-        border-radius: 4px;
-        padding: 1px 4px;
-        margin-bottom: 2px;
-        font-size: 0.74rem !important;
-        font-weight: 600;
-        line-height: 1.25;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-        border: none !important;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    
-    .fc-event:hover {
-        transform: scale(1.01);
-        z-index: 10;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-    }
+{% endblock %}
 
-    .fc-daygrid-event-harness {
-        margin-bottom: 1px !important;
-    }
-
-    .fc-daygrid-day-frame {
-        min-height: 110px;
-    }
-
-    .fc-daygrid-more-link {
-        font-size: 0.74rem !important;
-        font-weight: 700 !important;
-        color: #4f46e5 !important;
-        background: #eef2ff !important;
-        padding: 2px 8px !important;
-        border-radius: 12px !important;
-        margin-top: 2px !important;
-        display: inline-block !important;
-        text-decoration: none !important;
-        transition: all 0.15s ease;
-    }
-
-    .fc-daygrid-more-link:hover {
-        background: #4f46e5 !important;
-        color: #ffffff !important;
-    }
-
-    .fc-expandToggleBtn-button {
-        display: inline-flex !important;
-        align-items: center !important;
-        vertical-align: middle !important;
-        font-size: 0.82rem !important;
-        font-weight: 600 !important;
-        border-radius: 8px !important;
-        padding: 0.35rem 0.85rem !important;
-        cursor: pointer !important;
-        transition: all 0.2s ease !important;
-        box-shadow: none !important;
-    }
-    
-    .fc-expandToggleBtn-button.btn-is-expanded {
-        background-color: #f8fafc !important;
-        border: 1px solid #cbd5e1 !important;
-        color: #334155 !important;
-    }
-    .fc-expandToggleBtn-button.btn-is-expanded:hover {
-        background-color: #e2e8f0 !important;
-        border-color: #94a3b8 !important;
-        color: #0f172a !important;
-    }
-
-    .fc-expandToggleBtn-button.btn-is-collapsed {
-        background-color: #4f46e5 !important;
-        border: 1px solid #4338ca !important;
-        color: #ffffff !important;
-    }
-    .fc-expandToggleBtn-button.btn-is-collapsed:hover {
-        background-color: #4338ca !important;
-        border-color: #3730a3 !important;
-    }
-    
-    .tech-check-item .form-check {
-        transition: all 0.2s ease;
-        border-color: #e2e8f0;
-        cursor: pointer;
-        user-select: none;
-    }
-    
-    .tech-check-item .form-check:hover {
-        border-color: #818cf8 !important;
-        background-color: #f8fafc !important;
-    }
-    
-    .tech-check-item .form-check.selected-tech-card {
-        border-color: #4f46e5 !important;
-        background-color: #eef2ff !important;
-    }
-    
-    .selected-tech-badge {
-        background-color: #ffffff;
-        border: 1px solid #cbd5e1;
-        color: #1e293b;
-        transition: all 0.15s ease-in-out;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-    
-    .selected-tech-badge:hover {
-        border-color: #94a3b8;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-</style>
+{% block page_head %}
+{% call page_head(site.name ~ ' - Team Schedule', back_url=(none if is_kantor_pusat else url_for('schedule.index')), back_label='Back to Sites') %}
+{% if is_kantor_pusat %}
+<button type="button" class="btn btn-primary ph-btn-main" data-bs-toggle="modal" data-bs-target="#deployTechModal">
+    <i class="bi bi-person-badge" aria-hidden="true"></i><span class="ph-btn-text">Assign Technician</span>
+</button>
+{% endif %}
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+{% if is_kantor_pusat %}
+<div class="sch-note" role="note">
+    <span class="jt-ico tone-brand" aria-hidden="true"><i class="bi bi-buildings-fill"></i></span>
+    <div>
+        <p class="sch-note-title">Jadwal Rutin Kantor Pusat: Tetap Senin - Jumat (09:00 - 17:00 WIB)</p>
+        <p>Karyawan Kantor Pusat otomatis mendapatkan jam kerja rutin <strong>09:00 s/d 17:00</strong> pada hari kerja (Senin - Jumat) serta <strong>Libur / Off Day</strong> pada akhir pekan (Sabtu &amp; Minggu). Jadwal telah tersinkronisasi otomatis dengan sistem absensi Odoo. Form cuti dan lembur tetap dapat digunakan sewaktu-waktu.</p>
+        <p class="sch-note-hint"><i class="bi bi-info-circle-fill" aria-hidden="true"></i>Kalender pada tab <strong>Schedule Plan</strong> di bawah khusus menampilkan teknisi yang ditugaskan (di-deploy) ke site tujuan.</p>
+    </div>
+</div>
+{% endif %}
+
+<ul class="nav nav-tabs sch-tabs flex-nowrap" id="scheduleTabs" role="tablist" aria-label="Tampilan jadwal">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="plan-tab" data-bs-toggle="tab" data-mode="plan" type="button" role="tab" aria-selected="true">
+            <i class="bi bi-calendar-event" aria-hidden="true"></i>Schedule Plan
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="realisasi-tab" data-bs-toggle="tab" data-mode="realisasi" type="button" role="tab" aria-selected="false">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>Absen
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="performance-tab" data-bs-toggle="tab" data-mode="performance" type="button" role="tab" aria-selected="false">
+            <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i>Dashboard Performa
+        </button>
+    </li>
+</ul>
+
+{% if is_kantor_pusat %}
+<!-- Bilah Schedule Plan untuk Kantor Pusat -->
+<div id="planDeploymentLegend" class="sch-bar">
+    <div class="sch-bar-main">
+        <span class="jt-ico jt-ico--sm tone-brand" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
         <div>
-            {% if not is_kantor_pusat %}
-            <a href="{{ url_for('schedule.index') }}" class="btn btn-outline-secondary btn-sm mb-2"><i class="bi bi-arrow-left"></i> Back to Sites</a>
-            {% endif %}
-            <div class="d-flex align-items-center flex-wrap gap-2">
-                <h2 class="fw-bold mb-0 fs-4 fs-md-2">{{ site.name }} - Team Schedule</h2>
-                {% if is_kantor_pusat %}
-                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2" style="font-size: 0.85rem;">
-                    <i class="bi bi-clock-history me-1"></i> Jadwal Tetap: Senin - Jumat (09:00 - 17:00)
-                </span>
-                {% endif %}
-            </div>
+            <p class="sch-bar-title">Kalender Deployment Teknisi</p>
+            <p class="sch-bar-sub">Menampilkan teknisi Kantor Pusat dan site yang di-deploy.</p>
         </div>
-        <div class="d-flex gap-2 flex-wrap w-100 w-md-auto">
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#deployTechModal">
+        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>Deploy Teknisi ke Site
+    </button>
+</div>
+{% endif %}
+
+<!-- Keterangan warna realisasi absensi. Warna sama dengan acara kalender (kelas tone-*). -->
+<div id="realisasiLegend" class="sch-bar d-none">
+    <div class="sch-bar-main">
+        <span class="jt-ico jt-ico--sm tone-ok" aria-hidden="true"><i class="bi bi-palette-fill"></i></span>
+        <div>
+            <p class="sch-bar-title">Keterangan Warna Realisasi Absensi</p>
+            <p class="sch-bar-sub">Status kehadiran dan jam kerja aktual teknisi berdasarkan data absensi</p>
+        </div>
+    </div>
+    <ul class="sch-keys" aria-label="Arti warna status absensi">
+        <li class="tone-ok">Ontime (Sesuai Jadwal)</li>
+        <li class="tone-warn">Terlambat / Pulang Cepat</li>
+        <li class="tone-bad">Alpha (Tidak Hadir)</li>
+        <li class="tone-violet">Lembur Resmi</li>
+        <li class="tone-brand">Hadir dalam Waktu Libur</li>
+        <li class="tone-info">Pengganti Cuti</li>
+        <li class="tone-mute">Libur / Belum Hadir</li>
+    </ul>
+</div>
+
+<!-- Jadwal hari ini. Isi dan judulnya diganti skrip menurut tab aktif. -->
+<section id="todayScheduleCard" class="jt-panel sch-today" aria-labelledby="todayTitleLabel">
+    <div class="jt-panel-head">
+        <span id="todayCardIcon" class="jt-ico jt-ico--sm tone-brand" aria-hidden="true"><i id="todayCardIconElement" class="bi bi-calendar2-check-fill"></i></span>
+        <div class="sch-today-text">
+            <div class="sch-today-title">
+                <h2 id="todayTitleLabel" class="jt-panel-title">Jadwal Hari Ini</h2>
+                <span id="todayDateLabel" class="jt-badge tone-brand">Memuat tanggal...</span>
+            </div>
+            <p id="todaySubLabel" class="sch-bar-sub">
+                {% if is_kantor_pusat %}
+                Pemetaan teknisi yang bertugas ke site vs standby di Kantor Pusat
+                {% else %}
+                Daftar teknisi dan shift yang bertugas hari ini di site {{ site.name }}
+                {% endif %}
+            </p>
+        </div>
+        <div id="todayActionButtons" class="jt-panel-tools">
             {% if is_kantor_pusat %}
-            <button class="btn btn-primary text-white fw-bold rounded-pill px-3 px-md-4 shadow-sm flex-grow-1 flex-md-grow-0" style="font-size: 0.9rem;" data-bs-toggle="modal" data-bs-target="#deployTechModal">
-                <i class="bi bi-person-badge me-2"></i>Assign Technician
+            <button type="button" class="btn btn-sm btn-primary" onclick="openDeployModalForDate(getLocalTodayStr())">
+                <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i> Deploy Hari Ini
+            </button>
+            {% else %}
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openDailySchedule(getLocalTodayStr())">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Atur Jadwal Hari Ini
             </button>
             {% endif %}
         </div>
     </div>
-
-    {% if is_kantor_pusat %}
-    <div class="alert alert-primary bg-primary-subtle text-primary border border-primary-subtle rounded-4 p-3 mb-4 d-flex align-items-center shadow-sm">
-        <div class="bg-primary text-white rounded-3 p-2 me-3 d-flex align-items-center justify-content-center shadow-sm" style="width: 48px; height: 48px; flex-shrink: 0;">
-            <i class="bi bi-buildings-fill fs-4"></i>
-        </div>
-        <div class="flex-grow-1">
-            <div class="fw-bold fs-6 text-dark mb-1">Jadwal Rutin Kantor Pusat: Tetap Senin - Jumat (09:00 - 17:00 WIB)</div>
-            <div class="small text-muted">
-                Karyawan Kantor Pusat otomatis mendapatkan jam kerja rutin <strong>09:00 s/d 17:00</strong> pada hari kerja (Senin - Jumat) serta <strong>Libur / Off Day</strong> pada akhir pekan (Sabtu & Minggu). Jadwal telah tersinkronisasi otomatis dengan sistem absensi Odoo. Form cuti dan lembur tetap dapat digunakan sewaktu-waktu.
-                <div class="mt-2 text-primary fw-semibold"><i class="bi bi-info-circle-fill me-1"></i>Kalender pada tab <strong>Schedule Plan</strong> di bawah khusus menampilkan teknisi yang ditugaskan (di-deploy) ke site tujuan.</div>
-            </div>
-        </div>
+    <div id="todayScheduleContent" class="jt-panel-body">
+        <div class="sch-loading"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Memuat jadwal teknisi hari ini...</div>
     </div>
-    {% endif %}
-    
-    <div class="row">
-        <div class="col-12">
-            <ul class="nav nav-tabs mb-4 border-0 flex-nowrap overflow-auto" id="scheduleTabs" role="tablist" style="scrollbar-width: none; -ms-overflow-style: none;">
-                <style>
-                    #scheduleTabs::-webkit-scrollbar { display: none; }
-                </style>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active px-4 py-2 fw-bold text-dark rounded-pill border-0 shadow-sm me-2" id="plan-tab" data-bs-toggle="tab" data-mode="plan" type="button" role="tab" aria-selected="true" style="background-color: #f1f5f9;">
-                        <i class="bi bi-calendar-event me-2 text-primary"></i>Schedule Plan
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link px-4 py-2 fw-bold text-secondary rounded-pill border-0 me-2" id="realisasi-tab" data-bs-toggle="tab" data-mode="realisasi" type="button" role="tab" aria-selected="false">
-                        <i class="bi bi-calendar-check me-2 text-success"></i>Absen
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link px-4 py-2 fw-bold text-secondary rounded-pill border-0 me-2" id="performance-tab" data-bs-toggle="tab" data-mode="performance" type="button" role="tab" aria-selected="false">
-                        <i class="bi bi-bar-chart-line-fill me-2 text-info"></i>Dashboard Performa
-                    </button>
-                </li>
-            </ul>
+</section>
 
-            {% if is_kantor_pusat %}
-            <!-- Schedule Plan Deployment Legend Bar for Kantor Pusat -->
-            <div id="planDeploymentLegend" class="card border-0 shadow-sm rounded-4 mb-3 p-3 bg-white">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div class="d-flex align-items-center">
-                        <div class="rounded-circle p-2 bg-primary bg-opacity-10 text-primary me-2">
-                            <i class="bi bi-geo-alt-fill fs-6"></i>
-                        </div>
-                        <div>
-                            <span class="fw-bold text-dark small text-uppercase">Kalender Deployment Teknisi</span>
-                            <div class="text-muted" style="font-size: 0.75rem;">Menampilkan teknisi Kantor Pusat dan site yang di-deploy.</div>
-                        </div>
-                    </div>
-                    <div>
-                        <button class="btn btn-sm btn-primary text-white rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#deployTechModal">
-                            <i class="bi bi-person-badge me-1"></i> Deploy Teknisi ke Site
-                        </button>
-                    </div>
+<div id="calendar" class="sch-cal"></div>
+
+<!-- Dashboard Performa -->
+<div id="performanceMonitoringView" class="sch-perf d-none">
+    <section class="jt-panel jt-panel--clip" aria-label="Ringkasan kehadiran bulan terpilih">
+        <div class="jt-panel-body jt-panel-body--flush">
+            <div class="jt-kpis">
+                <div class="jt-kpi tone-ok">
+                    <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Ontime</div>
+                    <div class="jt-kpi-value" id="metricOntimePct">0%</div>
                 </div>
-            </div>
-            {% endif %}
-
-            <!-- Realisasi (Actual) Color Legend Bar -->
-            <div id="realisasiLegend" class="card border-0 shadow-sm rounded-4 mb-3 p-3 bg-white d-none">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div class="d-flex align-items-center">
-                        <div class="rounded-circle p-2 bg-success bg-opacity-10 text-success me-2">
-                            <i class="bi bi-palette-fill fs-6"></i>
-                        </div>
-                        <div>
-                            <span class="fw-bold text-dark small text-uppercase">Keterangan Warna Realisasi Absensi</span>
-                            <div class="text-muted" style="font-size: 0.75rem;">Status kehadiran dan jam kerja aktual teknisi berdasarkan data absensi</div>
-                        </div>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <span class="badge rounded-pill text-white px-3 py-2" style="background-color: #22c55e;">
-                            <i class="bi bi-check-circle-fill me-1"></i> Ontime (Sesuai Jadwal)
-                        </span>
-                        <span class="badge rounded-pill text-dark px-3 py-2" style="background-color: #facc15;">
-                            <i class="bi bi-clock-history me-1"></i> Terlambat / Pulang Cepat
-                        </span>
-                        <span class="badge rounded-pill text-white px-3 py-2" style="background-color: #ef4444;">
-                            <i class="bi bi-x-circle-fill me-1"></i> Alpha (Tidak Hadir)
-                        </span>
-                        <span class="badge rounded-pill text-white px-3 py-2" style="background-color: #8b5cf6;">
-                            <i class="bi bi-stopwatch-fill me-1"></i> Lembur Resmi
-                        </span>
-                        <span class="badge rounded-pill text-white px-3 py-2" style="background-color: #0284c7;">
-                            <i class="bi bi-calendar-check-fill me-1"></i> Hadir dalam Waktu Libur
-                        </span>
-                        <span class="badge rounded-pill text-white px-3 py-2" style="background-color: #0ea5e9;">
-                            <i class="bi bi-arrow-repeat me-1"></i> Pengganti Cuti
-                        </span>
-                        <span class="badge rounded-pill text-dark px-3 py-2" style="background-color: #cbd5e1;">
-                            <i class="bi bi-moon-stars-fill me-1"></i> Libur / Belum Hadir
-                        </span>
-                    </div>
+                <div class="jt-kpi tone-warn">
+                    <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Terlambat</div>
+                    <div class="jt-kpi-value" id="metricLatePct">0%</div>
                 </div>
-            </div>
-
-            <!-- Widget Jadwal Hari Ini -->
-            <div id="todayScheduleCard" class="card border-0 shadow-sm rounded-4 mb-3 bg-white">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 pb-2 border-bottom">
-                        <div class="d-flex align-items-center">
-                            <div class="rounded-circle p-2 bg-primary bg-opacity-10 text-primary me-2" id="todayCardIcon">
-                                <i class="bi bi-calendar2-check-fill fs-5" id="todayCardIconElement"></i>
-                            </div>
-                            <div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <h6 class="fw-bold mb-0 text-dark" id="todayTitleLabel">Jadwal Hari Ini</h6>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill small" id="todayDateLabel">Memuat tanggal...</span>
-                                </div>
-                                <div class="text-muted" style="font-size: 0.78rem;" id="todaySubLabel">
-                                    {% if is_kantor_pusat %}
-                                    Pemetaan teknisi yang bertugas ke site vs standby di Kantor Pusat
-                                    {% else %}
-                                    Daftar teknisi dan shift yang bertugas hari ini di site {{ site.name }}
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-2" id="todayActionButtons">
-                            {% if is_kantor_pusat %}
-                            <button type="button" class="btn btn-sm btn-primary text-white rounded-pill px-3 shadow-sm" onclick="openDeployModalForDate(getLocalTodayStr())">
-                                <i class="bi bi-geo-alt-fill me-1"></i> Deploy Hari Ini
-                            </button>
-                            {% else %}
-                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openDailySchedule(getLocalTodayStr())">
-                                <i class="bi bi-plus-circle me-1"></i> Atur Jadwal Hari Ini
-                            </button>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Dynamic Container for Today's Technicians -->
-                    <div id="todayScheduleContent">
-                        <div class="text-center py-2 text-muted small">
-                            <span class="spinner-border spinner-border-sm me-1 text-primary"></span> Memuat jadwal teknisi hari ini...
-                        </div>
-                    </div>
+                <div class="jt-kpi tone-bad">
+                    <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Alpha</div>
+                    <div class="jt-kpi-value" id="metricAlphaPct">0%</div>
                 </div>
-            </div>
-
-            <div id="calendar"></div>
-
-            <!-- Dashboard Performa View Container -->
-            <div id="performanceMonitoringView" class="d-none">
-                <div class="row g-2 g-md-3 mb-4">
-                    <div class="col-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-4 bg-white p-2 p-md-3 h-100 border-start border-4 border-success">
-                            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center">
-                                <div class="rounded-circle p-2 p-md-3 bg-success bg-opacity-10 text-success mb-2 mb-md-0 me-md-3">
-                                    <i class="bi bi-check-circle-fill fs-5 fs-md-4"></i>
-                                </div>
-                                <div class="text-center text-md-start">
-                                    <div class="text-muted small fw-semibold" style="font-size: 0.75rem;">Ontime</div>
-                                    <h3 class="fw-bold mb-0 text-dark fs-4 fs-md-3" id="metricOntimePct">0%</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-4 bg-white p-2 p-md-3 h-100 border-start border-4 border-warning">
-                            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center">
-                                <div class="rounded-circle p-2 p-md-3 bg-warning bg-opacity-10 text-warning mb-2 mb-md-0 me-md-3">
-                                    <i class="bi bi-clock-history fs-5 fs-md-4"></i>
-                                </div>
-                                <div class="text-center text-md-start">
-                                    <div class="text-muted small fw-semibold" style="font-size: 0.75rem;">Terlambat</div>
-                                    <h3 class="fw-bold mb-0 text-dark fs-4 fs-md-3" id="metricLatePct">0%</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-4 bg-white p-2 p-md-3 h-100 border-start border-4 border-danger">
-                            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center">
-                                <div class="rounded-circle p-2 p-md-3 bg-danger bg-opacity-10 text-danger mb-2 mb-md-0 me-md-3">
-                                    <i class="bi bi-x-circle-fill fs-5 fs-md-4"></i>
-                                </div>
-                                <div class="text-center text-md-start">
-                                    <div class="text-muted small fw-semibold" style="font-size: 0.75rem;">Alpha</div>
-                                    <h3 class="fw-bold mb-0 text-dark fs-4 fs-md-3" id="metricAlphaPct">0%</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-4 bg-white p-2 p-md-3 h-100 border-start border-4 border-info">
-                            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-center">
-                                <div class="rounded-circle p-2 p-md-3 bg-info bg-opacity-10 text-info mb-2 mb-md-0 me-md-3">
-                                    <i class="bi bi-people-fill fs-5 fs-md-4"></i>
-                                </div>
-                                <div class="text-center text-md-start">
-                                    <div class="text-muted small fw-semibold" style="font-size: 0.75rem;">Kehadiran</div>
-                                    <h3 class="fw-bold mb-0 text-dark fs-4 fs-md-3" id="metricTotalAttendance">0</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-4 mb-4">
-                    <!-- Chart Section -->
-                    <div class="col-lg-7">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-header bg-white border-bottom border-light p-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-                                <span class="fw-bold fs-6 fs-md-5 text-dark"><i class="bi bi-pie-chart-fill me-2 text-info"></i>Persentase Kehadiran Tim</span>
-                                <select class="form-select form-select-sm w-100 w-md-auto" style="max-width: 100%; width: auto;" id="perfMonthSelect" onchange="loadPerformanceData()">
-                                    <!-- Option akan di-generate via JS -->
-                                </select>
-                            </div>
-                            <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 300px;">
-                                <canvas id="attendanceChart" style="max-height: 280px;"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Top Performer / Least Performer -->
-                    <div class="col-lg-5">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-header bg-white border-bottom border-light p-3">
-                                <span class="fw-bold fs-5 text-dark"><i class="bi bi-trophy-fill me-2 text-warning"></i>Statistik Karyawan</span>
-                            </div>
-                            <div class="card-body">
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small fw-bold">Pilih Karyawan untuk Detail</label>
-                                    <select class="form-select" id="perfUserSelect" onchange="loadUserPerformanceDetail()">
-                                        <option value="">-- Semua Karyawan --</option>
-                                        {% for tech in technicians %}
-                                            <option value="{{ tech.id }}">{{ tech.name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                                <div id="userPerformanceDetail" class="d-none">
-                                    <div class="p-3 bg-light rounded-3 border mb-2">
-                                        <h6 class="fw-bold text-dark mb-3" id="updName">Nama Karyawan</h6>
-                                        <div class="d-flex justify-content-between mb-2 small">
-                                            <span class="text-success fw-bold">Ontime:</span>
-                                            <span id="updOntime" class="fw-bold">0</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between mb-2 small">
-                                            <span class="text-warning fw-bold">Terlambat:</span>
-                                            <span id="updLate" class="fw-bold">0</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between mb-2 small">
-                                            <span class="text-danger fw-bold">Alpha:</span>
-                                            <span id="updAlpha" class="fw-bold">0</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between mb-2 small">
-                                            <span class="text-info fw-bold">Lembur:</span>
-                                            <span id="updLembur" class="fw-bold">0 Jam</span>
-                                        </div>
-                                        <div class="progress mt-3" style="height: 10px;">
-                                            <div id="updProgressBar" class="progress-bar bg-success" role="progressbar" style="width: 0%;"></div>
-                                        </div>
-                                        <div class="text-center mt-1 small text-muted">Tingkat Kehadiran: <span id="updRate">0%</span></div>
-                                    </div>
-                                </div>
-                                <div id="userPerformanceEmpty" class="text-center p-4 text-muted">
-                                    <i class="bi bi-person-bounding-box fs-1 mb-2"></i>
-                                    <p class="mb-0 small">Pilih karyawan di atas untuk melihat detail performa pada bulan ini.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                    <div class="card-header bg-white border-bottom border-light p-3">
-                        <span class="fw-bold fs-5 text-dark"><i class="bi bi-list-columns me-2 text-primary"></i>Daftar Performa Teknisi</span>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light text-muted small text-uppercase">
-                                    <tr>
-                                        <th class="ps-4">Nama Teknisi</th>
-                                        <th class="text-center">Total Jadwal</th>
-                                        <th class="text-center">Ontime</th>
-                                        <th class="text-center">Terlambat</th>
-                                        <th class="text-center">Alpha</th>
-                                        <th class="text-center">Tingkat Kehadiran</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="performanceTableBody">
-                                    <tr>
-                                        <td colspan="6" class="text-center py-4 text-muted">Memuat data performa...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                <div class="jt-kpi tone-info">
+                    <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Kehadiran</div>
+                    <div class="jt-kpi-value" id="metricTotalAttendance">0</div>
                 </div>
             </div>
         </div>
+    </section>
+
+    <div class="sch-perf-grid">
+        <section class="jt-panel">
+            <div class="jt-panel-head">
+                <h2 class="jt-panel-title"><i class="bi bi-pie-chart-fill" aria-hidden="true"></i>Persentase Kehadiran Tim</h2>
+                <div class="jt-panel-tools">
+                    <select class="form-select form-select-sm" id="perfMonthSelect" onchange="loadPerformanceData()" aria-label="Pilih bulan">
+                        <!-- Option akan di-generate via JS -->
+                    </select>
+                </div>
+            </div>
+            <div class="jt-panel-body">
+                <div class="sch-chart"><canvas id="attendanceChart" role="img" aria-label="Diagram donat persentase kehadiran tim"></canvas></div>
+            </div>
+        </section>
+
+        <section class="jt-panel">
+            <div class="jt-panel-head">
+                <h2 class="jt-panel-title"><i class="bi bi-trophy-fill" aria-hidden="true"></i>Statistik Karyawan</h2>
+            </div>
+            <div class="jt-panel-body">
+                <label class="jt-label" for="perfUserSelect">Pilih Karyawan untuk Detail</label>
+                <select class="form-select" id="perfUserSelect" onchange="loadUserPerformanceDetail()">
+                    <option value="">-- Semua Karyawan --</option>
+                    {% for tech in technicians %}
+                        <option value="{{ tech.id }}">{{ tech.name }}</option>
+                    {% endfor %}
+                </select>
+                <div id="userPerformanceDetail" class="sch-stat d-none">
+                    <h3 class="sch-stat-name" id="updName">Nama Karyawan</h3>
+                    <dl>
+                        <div class="tone-ok"><dt>Ontime</dt><dd id="updOntime">0</dd></div>
+                        <div class="tone-warn"><dt>Terlambat</dt><dd id="updLate">0</dd></div>
+                        <div class="tone-bad"><dt>Alpha</dt><dd id="updAlpha">0</dd></div>
+                        <div class="tone-violet"><dt>Lembur</dt><dd id="updLembur">0 Jam</dd></div>
+                    </dl>
+                    <div class="jt-meter tone-ok" aria-hidden="true"><i id="updProgressBar" style="--w: 0%"></i></div>
+                    <p class="sch-stat-rate">Tingkat Kehadiran: <strong id="updRate">0%</strong></p>
+                </div>
+                <div id="userPerformanceEmpty" class="jt-empty">
+                    <i class="bi bi-person-bounding-box" aria-hidden="true"></i>
+                    <p>Pilih karyawan di atas untuk melihat detail performa pada bulan ini.</p>
+                </div>
+            </div>
+        </section>
     </div>
+
+    <section class="jt-panel jt-panel--clip">
+        <div class="jt-panel-head">
+            <h2 class="jt-panel-title"><i class="bi bi-list-columns" aria-hidden="true"></i>Daftar Performa Teknisi</h2>
+        </div>
+        <div class="jt-panel-body jt-panel-body--flush">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nama Teknisi</th>
+                            <th class="text-center">Total Jadwal</th>
+                            <th class="text-center">Ontime</th>
+                            <th class="text-center">Terlambat</th>
+                            <th class="text-center">Alpha</th>
+                            <th class="text-center">Tingkat Kehadiran</th>
+                        </tr>
+                    </thead>
+                    <tbody id="performanceTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">Memuat data performa...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 </div>
 
 <!-- Import Schedule Modal -->
@@ -626,7 +350,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn text-white fw-bold" style="background-color: #7c3aed;" onclick="openInputLemburModal(selectedDateStr)">
+                <button type="button" class="btn sch-btn-violet" onclick="openInputLemburModal(selectedDateStr)">
                     <i class="bi bi-stopwatch me-1"></i> Input Lembur
                 </button>
                 {% if is_kantor_pusat %}
@@ -665,13 +389,13 @@
                     
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">
+                            <label class="form-label text-muted small fw-bold">
                                 <i class="bi bi-calendar3 me-1 text-primary"></i> Tanggal Jadwal
                             </label>
                             <input type="text" class="form-control fw-bold bg-light" id="displayDate" disabled readonly>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">
+                            <label class="form-label text-muted small fw-bold">
                                 <i class="bi bi-clock-history me-1 text-primary"></i> Pilihan Shift <span class="text-danger">*</span>
                             </label>
                             <select class="form-select fw-semibold" id="assignShiftId" required>
@@ -683,7 +407,7 @@
                     <!-- Assign by Team (Optional) -->
                     <div class="mb-3 p-3 bg-light bg-opacity-50 border rounded-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label text-muted small fw-bold text-uppercase mb-0">
+                            <label class="form-label text-muted small fw-bold mb-0">
                                 <i class="bi bi-people-fill me-1 text-primary"></i> Assign Berdasarkan Tim (Opsional)
                             </label>
                             <span class="text-muted" style="font-size: 0.75rem;">Otomatis memilih seluruh anggota tim</span>
@@ -698,7 +422,7 @@
 
                     <!-- Add Technician Section -->
                     <div class="mb-2">
-                        <label class="form-label text-muted small fw-bold text-uppercase d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label text-muted small fw-bold d-flex justify-content-between align-items-center mb-2">
                             <span><i class="bi bi-person-check-fill me-1 text-primary"></i> Tambah Karyawan / Teknisi</span>
                             <span class="badge bg-primary rounded-pill px-3 py-1" id="selectedTechCountBadge">0 Karyawan Dipilih</span>
                         </label>
@@ -721,7 +445,7 @@
                         <!-- Selected Badges Container -->
                         <div class="mb-3 p-3 bg-light rounded-3 border">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.75rem;">
+                                <span class="small fw-bold text-secondary" style="font-size: 0.75rem;">
                                     Daftar Karyawan Terpilih:
                                 </span>
                                 <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 fw-semibold" id="btnClearSelectedTech" style="font-size: 0.8rem;">
@@ -816,11 +540,11 @@
                     <!-- Pilihan Tanggal & Mode -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Jadwal</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Jadwal</label>
                             <input type="date" class="form-control" id="swapDate" required onchange="loadDailyUsersForSwap()">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Jenis Perubahan</label>
+                            <label class="form-label text-muted small fw-bold">Jenis Perubahan</label>
                             <div class="d-flex gap-2 pt-1">
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" name="swapType" id="typeSwap" value="swap" checked onchange="toggleSwapMode()">
@@ -847,7 +571,7 @@
                         <div class="row g-3 align-items-center">
                             <div class="col-md-5">
                                 <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
-                                    <label class="form-label text-muted small fw-bold text-uppercase mb-1">Karyawan 1</label>
+                                    <label class="form-label text-muted small fw-bold mb-1">Karyawan 1</label>
                                     <select class="form-select mb-2" id="swapUser1" onchange="updateSwapPreview()">
                                         <option value="">-- Pilih Karyawan 1 --</option>
                                     </select>
@@ -863,7 +587,7 @@
                             </div>
                             <div class="col-md-5">
                                 <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
-                                    <label class="form-label text-muted small fw-bold text-uppercase mb-1">Karyawan 2</label>
+                                    <label class="form-label text-muted small fw-bold mb-1">Karyawan 2</label>
                                     <select class="form-select mb-2" id="swapUser2" onchange="updateSwapPreview()">
                                         <option value="">-- Pilih Karyawan 2 --</option>
                                     </select>
@@ -891,7 +615,7 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label text-muted small fw-bold text-uppercase">Karyawan</label>
+                                <label class="form-label text-muted small fw-bold">Karyawan</label>
                                 <select class="form-select" id="changeUser" onchange="updateChangeCurrentShift()">
                                     <option value="">-- Pilih Karyawan --</option>
                                 </select>
@@ -900,7 +624,7 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label text-muted small fw-bold text-uppercase">Ganti Menjadi Shift</label>
+                                <label class="form-label text-muted small fw-bold">Ganti Menjadi Shift</label>
                                 <select class="form-select" id="changeTargetShift">
                                     <option value="">-- Pilih Shift Baru --</option>
                                 </select>
@@ -913,7 +637,7 @@
 
                     <!-- Catatan / Alasan Opsional -->
                     <div class="mb-0">
-                        <label class="form-label text-muted small fw-bold text-uppercase">Catatan / Keterangan (Opsional)</label>
+                        <label class="form-label text-muted small fw-bold">Catatan / Keterangan (Opsional)</label>
                         <input type="text" class="form-control" id="swapNotes" placeholder="Contoh: Tukar shift karena keperluan mendesak...">
                     </div>
                 </div>
@@ -940,7 +664,7 @@
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Karyawan</label>
+                            <label class="form-label text-muted small fw-bold">Karyawan</label>
                             <select class="form-select" id="cutiUserId" required onchange="onCutiUserOrDateChange()">
                                 <option value="">-- Pilih Karyawan --</option>
                                 {% for tech in technicians %}
@@ -949,7 +673,7 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Jenis Cuti</label>
+                            <label class="form-label text-muted small fw-bold">Jenis Cuti</label>
                             <select class="form-select" id="cutiType" required>
                                 <option value="Cuti Tahunan">Cuti Tahunan</option>
                                 <option value="Cuti Sakit">Cuti Sakit</option>
@@ -959,15 +683,15 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Mulai Cuti</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Mulai Cuti</label>
                             <input type="date" class="form-control" id="cutiStartDate" required onchange="onCutiDateChange()">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Selesai Cuti</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Selesai Cuti</label>
                             <input type="date" class="form-control" id="cutiEndDate" required>
                         </div>
                         <div class="col-12">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Keterangan / Alasan</label>
+                            <label class="form-label text-muted small fw-bold">Keterangan / Alasan</label>
                             <textarea class="form-control" id="cutiReason" rows="2" placeholder="Catatan atau alasan cuti (opsional)..."></textarea>
                         </div>
                         
@@ -988,12 +712,12 @@
 
                         <!-- Bagian Pilih Pengganti yang Otomatis Muncul -->
                         <div class="col-12 d-none" id="replacementSection">
-                            <div class="p-3 rounded-4 border" style="background-color: #f0fdf4; border-color: #bbf7d0 !important;">
+                            <div class="p-3 rounded-4 sch-box-ok">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <label class="form-label small fw-bold text-success text-uppercase mb-0">
+                                    <label class="form-label small fw-bold sch-t-ok mb-0">
                                         <i class="bi bi-people-fill me-1"></i> Teknisi Pengganti (Off Day / Dari Shift Lainnya)
                                     </label>
-                                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-success fw-bold" onclick="onCutiUserOrDateChange()">
+                                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 sch-t-ok fw-bold" onclick="onCutiUserOrDateChange()">
                                         <i class="bi bi-arrow-clockwise me-1"></i>Refresh Daftar
                                     </button>
                                 </div>
@@ -1053,7 +777,7 @@
                         <div class="fw-bold text-primary" id="modalAssignDateAndShift">-</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold text-uppercase">Teknisi Pengganti (Off Day / Dari Shift Lainnya)</label>
+                        <label class="form-label text-muted small fw-bold">Teknisi Pengganti (Off Day / Dari Shift Lainnya)</label>
                         <div id="modalAssignLoading" class="text-muted small py-2 d-none">
                             <div class="spinner-border spinner-border-sm text-primary me-1"></div> Mencari teknisi...
                         </div>
@@ -1092,7 +816,7 @@
         <div class="modal-content">
             <div class="modal-header bg-light">
                 <h5 class="modal-title fw-bold">
-                    <i class="bi bi-stopwatch text-primary me-2" style="color: #7c3aed !important;"></i>Form Input Jadwal Lembur
+                    <i class="bi bi-stopwatch sch-ico-violet me-2"></i>Form Input Jadwal Lembur
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1100,7 +824,7 @@
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-12">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Teknisi</label>
+                            <label class="form-label text-muted small fw-bold">Teknisi</label>
                             <select class="form-select" id="lemburUserId" required>
                                 <option value="">-- Pilih Teknisi Yang Lembur --</option>
                                 {% for tech in technicians %}
@@ -1109,47 +833,47 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Mulai Lembur</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Mulai Lembur</label>
                             <input type="date" class="form-control" id="lemburStartDate" required onchange="onLemburDateOrTimeChange()">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Jam Mulai Lembur</label>
+                            <label class="form-label text-muted small fw-bold">Jam Mulai Lembur</label>
                             <input type="time" class="form-control" id="lemburStartTime" value="17:00" required onchange="onLemburDateOrTimeChange()">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Selesai Lembur</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Selesai Lembur</label>
                             <input type="date" class="form-control" id="lemburEndDate" required onchange="onLemburDateOrTimeChange()">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Jam Selesai Lembur</label>
+                            <label class="form-label text-muted small fw-bold">Jam Selesai Lembur</label>
                             <input type="time" class="form-control" id="lemburEndTime" value="21:00" required onchange="onLemburDateOrTimeChange()">
                         </div>
 
                         <!-- Live Duration Preview Badge -->
                         <div class="col-12">
-                            <div class="p-3 rounded-3 border d-flex align-items-center justify-content-between" style="background-color: #f5f3ff; border-color: #ddd6fe !important;">
-                                <div class="d-flex align-items-center">
-                                    <i class="bi bi-clock-history fs-4 me-3" style="color: #7c3aed;"></i>
+                            <div class="sch-dur" id="lemburDurationBox" data-state="ok">
+                                <div class="sch-dur-main">
+                                    <i class="bi bi-clock-history sch-dur-ico" aria-hidden="true"></i>
                                     <div>
-                                        <div class="small text-muted fw-semibold">Estimasi Durasi Kerja Lembur</div>
-                                        <div class="fw-bold fs-5" id="lemburDurationPreview" style="color: #5b21b6;">4.0 Jam</div>
+                                        <div class="sch-dur-label">Estimasi Durasi Kerja Lembur</div>
+                                        <div class="sch-dur-val" id="lemburDurationPreview" role="status">4.0 Jam</div>
                                     </div>
                                 </div>
-                                <span class="badge rounded-pill px-3 py-2 text-white" id="lemburValidationBadge" style="background-color: #7c3aed;">
+                                <span class="badge rounded-pill px-3 py-2 sch-b-violet-solid" id="lemburValidationBadge">
                                     <i class="bi bi-check-circle me-1"></i> Valid
                                 </span>
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Keterangan / Alasan Lembur (Opsional)</label>
+                            <label class="form-label text-muted small fw-bold">Keterangan / Alasan Lembur (Opsional)</label>
                             <textarea class="form-control" id="lemburReason" rows="2" placeholder="Contoh: Pekerjaan perbaikan mendesak chiller, pemeliharaan genset..."></textarea>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn text-white fw-bold px-4" id="btnSubmitLembur" style="background-color: #7c3aed;">
+                    <button type="submit" class="btn sch-btn-violet px-4" id="btnSubmitLembur">
                         <i class="bi bi-check-circle-fill me-1"></i> Simpan Jadwal Lembur
                     </button>
                 </div>
@@ -1177,7 +901,7 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label text-muted small fw-bold text-uppercase mb-0">Pilih Teknisi Kantor Pusat</label>
+                                <label class="form-label text-muted small fw-bold mb-0">Pilih Teknisi Kantor Pusat</label>
                                 <span class="small text-muted"><span id="deploySelectedCount" class="fw-bold text-primary">0</span> teknisi dipilih</span>
                             </div>
                             <!-- Live Filter / Search Input Teknisi -->
@@ -1188,6 +912,7 @@
                                     <i class="bi bi-x-lg"></i>
                                 </button>
                             </div>
+                            {# impeccable-disable-next-line cramped-padding: Claude 2026-12-02, false positive: padding comes from Bootstrap p-3 in legacy.css, which the static scan cannot load #}
                             <div class="border rounded-4 p-3" style="max-height: 200px; overflow-y: auto; background-color: #f8fafc;">
                                 <div id="deployTechLoading" class="text-center text-muted py-3">
                                     <div class="spinner-border spinner-border-sm text-info me-2" role="status"></div>
@@ -1207,16 +932,16 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Mulai</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Mulai</label>
                             <input type="date" class="form-control" id="deployStartDate" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Tanggal Selesai</label>
+                            <label class="form-label text-muted small fw-bold">Tanggal Selesai</label>
                             <input type="date" class="form-control" id="deployEndDate" required>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Site Tujuan</label>
+                            <label class="form-label text-muted small fw-bold">Site Tujuan</label>
                             <!-- Live Filter / Search Input Site Tujuan -->
                             <div class="input-group input-group-sm mb-2">
                                 <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
@@ -1243,7 +968,7 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label text-muted small fw-bold text-uppercase">Catatan / Keterangan Penugasan (Opsional)</label>
+                            <label class="form-label text-muted small fw-bold">Catatan / Keterangan Penugasan (Opsional)</label>
                             <textarea class="form-control" id="deployNotes" rows="2" placeholder="Contoh: Bantuan troubleshooting chiller, overhaul trafo, instalasi panel..." oninput="updateDeploySummary()"></textarea>
                             <div class="small text-muted mt-1">
                                 <i class="bi bi-info-circle me-1"></i>Catatan ini akan tampil pada kartu Jadwal Hari Ini
@@ -1285,6 +1010,18 @@
     let availableShifts = [];
     let currentMode = 'plan';
     var selectedDeployTechIds = new Set();
+
+    // Warna acara dari Python berupa heksadesimal. Dipetakan ke rona token supaya kalender dan daftar harian ikut tema terang dan gelap.
+    const EVENT_TONES = {
+        '#22c55e': 'ok',
+        '#eab308': 'warn', '#facc15': 'warn',
+        '#f59e0b': 'orange',
+        '#ef4444': 'bad',
+        '#8b5cf6': 'violet', '#7c3aed': 'violet',
+        '#0284c7': 'brand',
+        '#0ea5e9': 'info',
+        '#94a3b8': 'mute', '#6b7280': 'mute', '#cbd5e1': 'mute'
+    };
 
     // Technician data for Assign Shift multi-select
     const allTechsList = [
@@ -1512,9 +1249,9 @@
         // MODE ABSEN (Realisasi): Menampilkan Rekap & Daftar Kehadiran Aktual Teknisi
         // =========================================================================
         if (currentMode === 'realisasi') {
-            if (titleLabel) titleLabel.innerHTML = '<i class="bi bi-person-check-fill text-success me-2"></i>Realisasi Absensi Hari Ini';
-            if (iconDiv) iconDiv.className = 'rounded-circle p-2 bg-success bg-opacity-10 text-success me-2';
-            if (iconElem) iconElem.className = 'bi bi-person-check-fill fs-5 text-success';
+            if (titleLabel) titleLabel.textContent = 'Realisasi Absensi Hari Ini';
+            if (iconDiv) iconDiv.className = 'jt-ico jt-ico--sm tone-ok';
+            if (iconElem) iconElem.className = 'bi bi-person-check-fill';
             if (subLabel) subLabel.innerHTML = 'Status kehadiran teknisi hari ini berdasarkan data absensi (Ontime, Terlambat, Alpha, Libur/Cuti)';
             if (actionBtns) {
                 actionBtns.innerHTML = `
@@ -1569,7 +1306,7 @@
                     badgeIcon = 'bi-moon-stars';
                 } else if (isOt || sLower.includes('lembur')) {
                     category = 'lembur';
-                    badgeClass = 'text-white';
+                    badgeClass = 'sch-b-violet';
                     badgeIcon = 'bi-stopwatch';
                 } else if (actualIn) {
                     category = 'ontime';
@@ -1652,8 +1389,8 @@
                         <i class="bi bi-x-circle-fill me-1 text-danger"></i>Alpha <span class="badge bg-danger text-white ms-1">${alphaCount}</span>
                     </button>
                     ${lemburCount > 0 ? `
-                    <button type="button" class="btn btn-sm rounded-pill px-3 py-1 att-filter-btn" data-filter="lembur" onclick="filterTodayAttendance('lembur')" style="color: #8b5cf6; border: 1px solid #8b5cf6;">
-                        <i class="bi bi-stopwatch-fill me-1" style="color: #8b5cf6;"></i>Lembur <span class="badge text-white ms-1" style="background-color: #8b5cf6;">${lemburCount}</span>
+                    <button type="button" class="btn btn-sm rounded-pill px-3 py-1 att-filter-btn sch-chip-violet" data-filter="lembur" onclick="filterTodayAttendance('lembur')">
+                        <i class="bi bi-stopwatch-fill me-1"></i>Lembur <span class="badge sch-b-violet ms-1">${lemburCount}</span>
                     </button>` : ''}
                     ${leaveCount > 0 ? `
                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 att-filter-btn" data-filter="libur" onclick="filterTodayAttendance('libur')">
@@ -1700,7 +1437,7 @@
                                             ${t.nrp ? `<div class="text-muted small" style="font-size: 0.72rem;">NRP: ${t.nrp}</div>` : ''}
                                         </div>
                                     </div>
-                                    <span class="badge ${t.badgeClass} rounded-pill px-2 py-1 flex-shrink-0" style="font-size: 0.72rem; ${t.category === 'lembur' ? 'background-color: #8b5cf6;' : ''}">
+                                    <span class="badge ${t.badgeClass} rounded-pill px-2 py-1 flex-shrink-0" style="font-size: 0.72rem;">
                                         <i class="bi ${t.badgeIcon} me-1"></i>${t.status}
                                     </span>
                                 </div>
@@ -1730,9 +1467,9 @@
         // =========================================================================
         // MODE SCHEDULE PLAN: Pemetaan Penugasan / Deploy ke Site (HQ) / Shift Site
         // =========================================================================
-        if (titleLabel) titleLabel.innerHTML = '<i class="bi bi-calendar2-check-fill text-primary me-2"></i>Jadwal Hari Ini';
-        if (iconDiv) iconDiv.className = 'rounded-circle p-2 bg-primary bg-opacity-10 text-primary me-2';
-        if (iconElem) iconElem.className = 'bi bi-calendar2-check-fill fs-5 text-primary';
+        if (titleLabel) titleLabel.textContent = 'Jadwal Hari Ini';
+        if (iconDiv) iconDiv.className = 'jt-ico jt-ico--sm tone-brand';
+        if (iconElem) iconElem.className = 'bi bi-calendar2-check-fill';
         if (subLabel) {
             subLabel.innerHTML = isKP 
                 ? 'Pemetaan teknisi yang bertugas ke site vs standby di Kantor Pusat' 
@@ -1828,7 +1565,7 @@
                                             </div>
                                         </div>
                                         <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                            <span class="badge text-white rounded-pill px-2 py-1" style="background-color: #0284c7; font-size: 0.72rem;">
+                                            <span class="badge sch-b-brand rounded-pill px-2 py-1" style="font-size: 0.72rem;">
                                                 <i class="bi bi-people-fill me-1"></i>${group.techs.length} Teknisi
                                             </span>
                                             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 border" onclick="editSiteDeploymentToday(${group.siteId})" title="Edit orang & note untuk site ini" style="font-size: 0.75rem;">
@@ -2030,17 +1767,7 @@
                 const targetBtn = this || event.target.closest('button[data-bs-toggle="tab"]') || event.target;
                 currentMode = targetBtn ? (targetBtn.getAttribute('data-mode') || 'plan') : 'plan';
                 
-                // Styling active tab
-                tabs.forEach(t => {
-                    t.classList.remove('text-dark', 'shadow-sm');
-                    t.classList.add('text-secondary');
-                    t.style.backgroundColor = 'transparent';
-                });
-                if (targetBtn && targetBtn.classList) {
-                    targetBtn.classList.remove('text-secondary');
-                    targetBtn.classList.add('text-dark', 'shadow-sm');
-                    targetBtn.style.backgroundColor = '#f1f5f9';
-                }
+                // Tampilan tab aktif diatur CSS lewat kelas .active dari Bootstrap Tab
                 
                 const realisasiLegend = document.getElementById('realisasiLegend');
                 const pView = document.getElementById('performanceMonitoringView');
@@ -2129,6 +1856,11 @@
             },
             eventClick: function(info) {
                 openEventDetails(info.event);
+            },
+            eventClassNames: function(arg) {
+                if (arg.event.display === 'background' || arg.event.display === 'inverse-background') return [];
+                const hex = String(arg.event.backgroundColor || arg.event.borderColor || '').toLowerCase();
+                return ['jt-ev', 'tone-' + (EVENT_TONES[hex] || 'brand')];
             },
             height: 'auto',
             dayMaxEvents: isCalendarExpanded ? false : 4,
@@ -2504,14 +2236,14 @@
             } else {
                 html = '<ul class="list-group list-group-flush">';
                 dayEvents.forEach(ev => {
-                    const techName = ev.title.split(' - ')[0];
-                    const badgeLabel = ev.extendedProps.is_deployed ? `<i class="bi bi-geo-alt-fill me-1"></i>${ev.extendedProps.site_name}` : ev.extendedProps.shift_name;
+                    const techName = escHtml(ev.title.split(' - ')[0]);
+                    const badgeLabel = ev.extendedProps.is_deployed ? `<i class="bi bi-geo-alt-fill me-1"></i>${escHtml(ev.extendedProps.site_name)}` : escHtml(ev.extendedProps.shift_name);
                     html += `<li class="list-group-item d-flex justify-content-between align-items-center p-3">
                         <div>
-                            <span class="badge me-2" style="background-color: ${ev.backgroundColor}">${badgeLabel}</span>
+                            <span class="badge me-2 sch-evb tone-${EVENT_TONES[String(ev.backgroundColor || '').toLowerCase()] || 'brand'}">${badgeLabel}</span>
                             <span class="fw-bold">${techName}</span>
-                            ${ev.extendedProps.is_deployed ? `<span class="badge bg-light text-dark border ms-1" style="font-size:0.75rem;">Shift: ${ev.extendedProps.shift_name} (${ev.extendedProps.expected_time})</span>` : ''}
-                            ${ev.extendedProps.is_overtime ? `<span class="badge ms-2" style="background-color: #8b5cf6;"><i class="bi bi-stopwatch me-1"></i>Lembur</span>` : ''}
+                            ${ev.extendedProps.is_deployed ? `<span class="badge bg-light text-dark border ms-1" style="font-size:0.75rem;">Shift: ${escHtml(ev.extendedProps.shift_name)} (${escHtml(ev.extendedProps.expected_time)})</span>` : ''}
+                            ${ev.extendedProps.is_overtime ? `<span class="badge sch-b-violet ms-2"><i class="bi bi-stopwatch me-1"></i>Lembur</span>` : ''}
                         </div>
                         <button class="btn btn-sm btn-outline-danger" onclick="deleteEventFromDaily('${ev.id}')"><i class="bi bi-trash"></i></button>
                     </li>`;
@@ -2589,13 +2321,20 @@
         new bootstrap.Modal(document.getElementById('assignShiftModal')).show();
     }
     
+    function escHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
     let currentEventId = null;
     let currentEventAssignmentIds = null;
     function openEventDetails(event) {
         currentEventId = event.id;
         currentEventAssignmentIds = (event.extendedProps && event.extendedProps.assignment_ids) ? event.extendedProps.assignment_ids.join(',') : event.id;
-        
-        const props = event.extendedProps || {};
+
+        // Semua teks dari API masuk ke innerHTML di bawah, jadi di-escape sekali di sini.
+        const rawProps = event.extendedProps || {};
+        const props = {};
+        Object.keys(rawProps).forEach(k => { props[k] = (typeof rawProps[k] === 'string') ? escHtml(rawProps[k]) : rawProps[k]; });
         let eDate = '';
         if (props.is_multiday && props.start_date && props.end_date) {
             const sFormatted = formatIndonesianDate(props.start_date);
@@ -2613,9 +2352,9 @@
         } else if (props.status === 'Alpha') {
             statusHtml = `<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Alpha</span>`;
         } else if (props.status === 'Hadir dalam Waktu Libur' || props.status === 'Hadir di Hari Libur' || (props.is_off_day && props.actual_in && props.actual_in !== '-' && !props.is_overtime)) {
-            statusHtml = `<span class="badge text-white" style="background-color: #0284c7;"><i class="bi bi-calendar-check me-1"></i> Hadir dalam Waktu Libur</span>`;
+            statusHtml = `<span class="badge sch-b-brand"><i class="bi bi-calendar-check me-1"></i> Hadir dalam Waktu Libur</span>`;
         } else if ((props.status === 'Lembur Hari Libur' || props.status === 'Lembur') && props.is_overtime) {
-            statusHtml = `<span class="badge" style="background-color: #8b5cf6"><i class="bi bi-stopwatch me-1"></i> Lembur</span>`;
+            statusHtml = `<span class="badge sch-b-violet"><i class="bi bi-stopwatch me-1"></i> Lembur</span>`;
         } else if (props.status === 'Libur') {
             statusHtml = `<span class="badge bg-secondary"><i class="bi bi-moon me-1"></i> Libur / Off Day</span>`;
         } else {
@@ -2639,7 +2378,7 @@
                 <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3 text-start border-warning">
                     <div class="fw-bold text-dark"><i class="bi bi-calendar-event me-1"></i> Jadwal Cuti: ${props.leave_type || 'Cuti'}</div>
                     ${props.leave_reason && props.leave_reason !== '-' ? `<div class="text-muted mt-1"><b>Alasan:</b> ${props.leave_reason}</div>` : ''}
-                    ${props.replacement_name ? `<div class="mt-1 text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Pengganti: ${props.replacement_name}</div>` : (props.replacement_status === 'pending' ? `<div class="mt-1 text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Belum Ada Pengganti</div>` : '')}
+                    ${props.replacement_name ? `<div class="mt-1 sch-t-ok fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Pengganti: ${props.replacement_name}</div>` : (props.replacement_status === 'pending' ? `<div class="mt-1 sch-t-bad fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Belum Ada Pengganti</div>` : '')}
                 </div>
             `;
         } else if (props.is_replacement) {
@@ -2654,13 +2393,13 @@
         let overtimeBanner = '';
         if (props.is_overtime) {
             overtimeBanner = `
-                <div class="alert py-2 px-3 small rounded-3 mb-3 text-start border" style="background-color: #f5f3ff; border-color: #ddd6fe; color: #5b21b6;">
+                <div class="alert sch-alert sch-alert-violet py-2 px-3 small rounded-3 mb-3 text-start">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="fw-bold"><i class="bi bi-stopwatch me-1"></i> Jadwal Lembur Resmi</div>
-                        <span class="badge rounded-pill text-white" style="background-color: #7c3aed;">${props.overtime_hours || 0} Jam</span>
+                        <span class="badge rounded-pill sch-b-violet-solid">${props.overtime_hours || 0} Jam</span>
                     </div>
                     <div class="mt-1 small"><b>Waktu:</b> ${props.overtime_start || '-'} s/d ${props.overtime_end || '-'}</div>
-                    ${props.overtime_reason && props.overtime_reason !== '-' ? `<div class="mt-1 small text-muted"><b>Keterangan:</b> ${props.overtime_reason}</div>` : ''}
+                    ${props.overtime_reason && props.overtime_reason !== '-' ? `<div class="mt-1 small sch-alert-sub"><b>Keterangan:</b> ${props.overtime_reason}</div>` : ''}
                 </div>
             `;
         }
@@ -2675,14 +2414,14 @@
                     <div class="d-flex align-items-center mb-2">
                         <i class="bi bi-geo-alt-fill text-primary fs-3 me-3"></i>
                         <div>
-                            <div class="text-muted small fw-bold text-uppercase">Lokasi Penugasan Site</div>
+                            <div class="text-muted small fw-bold">Lokasi Penugasan Site</div>
                             <h4 class="fw-bold text-dark mb-0">${props.site_name}</h4>
                         </div>
                     </div>
                     <div class="small text-muted mt-2">Teknisi dipetakan bertugas di site <b>${props.site_name}</b> pada tanggal ini.</div>
                     ${props.notes ? `
                     <div class="mt-3 p-2 px-3 rounded-3 bg-white border">
-                        <div class="text-muted small fw-bold text-uppercase"><i class="bi bi-sticky me-1 text-primary"></i>Catatan Penugasan / Work Order</div>
+                        <div class="text-muted small fw-bold"><i class="bi bi-sticky me-1 text-primary"></i>Catatan Penugasan / Work Order</div>
                         <div class="text-dark small mt-1">${props.notes}</div>
                     </div>` : ''}
                 </div>
@@ -2706,12 +2445,12 @@
                 rawDate = `${year}-${month}-${day}`;
             }
             unassignedOvertimeBanner = `
-                <div class="alert py-2 px-3 small rounded-3 mb-3 text-start border d-flex justify-content-between align-items-center" style="background-color: #f0f9ff; border-color: #bae6fd; color: #0369a1;">
+                <div class="alert sch-alert sch-alert-info py-2 px-3 small rounded-3 mb-3 text-start d-flex justify-content-between align-items-center">
                     <div>
                         <div class="fw-bold"><i class="bi bi-info-circle-fill me-1"></i> Hadir dalam Waktu Libur</div>
-                        <div class="small text-muted">Teknisi hadir tapi form lembur belum dibuat.</div>
+                        <div class="small sch-alert-sub">Teknisi hadir tapi form lembur belum dibuat.</div>
                     </div>
-                    <button type="button" class="btn btn-sm text-white fw-bold px-3 ms-2" style="background-color: #7c3aed; white-space: nowrap;" onclick="bootstrap.Modal.getInstance(document.getElementById('eventDetailsModal')).hide(); openInputLemburModal('${rawDate}', ${props.user_id});">
+                    <button type="button" class="btn btn-sm sch-btn-violet px-3 ms-2 text-nowrap" onclick="bootstrap.Modal.getInstance(document.getElementById('eventDetailsModal')).hide(); openInputLemburModal('${rawDate}', ${props.user_id});">
                         <i class="bi bi-plus-circle me-1"></i> Buat Lembur
                     </button>
                 </div>
@@ -2885,10 +2624,10 @@
                 }
 
                 const offGroup = document.createElement('optgroup');
-                offGroup.label = "🌟 Sedang Off Day / Libur (Disarankan)";
+                offGroup.label = "Sedang Off Day / Libur (Disarankan)";
 
                 const otherGroup = document.createElement('optgroup');
-                otherGroup.label = "⚡ Dari Shift Lainnya (Lembur / Pindah Shift)";
+                otherGroup.label = "Dari Shift Lainnya (Lembur / Pindah Shift)";
 
                 let countOff = 0;
                 let countOther = 0;
@@ -2967,7 +2706,7 @@
                 // Reload data
                 refetchAllCalendars();
                 loadLeavesData();
-                alert('Jadwal cuti berhasil disimpan!');
+                alert('Jadwal cuti berhasil disimpan');
             } else {
                 alert('Gagal menyimpan cuti: ' + res.error);
             }
@@ -3689,13 +3428,13 @@
         const previewContent = document.getElementById('swapVisualContent');
 
         if (u1) {
-            info1.innerHTML = `<span class="badge ${u1.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${u1.shift_name}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${u1.shift_time}</div>`;
+            info1.innerHTML = `<span class="badge ${u1.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${escHtml(u1.shift_name)}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${escHtml(u1.shift_time)}</div>`;
         } else {
             info1.innerHTML = '<span class="text-muted">Pilih karyawan untuk melihat jadwal</span>';
         }
 
         if (u2) {
-            info2.innerHTML = `<span class="badge ${u2.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${u2.shift_name}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${u2.shift_time}</div>`;
+            info2.innerHTML = `<span class="badge ${u2.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${escHtml(u2.shift_name)}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${escHtml(u2.shift_time)}</div>`;
         } else {
             info2.innerHTML = '<span class="text-muted">Pilih karyawan untuk melihat jadwal</span>';
         }
@@ -3703,23 +3442,23 @@
         if (u1 && u2) {
             if (u1.id === u2.id) {
                 previewBox.classList.remove('d-none');
-                previewContent.innerHTML = '<div class="col-12 text-danger fw-bold"><i class="bi bi-exclamation-circle me-1"></i> Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama!</div>';
+                previewContent.innerHTML = '<div class="col-12 text-danger fw-bold"><i class="bi bi-exclamation-circle me-1"></i> Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama</div>';
                 return;
             }
             previewBox.classList.remove('d-none');
             previewContent.innerHTML = `
                 <div class="col-6 border-end">
-                    <div class="text-muted fw-bold">${u1.name}</div>
+                    <div class="text-muted fw-bold">${escHtml(u1.name)}</div>
                     <div class="mt-1">
-                        <span class="text-decoration-line-through text-muted me-1">${u1.shift_name}</span> ➔ 
-                        <span class="badge bg-success">${u2.shift_name}</span>
+                        <span class="text-decoration-line-through text-muted me-1">${escHtml(u1.shift_name)}</span><i class="bi bi-arrow-right mx-1" aria-hidden="true"></i> 
+                        <span class="badge bg-success">${escHtml(u2.shift_name)}</span>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="text-muted fw-bold">${u2.name}</div>
+                    <div class="text-muted fw-bold">${escHtml(u2.name)}</div>
                     <div class="mt-1">
-                        <span class="text-decoration-line-through text-muted me-1">${u2.shift_name}</span> ➔ 
-                        <span class="badge bg-success">${u1.shift_name}</span>
+                        <span class="text-decoration-line-through text-muted me-1">${escHtml(u2.shift_name)}</span><i class="bi bi-arrow-right mx-1" aria-hidden="true"></i> 
+                        <span class="badge bg-success">${escHtml(u1.shift_name)}</span>
                     </div>
                 </div>
             `;
@@ -3771,13 +3510,13 @@
             payload.user_id_2 = parseInt(document.getElementById('swapUser2').value);
 
             if (!payload.user_id_1 || !payload.user_id_2) {
-                alert('Pilih kedua karyawan yang akan ditukar shiftnya!');
+                alert('Pilih kedua karyawan yang akan ditukar shiftnya');
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Simpan Perubahan Shift';
                 return;
             }
             if (payload.user_id_1 === payload.user_id_2) {
-                alert('Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama!');
+                alert('Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama');
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Simpan Perubahan Shift';
                 return;
@@ -3787,7 +3526,7 @@
             payload.target_shift_id = parseInt(document.getElementById('changeTargetShift').value);
 
             if (!payload.user_id || !payload.target_shift_id) {
-                alert('Pilih karyawan dan shift baru yang dituju!');
+                alert('Pilih karyawan dan shift baru yang dituju');
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Simpan Perubahan Shift';
                 return;
@@ -3844,6 +3583,7 @@
         const eDateInput = document.getElementById('lemburEndDate');
         const eTimeInput = document.getElementById('lemburEndTime');
         const preview = document.getElementById('lemburDurationPreview');
+        const box = document.getElementById('lemburDurationBox');
         const badge = document.getElementById('lemburValidationBadge');
         const btn = document.getElementById('btnSubmitLembur');
 
@@ -3868,16 +3608,15 @@
 
         if (diffMs <= 0) {
             preview.innerText = "Waktu selesai harus lebih besar dari mulai";
-            preview.style.color = "#dc2626";
-            badge.className = "badge rounded-pill px-3 py-2 bg-danger text-white";
+            box.dataset.state = 'bad';
+            badge.className = "badge rounded-pill px-3 py-2 sch-b-bad-solid";
             badge.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Tidak Valid';
             btn.disabled = true;
         } else {
             const hours = (diffMs / (1000 * 60 * 60)).toFixed(1);
             preview.innerText = `${hours} Jam`;
-            preview.style.color = "#5b21b6";
-            badge.className = "badge rounded-pill px-3 py-2 text-white";
-            badge.style.backgroundColor = "#7c3aed";
+            box.dataset.state = 'ok';
+            badge.className = "badge rounded-pill px-3 py-2 sch-b-violet-solid";
             badge.innerHTML = '<i class="bi bi-check-circle me-1"></i> Valid';
             btn.disabled = false;
         }
@@ -4052,7 +3791,8 @@
 
     function initPerformanceMonths() {
         const select = document.getElementById('perfMonthSelect');
-        if (!select) return;
+        // Dua handler tab memanggil fungsi ini saat tab dibuka. Tanpa pengaman ini, bulan terdaftar dobel (24 opsi).
+        if (!select || select.options.length) return;
         const now = new Date();
         for (let i = 0; i < 12; i++) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -4090,6 +3830,7 @@
 
     function renderPerformanceDashboard() {
         let tOntime = 0, tLate = 0, tAlpha = 0, tShifts = 0;
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
         
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
@@ -4118,23 +3859,21 @@
             tAlpha += d.alpha;
             tShifts += d.total_shifts;
             
-            let bgClass = 'bg-success';
-            if (d.attendance_rate < 50) bgClass = 'bg-danger';
-            else if (d.attendance_rate < 80) bgClass = 'bg-warning';
+            let tone = 'ok';
+            if (d.attendance_rate < 50) tone = 'bad';
+            else if (d.attendance_rate < 80) tone = 'warn';
             
             tbody.innerHTML += `
-                <tr style="cursor: pointer;" onclick="document.getElementById('perfUserSelect').value='${d.id}'; loadUserPerformanceDetail(); window.scrollTo({top: document.getElementById('perfUserSelect').offsetTop, behavior: 'smooth'});">
-                    <td class="ps-4 fw-bold text-dark">${d.name}</td>
-                    <td class="text-center">${d.total_shifts}</td>
-                    <td class="text-center text-success fw-semibold">${d.ontime}</td>
-                    <td class="text-center text-warning fw-semibold">${d.late}</td>
-                    <td class="text-center text-danger fw-semibold">${d.alpha}</td>
-                    <td class="text-center">
-                        <div class="d-flex align-items-center justify-content-center">
-                            <div class="progress me-2 flex-grow-1" style="height: 6px; max-width: 80px;">
-                                <div class="progress-bar ${bgClass}" role="progressbar" style="width: ${d.attendance_rate}%;"></div>
-                            </div>
-                            <span class="small fw-bold">${d.attendance_rate}%</span>
+                <tr class="sch-row" tabindex="0" onclick="document.getElementById('perfUserSelect').value='${d.id}'; loadUserPerformanceDetail(); document.getElementById('perfUserSelect').scrollIntoView({behavior: 'smooth', block: 'center'});" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
+                    <td data-label="Nama Teknisi"><span class="sch-name">${esc(d.name)}</span></td>
+                    <td data-label="Total Jadwal" class="text-center jt-n">${d.total_shifts}</td>
+                    <td data-label="Ontime" class="text-center sch-n tone-ok">${d.ontime}</td>
+                    <td data-label="Terlambat" class="text-center sch-n tone-warn">${d.late}</td>
+                    <td data-label="Alpha" class="text-center sch-n tone-bad">${d.alpha}</td>
+                    <td data-label="Tingkat Kehadiran">
+                        <div class="sch-rate">
+                            <div class="jt-meter jt-meter--thin tone-${tone}" aria-hidden="true"><i style="--w: ${d.attendance_rate}%"></i></div>
+                            <b>${d.attendance_rate}%</b>
                         </div>
                     </td>
                 </tr>
@@ -4182,10 +3921,8 @@
             document.getElementById('updRate').innerText = u.attendance_rate + '%';
             
             const bar = document.getElementById('updProgressBar');
-            bar.style.width = u.attendance_rate + '%';
-            if (u.attendance_rate < 50) bar.className = 'progress-bar bg-danger';
-            else if (u.attendance_rate < 80) bar.className = 'progress-bar bg-warning';
-            else bar.className = 'progress-bar bg-success';
+            bar.style.setProperty('--w', u.attendance_rate + '%');
+            bar.parentElement.className = 'jt-meter tone-' + (u.attendance_rate < 50 ? 'bad' : u.attendance_rate < 80 ? 'warn' : 'ok');
         }
     }
 
@@ -4197,14 +3934,17 @@
             attendanceChartInstance.destroy();
         }
         
+        const cs = getComputedStyle(document.documentElement);
+        const tok = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
         attendanceChartInstance = new Chart(ctx, {
             type: 'doughnut',
             data: {
                 labels: ['Tepat Waktu', 'Terlambat', 'Alpha'],
                 datasets: [{
                     data: [ontime, late, alpha],
-                    backgroundColor: ['#22c55e', '#facc15', '#ef4444'],
-                    borderWidth: 0,
+                    backgroundColor: [tok('--color-ok', '#15803d'), tok('--color-warn', '#d98a00'), tok('--color-bad', '#d92d20')],
+                    borderColor: tok('--color-surface', '#ffffff'),
+                    borderWidth: 2,
                     hoverOffset: 4
                 }]
             },
@@ -4268,7 +4008,7 @@
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                alert(data.message || 'Jadwal tetap berhasil diterapkan!');
+                alert(data.message || 'Jadwal tetap berhasil diterapkan');
                 if (window.calendar) {
                     window.calendar.refetchEvents();
                 } else {

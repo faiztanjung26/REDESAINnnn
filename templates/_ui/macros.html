@@ -1,6 +1,6 @@
 {#
-  Makro tampilan bersama untuk dashboard dan daftar Work Order.
-  Impor: {% from "_ui/macros.html" import wo_item, status_badge, priority_badge, due_badge, empty_state, person, fmt_date %}
+  Makro tampilan bersama untuk dashboard, daftar Work Order, dan halaman lama yang sudah dirombak.
+  Impor: {% from "_ui/macros.html" import wo_item, status_badge, priority_badge, due_badge, empty_state, person, fmt_date, page_head %}
   Nama rona sama dengan kelas tone-* di frontend/src/patterns.css. Makro hanya memakai url_for (global Jinja).
 #}
 
@@ -75,6 +75,29 @@
   {%- endif %}
   {%- if caller %}
   <div class="jt-empty-actions">{{ caller() }}</div>
+  {%- endif %}
+</div>
+{%- endmacro %}
+
+{#- Kepala halaman: judul, subjudul, tautan kembali, dan baris aksi (isi blok {% call %}).
+    Dipanggil di dalam {% block page_head %}; blok itu menggantikan kepala bawaan base.html.
+    keep_title=True mempertahankan judul di ponsel, untuk subhalaman yang judulnya tidak ada di top bar.
+    Di ponsel, tombol aksi selain .ph-btn-main menjadi ikon saja: bungkus labelnya dengan <span class="ph-btn-text">.
+    Gaya: ph-* di frontend/src/patterns.css. -#}
+{% macro page_head(title, sub=None, keep_title=False, back_url=None, back_label='Kembali') -%}
+{%- set actions = (caller() if caller else '')|trim -%}
+<div class="ph-row d-print-none{% if keep_title %} ph-row--title{% endif %}">
+  <div class="ph-text">
+    {%- if back_url %}
+    <a class="ph-back" href="{{ back_url }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>{{ back_label }}</a>
+    {%- endif %}
+    <h1 class="ph-title">{{ title }}</h1>
+    {%- if sub %}
+    <p class="ph-sub">{{ sub }}</p>
+    {%- endif %}
+  </div>
+  {%- if actions %}
+  <div class="ph-actions" role="group" aria-label="Aksi halaman">{{ actions }}</div>
   {%- endif %}
 </div>
 {%- endmacro %}

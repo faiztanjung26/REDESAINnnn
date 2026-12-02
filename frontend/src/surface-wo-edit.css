@@ -146,8 +146,6 @@
     .woe-asset .woe-card > .card-header h6 {
       color: var(--color-ink-muted) !important;
       font-size: 0.8125rem !important;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
     .woe-asset .woe-card > .card-body {
       padding: 0.875rem 1rem 1rem !important;

@@ -1,0 +1,440 @@
+/*
+  Halaman Team Schedule (templates/schedule/site_schedule.html), awalan kelas sch-, dan Rekap Absensi
+  (templates/schedule/attendance_recap.html), awalan att-.
+  Warna acara kalender memakai kelas jt-ev + tone-* (lihat legacy-override.css). File ini mengatur tata letak,
+  kerapatan acara, dan kontrol khusus halaman. Semua warna dari token, tanpa heksadesimal.
+*/
+@layer components {
+  /* ---------- tab tampilan ---------- */
+  .sch-tabs { margin-bottom: 1rem; }
+  .sch-tabs .nav-link { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .sch-tabs .nav-link > i { font-size: 1.0625rem; line-height: 1; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .sch-tabs .nav-link { min-height: 2.75rem; }
+  }
+
+  /* ---------- catatan dan bilah keterangan ---------- */
+  .sch-note {
+    display: flex;
+    gap: 0.875rem;
+    margin-bottom: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--jt-brand-edge);
+    border-radius: var(--radius-card);
+    background: var(--jt-brand-softer);
+    color: var(--color-ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .sch-note > div { min-width: 0; }
+  .sch-note p { margin: 0; }
+  .sch-note p + p { margin-top: 0.375rem; }
+  .sch-note-title { color: var(--color-ink); font-weight: 600; }
+  .sch-note-hint { color: var(--jt-brand-text); font-weight: 500; }
+  .sch-note-hint > i { margin-right: 0.375rem; }
+
+  .sch-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .sch-bar-main { display: flex; flex: 1 1 18rem; align-items: center; gap: 0.75rem; min-width: 0; }
+  .sch-bar-title { margin: 0; color: var(--color-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+  .sch-bar-sub { margin: 0.125rem 0 0; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .sch-bar > .btn { min-height: 2.75rem; }
+  }
+  @media (max-width: 640px) {
+    .sch-bar > .btn { flex: 1 1 100%; }
+  }
+
+  /* daftar kunci warna: kotak kecil meniru acara kalender (latar lembut + tepi rona) */
+  .sch-keys {
+    display: grid;
+    flex: 1 1 100%;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  }
+  .sch-keys li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  .sch-keys li::before {
+    content: "";
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 0.3125rem;
+    background: var(--tone-bg);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 55%, transparent);
+  }
+
+  /* ---------- kartu jadwal hari ini ---------- */
+  .sch-today { margin-bottom: 0.75rem; }
+  .sch-today-text { flex: 1 1 14rem; min-width: 0; padding-block: 0.25rem; }
+  .sch-today-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; }
+  .sch-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .sch-today .jt-panel-tools .btn { min-height: 2.75rem; }
+  }
+  @media (max-width: 640px) {
+    .sch-today .jt-panel-tools { flex: 1 1 100%; margin-left: 0; }
+    .sch-today .jt-panel-tools .btn { flex: 1 1 auto; }
+    .sch-today .jt-panel-head { padding-inline: 1rem; }
+    .sch-today .jt-panel-body { padding: 1rem; }
+  }
+
+  /*
+    Lencana dan chip yang dibuat skrip halaman. Heksadesimal lama (#8b5cf6 dan #0284c7) dengan teks putih hanya 4.2:1 dan 4.1:1,
+    di bawah batas 4.5:1. Pasangan token ini lolos di mode terang maupun gelap.
+  */
+  .badge.sch-b-violet {
+    background-color: var(--color-violet-bg);
+    color: var(--color-violet-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-violet) 45%, transparent);
+  }
+  .badge.sch-b-brand { background-color: var(--jt-brand-solid); color: #fff; }
+  .att-filter-btn.sch-chip-violet:not(.active) {
+    border-color: var(--color-violet);
+    background-color: transparent;
+    color: var(--color-violet-ink);
+  }
+  .att-filter-btn.sch-chip-violet:not(.active):hover { background-color: var(--color-violet-bg); }
+
+  /*
+    Ungu "Lembur" di modal dan banner. Sebelumnya hex di atribut style: tidak ikut mode gelap (teks #5b21b6 di atas navy hanya 1.84:1)
+    dan tombolnya tanpa hover. Putih di atas dua nada padat ini 7.1:1 dan 5.7:1 (ungu), 6.5:1 dan 4.8:1 (merah).
+  */
+  :root { --sch-violet-solid: #6d28d9; --sch-bad-solid: #b91c1c; }
+  [data-bs-theme="dark"] { --sch-violet-solid: #7c3aed; --sch-bad-solid: #dc2626; }
+  .sch-ico-violet { color: var(--color-violet); }
+  .badge.sch-b-violet-solid { background-color: var(--sch-violet-solid); color: #fff; }
+  .badge.sch-b-bad-solid { background-color: var(--sch-bad-solid); color: #fff; }
+  .btn.sch-btn-violet {
+    --bs-btn-bg: var(--sch-violet-solid);
+    --bs-btn-border-color: var(--sch-violet-solid);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: color-mix(in srgb, var(--sch-violet-solid) 88%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--sch-violet-solid) 88%, #000);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: color-mix(in srgb, var(--sch-violet-solid) 78%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--sch-violet-solid) 78%, #000);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--sch-violet-solid);
+    --bs-btn-disabled-border-color: var(--sch-violet-solid);
+    --bs-btn-focus-shadow-rgb: 109, 40, 217;
+    --bs-btn-box-shadow: 0 1px 2px rgb(15 22 38 / 0.08);
+  }
+  .btn.sch-btn-violet:not(:disabled):not(.disabled):hover { box-shadow: var(--shadow-raised); }
+
+  /* kotak estimasi durasi lembur; data-state diganti skrip: ok atau bad */
+  .sch-dur {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--color-violet) 32%, transparent);
+    border-radius: var(--radius-ctl);
+    background: var(--color-violet-bg);
+    color: var(--color-violet-ink);
+    transition: background-color 0.18s var(--jt-ease-std), border-color 0.18s var(--jt-ease-std);
+  }
+  .sch-dur[data-state="bad"] {
+    border-color: color-mix(in srgb, var(--color-bad) 38%, transparent);
+    background: var(--color-bad-bg);
+    color: var(--color-bad-ink);
+  }
+  .sch-dur-main { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
+  .sch-dur-ico { flex: none; color: var(--color-violet); font-size: 1.5rem; line-height: 1; }
+  .sch-dur[data-state="bad"] .sch-dur-ico { color: var(--color-bad); }
+  .sch-dur-label { color: var(--color-ink-muted); font-size: 0.8125rem; font-weight: 600; }
+  .sch-dur-val {
+    color: inherit;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .sch-dur .badge { flex: none; }
+
+  /* banner dan kotak hasil rakitan skrip (detail jadwal, bagian pengganti cuti) */
+  .alert.sch-alert {
+    --sch-tone: var(--color-violet);
+    --sch-bg: var(--color-violet-bg);
+    --sch-ink: var(--color-violet-ink);
+    border: 1px solid color-mix(in srgb, var(--sch-tone) 32%, transparent);
+    background-color: var(--sch-bg);
+    color: var(--sch-ink);
+  }
+  .alert.sch-alert-info { --sch-tone: var(--color-info); --sch-bg: var(--color-info-bg); --sch-ink: var(--color-info-ink); }
+  .sch-alert-sub { color: color-mix(in srgb, var(--sch-ink) 92%, var(--sch-bg)); }
+  /* teks hijau dan merah di atas kotak berwarna (text-success dan text-danger Bootstrap hanya 4.4:1 dan 4.3:1 di atas kuning dan hijau muda) */
+  .sch-t-ok { color: var(--color-ok-ink); }
+  .sch-t-bad { color: var(--color-bad-ink); }
+  /*
+    Lencana warna acara di daftar jadwal harian. Hex dari server dengan teks putih tidak terbaca pada hijau, kuning, oranye, abu muda
+    (kontras putih 1.5:1 sampai 4.2:1, batasnya 4.5:1); nada token dipetakan lewat EVENT_TONES seperti kalender.
+  */
+  .badge.sch-evb {
+    background-color: var(--tone-bg);
+    color: var(--tone-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+  }
+  .sch-box-ok {
+    border: 1px solid color-mix(in srgb, var(--color-ok) 35%, transparent);
+    background-color: var(--color-ok-bg);
+  }
+
+  /* baris saklar di modal cuti dan pengganti: rata kiri (dulu terdorong 2.5em oleh padding Bootstrap), area ketuk 44px */
+  #inputCutiModal .form-switch,
+  #assignReplacementModal .form-switch { display: flex; flex-wrap: wrap; align-items: center; padding-left: 0; }
+  #inputCutiModal .form-switch .form-check-input,
+  #assignReplacementModal .form-switch .form-check-input { float: none; flex: none; margin-top: 0; }
+  #inputCutiModal .form-switch .form-check-label,
+  #assignReplacementModal .form-switch .form-check-label {
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  #inputCutiModal .form-switch > div,
+  #assignReplacementModal .form-switch > div { flex: 1 0 100%; }
+
+  /* ---------- permukaan kalender ---------- */
+  .sch-cal {
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  @media (max-width: 768px) {
+    .sch-cal { padding: 0.5rem; }
+  }
+
+  /* ---------- tampilan performa ---------- */
+  .sch-perf { display: grid; gap: 1rem; }
+  .sch-perf-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 992px) {
+    .sch-perf-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  }
+  .sch-perf .jt-kpi-label { display: flex; align-items: center; gap: 0.5rem; }
+  .sch-chart { position: relative; height: 19rem; }
+  .sch-chart canvas { max-width: 100%; }
+  .sch-perf select.form-select { width: auto; max-width: 100%; }
+  .sch-perf .jt-panel-body > select.form-select { width: 100%; }
+  .sch-stat { margin-top: 0.75rem; }
+  .sch-stat-name { margin: 0 0 0.5rem; color: var(--color-ink); font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .sch-stat dl { margin: 0; }
+  .sch-stat dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .sch-stat dt { color: var(--tone-ink); font-size: 0.875rem; font-weight: 600; }
+  .sch-stat dd { margin: 0; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sch-stat-rate { margin: 0.5rem 0 0; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .sch-stat-rate strong { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+
+  /* baris tabel performa (dibuat oleh skrip halaman) */
+  .sch-row { cursor: pointer; }
+  .sch-row:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: -2px; }
+  .sch-name { color: var(--color-ink); font-weight: 600; }
+  .sch-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .sch-n.tone-ok { color: var(--color-ok-ink); }
+  .sch-n.tone-warn { color: var(--color-warn-ink); }
+  .sch-n.tone-bad { color: var(--color-bad-ink); }
+  .sch-rate { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .sch-rate .jt-meter { flex: 1 1 auto; width: 5rem; max-width: 6rem; margin: 0; }
+  .sch-rate b { min-width: 2.75rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+  /* ---------- rekap absensi (templates/schedule/attendance_recap.html), awalan att- ---------- */
+  .att-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+  .att-f { flex: 1 1 14rem; min-width: 0; }
+  .att-f--date { flex: 0 1 12rem; }
+  .att-go { display: flex; gap: 0.5rem; margin-left: auto; }
+  @media (max-width: 575.98px) {
+    .att-f--date { flex: 1 1 8rem; }
+    .att-go { flex: 1 1 100%; margin-left: 0; }
+    .att-go .btn { flex: 1 1 0; }
+  }
+  .att-panel { margin-bottom: 1.5rem; }
+  .att-table > :not(caption) > * > * { padding-block: 0.625rem; }
+  .att-date,
+  .att-name { color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .att-nrp { color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+  .att-shift { color: var(--jt-brand-text); font-size: 0.8125rem; font-weight: 600; line-height: 1.4; }
+  .att-shift-time { color: var(--color-ink-muted); font-size: 0.75rem; line-height: 1.4; }
+  .att-time { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .att-none { color: var(--color-ink-muted); }
+  /* selisih dari jadwal di bawah jam masuk/pulang: hijau = lebih baik dari jadwal, merah = menyimpang */
+  .att-dev { display: block; font-size: 0.75rem; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .att-dev--ok { color: var(--color-ok-ink); }
+  .att-dev--bad { color: var(--color-bad-ink); }
+  /* status panjang ("Terlambat & Tidak Absen Pulang") turun baris di dalam lencana, bukan melebarkan tabel */
+  .att-st .jt-badge { height: auto; min-height: 1.5rem; padding-block: 0.125rem; border-radius: 0.75rem; white-space: normal; text-align: left; line-height: 1.25; }
+  @media (min-width: 769px) {
+    .att-table > :not(caption) > * > * { padding-inline: 0.75rem; }
+    .att-table > :not(caption) > * > :first-child { padding-left: 1rem; }
+    .att-table > :not(caption) > * > :last-child { padding-right: 1rem; }
+    .att-table td { white-space: nowrap; }
+    /* nama dan site boleh pecah baris, juga teks panjang tanpa spasi, supaya tabel 8 kolom muat di 1440px */
+    .att-table td.att-name,
+    .att-table td.att-site { white-space: normal; overflow-wrap: anywhere; }
+    .att-table td.att-name { min-width: 9rem; }
+    .att-table td.att-site { min-width: 6.5rem; }
+    .att-st .jt-badge { max-width: 13rem; }
+  }
+  @media (max-width: 768px) {
+    /* kartu per baris: nama dan status naik sebagai judul kartu, sisanya baris label-nilai */
+    .att-table tbody tr { display: flex; flex-direction: column; }
+    .att-table td.att-name { order: -2; min-height: 0; padding: 0.875rem 1rem 0.25rem; border-bottom: 0; font-size: 1rem; text-align: left; }
+    .att-table td.att-st { order: -1; min-height: 0; padding: 0.25rem 1rem 0.75rem; border-bottom: 1px solid var(--color-line); text-align: left; }
+    .att-table td.att-name::before,
+    .att-table td.att-st::before { display: none; }
+    .att-table td.att-co { border-bottom: 0; }
+  }
+  /* modal sinkronisasi dan penampil JSON */
+  .att-lead { margin: 0 0 1rem; color: var(--color-ink-muted); font-size: 0.875rem; line-height: 1.5; }
+  .att-opt { color: var(--color-ink-muted); font-weight: 400; }
+  .att-check { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding-left: 0; }
+  .att-check .form-check-input { flex: none; float: none; margin: 0; }
+  .att-check .form-check-label { display: flex; flex: 1 1 auto; align-items: center; min-height: 2.75rem; cursor: pointer; }
+  .att-mfoot { justify-content: space-between; }
+  .att-mfoot-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .att-rawbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+  .att-code {
+    max-height: 32rem;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-sunken);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .att-code code { color: inherit; font-size: inherit; white-space: pre; word-break: normal; }
+}
+
+/*
+  FullCalendar memuat CSS-nya tanpa lapisan dan Bootstrap memakai !important, jadi aturan yang harus menang
+  ditaruh di lapisan override dengan !important. Semuanya dibatasi .sch-cal supaya kalender halaman lain tidak berubah.
+*/
+@layer override {
+  .sch-cal .fc .fc-toolbar { flex-wrap: wrap !important; gap: 0.5rem 0.75rem !important; }
+
+  /* acara padat: satu baris, dipotong dengan elipsis. Warna dari jt-ev + tone-* */
+  .sch-cal .fc .fc-daygrid-event {
+    margin: 0 2px 1px !important;
+    padding: 1px 5px !important;
+    border-radius: 6px !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    cursor: pointer !important;
+    transition: box-shadow 0.15s var(--jt-ease-std);
+  }
+  .sch-cal .fc .fc-daygrid-event:hover {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone, var(--jt-brand-solid)) 35%, transparent) !important;
+  }
+  .sch-cal .fc .fc-daygrid-event-harness { margin-bottom: 1px !important; }
+  .sch-cal .fc .fc-daygrid-day-frame { min-height: 6.5rem !important; }
+  @media (max-width: 768px) {
+    .sch-cal .fc .fc-daygrid-day-frame { min-height: 4.5rem !important; }
+  }
+
+  .sch-cal .fc .fc-daygrid-more-link {
+    display: inline-block !important;
+    margin-top: 2px !important;
+    padding: 1px 8px !important;
+    border-radius: 999px !important;
+    background: var(--jt-brand-soft) !important;
+    color: var(--jt-brand-text) !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+  }
+  .sch-cal .fc .fc-daygrid-more-link:hover { background: var(--jt-brand-edge) !important; }
+
+  /* tombol Ringkas / Expand: skrip halaman menukar kelas btn-is-expanded dan btn-is-collapsed dan melepas fc-button-primary */
+  .sch-cal .fc .fc-expandToggleBtn-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.375rem !important;
+    border: 1px solid var(--color-line-strong) !important;
+    background: var(--color-surface) !important;
+    color: var(--color-ink-soft) !important;
+  }
+  .sch-cal .fc .fc-expandToggleBtn-button > i { margin: 0 !important; }
+  .sch-cal .fc .fc-expandToggleBtn-button:hover { background: var(--jt-hover) !important; border-color: var(--color-ink-faint) !important; }
+  .sch-cal .fc .fc-expandToggleBtn-button.btn-is-collapsed {
+    border-color: var(--jt-brand-solid) !important;
+    background: var(--jt-brand-solid) !important;
+    color: #fff !important;
+  }
+  .sch-cal .fc .fc-expandToggleBtn-button.btn-is-collapsed:hover {
+    border-color: var(--jt-brand-solid-hover) !important;
+    background: var(--jt-brand-solid-hover) !important;
+  }
+  .sch-cal .fc .fc-expandToggleBtn-button:focus-visible { outline: 0 !important; box-shadow: 0 0 0 3px var(--jt-focus-ring) !important; }
+
+  /* kartu pilih teknisi di modal deploy (kelas selected-tech-card diatur skrip) */
+  .tech-check-item .form-check {
+    border-color: var(--color-line);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s var(--jt-ease-std), background-color 0.15s var(--jt-ease-std);
+  }
+  .tech-check-item .form-check:hover {
+    border-color: var(--jt-brand-edge) !important;
+    background-color: var(--jt-hover) !important;
+  }
+  .tech-check-item .form-check.selected-tech-card {
+    border-color: var(--jt-brand-solid) !important;
+    background-color: var(--jt-brand-soft) !important;
+  }
+  .selected-tech-badge {
+    border: 1px solid var(--color-line-strong) !important;
+    background-color: var(--color-surface) !important;
+    color: var(--color-ink) !important;
+    transition: border-color 0.15s var(--jt-ease-std);
+  }
+  .selected-tech-badge:hover { border-color: var(--color-ink-faint) !important; }
+}

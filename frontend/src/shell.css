@@ -191,8 +191,7 @@
     color: #7e8aa5;
     font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
   }
   .sb-product::before {
     content: "";
@@ -251,7 +250,7 @@
     background: rgb(255 255 255 / 0.05);
     color: #7f8ca8;
     font-size: 1rem;
-    transition: background-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.18s var(--jt-ease);
+    transition: background-color 0.18s, color 0.18s, box-shadow 0.18s;
   }
   .sb-link:hover {
     background: rgb(255 255 255 / 0.055);
@@ -261,7 +260,6 @@
   .sb-link:hover > .bi:first-child {
     background: rgb(255 255 255 / 0.1);
     color: #dfe6f5;
-    transform: scale(1.06);
   }
   .sb-link:active {
     transform: scale(0.985);
@@ -404,7 +402,6 @@
     font-family: var(--font-display);
     font-size: 1.0625rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -811,7 +808,6 @@
     }
     .bottom-nav .nav-item .bi {
       font-size: 1.375rem;
-      transition: transform 0.2s var(--jt-ease);
     }
     .bottom-nav .nav-item:active {
       transform: scale(0.92);
@@ -819,9 +815,6 @@
     .bottom-nav .nav-item.active {
       background: var(--jt-brand-soft);
       color: var(--jt-brand-text);
-    }
-    .bottom-nav .nav-item.active .bi {
-      transform: translateY(-1px) scale(1.08);
     }
     .bottom-nav .scan-fab {
       flex: none;
@@ -895,7 +888,6 @@
     transition: transform 0.22s var(--jt-ease), filter 0.2s;
   }
   .chatbot-toggle-btn:hover {
-    transform: scale(1.07);
     filter: brightness(1.08);
   }
   .chatbot-toggle-btn:active {

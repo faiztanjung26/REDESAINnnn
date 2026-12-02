@@ -1,240 +1,176 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
-{% block head %}
-<style>
-    .page-title {
-        font-weight: 700;
-        color: #1e293b;
-        margin-bottom: 2rem;
-        font-size: 1.75rem;
-        letter-spacing: -0.02em;
-    }
-    .table-premium {
-        border-collapse: separate;
-        border-spacing: 0;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 1px solid #e2e8f0;
-    }
-    .table-premium thead th {
-        background-color: #f8fafc;
-        color: #64748b;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        letter-spacing: 0.05em;
-        padding: 1rem 1.25rem;
-        border-bottom: 2px solid #e2e8f0;
-    }
-    .table-premium tbody td {
-        padding: 1rem 1.25rem;
-        vertical-align: middle;
-        color: #334155;
-        border-bottom: 1px solid #e2e8f0;
-    }
-    .table-premium tbody tr:last-child td {
-        border-bottom: none;
-    }
-    .table-premium tbody tr:hover td { background-color: #f8fafc; }
-</style>
+{% block title %}Attendance Recap · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{% call page_head('Attendance Recap', sub='Log absensi Odoo dibandingkan dengan jadwal shift', keep_title=True, back_url=url_for('schedule.index'), back_label='Back to Schedules') %}
+<button type="button" class="btn btn-primary ph-btn-main" data-bs-toggle="modal" data-bs-target="#syncOdooModal">
+    <i class="bi bi-cloud-arrow-down" aria-hidden="true"></i><span class="ph-btn-text">Sync from Odoo</span>
+</button>
+<a href="{{ url_for('settings.index') }}#system" class="btn btn-outline-secondary">
+    <i class="bi bi-person-check" aria-hidden="true"></i><span class="ph-btn-text">Cek User vs Odoo</span>
+</a>
+<a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='excel') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-file-earmark-excel" aria-hidden="true"></i><span class="ph-btn-text">Export Excel</span>
+</a>
+<a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='pdf') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="ph-btn-text">Export PDF</span>
+</a>
+<a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='detail_excel') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span class="ph-btn-text">Export Detail</span>
+</a>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex flex-wrap row-gap-2 justify-content-between align-items-center mb-4">
-        <div>
-            <a href="{{ url_for('schedule.index') }}" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to Schedules</a>
-            <h2 class="page-title mb-0"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Attendance Recap</h2>
-        </div>
-            <button type="button" class="btn btn-primary me-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#syncOdooModal">
-                <i class="bi bi-cloud-arrow-down me-1"></i> Sync from Odoo
-            </button>
-            <a href="{{ url_for('settings.index') }}#system" class="btn btn-warning me-2 shadow-sm text-dark fw-semibold">
-                <i class="bi bi-person-check-fill me-1"></i> Cek User vs Odoo
-            </a>
-            <a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='excel') }}" class="btn btn-success me-2">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
-            </a>
-            <a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='pdf') }}" class="btn btn-danger me-2">
-                <i class="bi bi-file-earmark-pdf"></i> Export PDF
-            </a>
-            <a href="{{ url_for('schedule.attendance_recap', site_id=current_site_id, start_date=start_date, end_date=end_date, export='detail_excel') }}" class="btn btn-secondary">
-                <i class="bi bi-file-earmark-spreadsheet"></i> Export Detail
-            </a>
-        </div>
-    </div>
-    
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body p-4">
-            <form method="GET" action="{{ url_for('schedule.attendance_recap') }}" class="row g-3 align-items-end">
-                {% if not current_user.site_id %}
-                <div class="col-md-4">
-                    <label class="form-label small fw-bold">Site Filter</label>
-                    <select name="site_id" class="form-select">
-                        <option value="">All Sites</option>
-                        {% for site in sites %}
-                        <option value="{{ site.id }}" {% if current_site_id == site.id %}selected{% endif %}>{{ site.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                {% endif %}
-                <div class="col-md-2">
-                    <label class="form-label small fw-bold">Start Date</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ start_date or '' }}">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-bold">End Date</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ end_date or '' }}">
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-filter"></i> Apply Filter</button>
-                </div>
-                <div class="col-md-2">
-                    <a href="{{ url_for('schedule.attendance_recap') }}" class="btn btn-light w-100 border">Reset</a>
-                </div>
-            </form>
-        </div>
-    </div>
+{#- Lencana status: nada dan ikon dipilih dari teks status yang dihasilkan rute. Status baru jatuh ke nada netral. -#}
+{% macro att_badge(s) -%}
+{%- set s = s or '-' -%}
+{%- if s == 'Sesuai Jadwal' -%}{%- set tone = 'ok' -%}{%- set ico = 'check-circle' -%}
+{%- elif 'Terlambat' in s or 'Pulang Cepat' in s or 'Tidak Absen' in s -%}{%- set tone = 'warn' -%}{%- set ico = 'exclamation-triangle' -%}
+{%- elif s in ['Tidak Hadir', 'Alpha'] -%}{%- set tone = 'bad' -%}{%- set ico = 'x-circle' -%}
+{%- elif 'Lembur' in s or 'Hadir dalam Waktu Libur' in s -%}{%- set tone = 'info' -%}{%- set ico = 'clock-history' -%}
+{%- else -%}{%- set tone = 'mute' -%}{%- set ico = 'dash-circle' -%}
+{%- endif -%}
+<span class="jt-badge tone-{{ tone }}"><i class="bi bi-{{ ico }}" aria-hidden="true"></i>{{ s }}</span>
+{%- endmacro %}
 
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-premium mb-0">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>NRP</th>
-                            <th>Name</th>
-                            <th>Site</th>
-                            <th>Expected Shift</th>
-                            <th>Clock In</th>
-                            <th>Cepat Masuk</th>
-                            <th>Telat Masuk</th>
-                            <th>Clock Out</th>
-                            <th>Cepat Pulang</th>
-                            <th>Telat Pulang</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for rec in records %}
-                        <tr>
-                            <td class="fw-bold">{{ rec.date }}</td>
-                            <td>{{ rec.nrp }}</td>
-                            <td class="fw-bold">{{ rec.nama }}</td>
-                            <td>{{ rec.site_name }}</td>
-                            <td>
-                                {% if rec.shift_name != '-' %}
-                                    <div class="fw-bold small text-primary">{{ rec.shift_name }}</div>
-                                    <div class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-clock"></i> {{ rec.shift_time }}</div>
-                                {% else %}
-                                    <span class="text-muted">-</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if rec.jam_masuk != '-' %}
-                                    <span class="badge bg-light text-dark border"><i class="bi bi-box-arrow-in-right"></i> {{ rec.jam_masuk }}</span>
-                                {% else %}
-                                    <span class="text-muted">-</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if rec.cepat_masuk != '-' %}<span class="text-success small fw-bold">{{ rec.cepat_masuk }}</span>{% else %}-{% endif %}
-                            </td>
-                            <td>
-                                {% if rec.telat_masuk != '-' %}<span class="text-danger small fw-bold">{{ rec.telat_masuk }}</span>{% else %}-{% endif %}
-                            </td>
-                            <td>
-                                {% if rec.jam_pulang != '-' %}
-                                    <span class="badge bg-light text-dark border"><i class="bi bi-box-arrow-left"></i> {{ rec.jam_pulang }}</span>
-                                {% else %}
-                                    <span class="text-muted">-</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if rec.cepat_pulang != '-' %}<span class="text-danger small fw-bold">{{ rec.cepat_pulang }}</span>{% else %}-{% endif %}
-                            </td>
-                            <td>
-                                {% if rec.telat_pulang != '-' %}<span class="text-success small fw-bold">{{ rec.telat_pulang }}</span>{% else %}-{% endif %}
-                            </td>
-                            <td>
-                                {% if rec.status == 'Sesuai Jadwal' %}
-                                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> Sesuai Jadwal</span>
-                                {% elif 'Terlambat' in rec.status or 'Pulang Cepat' in rec.status %}
-                                    <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle"></i> {{ rec.status }}</span>
-                                {% elif rec.status == 'Tidak Ada Jadwal' %}
-                                    <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> Tidak Ada Jadwal</span>
-                                {% else %}
-                                    <span class="badge bg-dark">{{ rec.status }}</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="12" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-                                No attendance records found for the selected filters.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<form method="GET" action="{{ url_for('schedule.attendance_recap') }}" class="jt-filters att-filters" aria-label="Saring rekap absensi">
+    {% if not current_user.site_id %}
+    <div class="att-f">
+        <label class="jt-label" for="attSite">Site Filter</label>
+        <select id="attSite" name="site_id" class="form-select">
+            <option value="">All Sites</option>
+            {% for site in sites %}
+            <option value="{{ site.id }}" {% if current_site_id == site.id %}selected{% endif %}>{{ site.name }}</option>
+            {% endfor %}
+        </select>
     </div>
-</div>
+    {% endif %}
+    <div class="att-f att-f--date">
+        <label class="jt-label" for="attStart">Start Date</label>
+        <input id="attStart" type="date" name="start_date" class="form-control" value="{{ start_date or '' }}">
+    </div>
+    <div class="att-f att-f--date">
+        <label class="jt-label" for="attEnd">End Date</label>
+        <input id="attEnd" type="date" name="end_date" class="form-control" value="{{ end_date or '' }}">
+    </div>
+    <div class="att-go">
+        <a href="{{ url_for('schedule.attendance_recap') }}" class="btn btn-outline-secondary">Reset</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-filter" aria-hidden="true"></i> Apply Filter</button>
+    </div>
+</form>
+
+<section class="jt-panel jt-panel--clip att-panel" aria-label="Tabel rekap absensi">
+    <div class="table-responsive">
+        <table class="table table-hover att-table mb-0">
+            <caption class="visually-hidden">Rekap absensi karyawan menurut jadwal shift</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">NRP</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Site</th>
+                    <th scope="col">Expected Shift</th>
+                    <th scope="col">Clock In</th>
+                    <th scope="col">Clock Out</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                <tr>
+                    <td class="att-date">{{ rec.date }}</td>
+                    <td class="att-nrp">{{ rec.nrp }}</td>
+                    <td class="att-name">{{ rec.nama }}</td>
+                    <td class="att-site">{{ rec.site_name }}</td>
+                    <td>
+                        {% if rec.shift_name != '-' %}
+                        <div class="att-shift">{{ rec.shift_name }}</div>
+                        <div class="att-shift-time">{{ rec.shift_time }}</div>
+                        {% else %}
+                        <span class="att-none">-</span>
+                        {% endif %}
+                    </td>
+                    {#- Selisih dari jadwal tampil di bawah jam: hijau = lebih baik dari jadwal (cepat masuk, telat pulang), merah = menyimpang (telat masuk, cepat pulang). Ekspor tetap 12 kolom. -#}
+                    <td class="att-ci">
+                        {% if rec.jam_masuk != '-' %}<span class="att-time">{{ rec.jam_masuk }}</span>{% else %}<span class="att-none">-</span>{% endif %}
+                        {% if rec.telat_masuk != '-' %}<span class="att-dev att-dev--bad">Telat<span class="visually-hidden"> masuk</span> {{ rec.telat_masuk }}</span>{% endif %}
+                        {% if rec.cepat_masuk != '-' %}<span class="att-dev att-dev--ok">Cepat<span class="visually-hidden"> masuk</span> {{ rec.cepat_masuk }}</span>{% endif %}
+                    </td>
+                    <td class="att-co">
+                        {% if rec.jam_pulang != '-' %}<span class="att-time">{{ rec.jam_pulang }}</span>{% else %}<span class="att-none">-</span>{% endif %}
+                        {% if rec.cepat_pulang != '-' %}<span class="att-dev att-dev--bad">Cepat<span class="visually-hidden"> pulang</span> {{ rec.cepat_pulang }}</span>{% endif %}
+                        {% if rec.telat_pulang != '-' %}<span class="att-dev att-dev--ok">Telat<span class="visually-hidden"> pulang</span> {{ rec.telat_pulang }}</span>{% endif %}
+                    </td>
+                    <td class="att-st">{{ att_badge(rec.status) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="jt-empty">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <strong>Belum ada data absensi</strong>
+                        <p>Tidak ada catatan yang cocok dengan saringan ini. Ubah rentang tanggal atau site, atau tarik data baru lewat Sync from Odoo.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 
 <!-- Sync from Odoo Modal -->
 <div class="modal fade" id="syncOdooModal" tabindex="-1" aria-labelledby="syncOdooModalLabel" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title fw-bold" id="syncOdooModalLabel">
-                    <i class="bi bi-cloud-arrow-down text-primary me-2"></i>Sync Absensi dari Odoo
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="syncOdooModalLabel">
+                    <i class="bi bi-cloud-arrow-down me-2" aria-hidden="true"></i>Sync Absensi dari Odoo
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body pt-3">
-                <p class="text-muted small">
+            <div class="modal-body">
+                <p class="att-lead">
                     Tarik data log absensi (Clock In / Clock Out) dari API HR Odoo dan sinkronkan secara otomatis dengan jadwal shift teknisi di CMMS.
                 </p>
                 <form id="formSyncOdoo">
                     <div class="row g-3 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Dari Tanggal (Date From)</label>
+                            <label class="jt-label" for="syncDateFrom">Dari Tanggal (Date From)</label>
                             <input type="date" id="syncDateFrom" class="form-control" value="{{ start_date or '' }}">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Sampai Tanggal (Date To)</label>
+                            <label class="jt-label" for="syncDateTo">Sampai Tanggal (Date To)</label>
                             <input type="date" id="syncDateTo" class="form-control" value="{{ end_date or '' }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Filter NRP Karyawan <span class="text-muted fw-normal">(Opsional)</span></label>
-                        <input type="text" id="syncNrp" class="form-control" placeholder="Kosongkan untuk menarik semua karyawan">
+                        <label class="jt-label" for="syncNrp">Filter NRP Karyawan <span class="att-opt">(Opsional)</span></label>
+                        <input type="text" id="syncNrp" class="form-control" placeholder="Kosongkan untuk semua karyawan" autocomplete="off">
                     </div>
-                    <div class="form-check mb-3">
+                    <div class="form-check att-check mb-1">
                         <input class="form-check-input" type="checkbox" id="autoDownloadRawExcel" checked>
-                        <label class="form-check-label small" for="autoDownloadRawExcel">
-                            <i class="bi bi-file-earmark-excel-fill text-success me-1"></i> <strong>Download file Excel data mentah Odoo</strong> otomatis setelah ditarik
+                        <label class="form-check-label" for="autoDownloadRawExcel">
+                            Unduh file Excel data mentah Odoo otomatis setelah ditarik
                         </label>
                     </div>
-                    <div id="syncOdooResult" class="d-none"></div>
+                    <div id="syncOdooResult" class="d-none" aria-live="polite"></div>
                 </form>
             </div>
-            <div class="modal-footer border-top-0 pt-0 d-flex justify-content-between flex-wrap gap-2">
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm" onclick="downloadRawOdooExcel()">
-                        <i class="bi bi-file-earmark-excel me-1"></i> Download Excel Mentah
+            <div class="modal-footer att-mfoot">
+                <div class="att-mfoot-group">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="downloadRawOdooExcel()">
+                        <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Download Excel Mentah
                     </button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" onclick="viewRawOdooJson('syncDateFrom', 'syncDateTo', 'syncNrp')">
-                        <i class="bi bi-filetype-json me-1"></i> Lihat Raw JSON
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewRawOdooJson('syncDateFrom', 'syncDateTo', 'syncNrp')">
+                        <i class="bi bi-filetype-json me-1" aria-hidden="true"></i> Lihat Raw JSON
                     </button>
                 </div>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">Tutup</button>
+                <div class="att-mfoot-group">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
                     <button type="button" class="btn btn-primary btn-sm" id="btnDoSyncOdoo" onclick="submitSyncOdoo()">
-                        <i class="bi bi-arrow-repeat me-1"></i> Mulai Sinkronisasi
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Mulai Sinkronisasi
                     </button>
                 </div>
             </div>
@@ -246,25 +182,24 @@
 <div class="modal fade" id="modalRawJsonViewer" tabindex="-1" aria-labelledby="modalRawJsonViewerLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-dark text-white py-2">
-                <h6 class="modal-title d-flex align-items-center gap-2 mb-0" id="modalRawJsonViewerLabel">
-                    <i class="bi bi-filetype-json fs-5 text-warning"></i>
-                    <span>Raw JSON Response dari API Odoo</span>
-                    <span id="rawJsonBadgeCount" class="badge bg-primary ms-2">- Record</span>
-                </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalRawJsonViewerLabel">
+                    <i class="bi bi-filetype-json me-2" aria-hidden="true"></i>Raw JSON Response dari API Odoo
+                    <span id="rawJsonBadgeCount" class="badge rounded-pill text-bg-secondary ms-2">- Record</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3 bg-light">
-                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                    <div class="small text-muted" id="rawJsonMetaInfo">
+            <div class="modal-body">
+                <div class="att-rawbar">
+                    <div class="att-lead mb-0" id="rawJsonMetaInfo">
                         Memuat data...
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="att-mfoot-group">
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyRawJsonToClipboard()" id="btnCopyJson">
-                            <i class="bi bi-clipboard me-1"></i> Salin JSON
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i> Salin JSON
                         </button>
-                        <a href="#" target="_blank" class="btn btn-sm btn-outline-primary" id="btnOpenJsonNewTab">
-                            <i class="bi bi-box-arrow-up-right me-1"></i> Buka di Tab Baru
+                        <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" id="btnOpenJsonNewTab">
+                            <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i> Buka di Tab Baru
                         </a>
                     </div>
                 </div>
@@ -272,44 +207,65 @@
                     <div class="spinner-border text-primary" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
-                    <p class="text-muted mt-2 small">Menghubungi API Odoo & mengunduh payload JSON...</p>
+                    <p class="att-lead mt-2 mb-0">Menghubungi API Odoo &amp; mengunduh payload JSON...</p>
                 </div>
-                <div id="rawJsonError" class="alert alert-danger small d-none"></div>
-                <pre id="rawJsonCodeWrapper" class="bg-dark text-light p-3 rounded d-none shadow-sm mb-0" style="max-height: 520px; overflow: auto; font-size: 0.85rem; line-height: 1.4;"><code id="rawJsonContent"></code></pre>
+                <div id="rawJsonError" class="alert alert-danger small d-none" role="alert"></div>
+                <pre id="rawJsonCodeWrapper" class="att-code d-none"><code id="rawJsonContent"></code></pre>
             </div>
-            <div class="modal-footer py-2">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    function escHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    // Tanggal lokal perangkat. toISOString() memakai UTC, jadi lewat tengah malam WIB sampai 07:00 hasilnya kemarin.
+    function localToday() {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 10);
+    }
+
     document.addEventListener("DOMContentLoaded", function() {
-        const today = new Date().toISOString().split('T')[0];
+        const today = localToday();
         const df = document.getElementById('syncDateFrom');
         const dt = document.getElementById('syncDateTo');
         if (df && !df.value) df.value = today;
         if (dt && !dt.value) dt.value = today;
     });
 
+    // Pesan di area hasil modal sinkronisasi; menggantikan alert() bawaan browser.
+    function showSyncMsg(cls, html) {
+        const resDiv = document.getElementById('syncOdooResult');
+        resDiv.className = 'alert ' + cls + ' py-2 px-3 small my-2';
+        resDiv.setAttribute('role', cls.indexOf('alert-danger') !== -1 || cls.indexOf('alert-warning') !== -1 ? 'alert' : 'status');
+        resDiv.innerHTML = html;
+        resDiv.classList.remove('d-none');
+    }
+
+    function needRange(dateFrom, dateTo) {
+        if (dateFrom && dateTo) return false;
+        showSyncMsg('alert-warning', '<i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Silakan pilih rentang tanggal.');
+        document.getElementById(dateFrom ? 'syncDateTo' : 'syncDateFrom').focus();
+        return true;
+    }
+
     function submitSyncOdoo() {
         const btn = document.getElementById('btnDoSyncOdoo');
-        const resDiv = document.getElementById('syncOdooResult');
         const dateFrom = document.getElementById('syncDateFrom').value;
         const dateTo = document.getElementById('syncDateTo').value;
         const nrp = document.getElementById('syncNrp').value.trim();
 
-        if (!dateFrom || !dateTo) {
-            alert('Silakan pilih rentang tanggal.');
-            return;
-        }
+        if (needRange(dateFrom, dateTo)) return;
 
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menarik data...';
-        resDiv.className = 'alert alert-light border py-2 px-3 small my-2';
-        resDiv.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengambil data dari Odoo & memproses jadwal shift...';
-        resDiv.classList.remove('d-none');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Menarik data...';
+        showSyncMsg('alert-light border', '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Mengambil data dari Odoo &amp; memproses jadwal shift...');
 
         fetch("/api/attendance/pull", {
             method: 'POST',
@@ -337,19 +293,18 @@
         })
         .then(data => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> Mulai Sinkronisasi';
+            btn.innerHTML = '<i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Mulai Sinkronisasi';
             if (data.status === 'success') {
-                resDiv.className = 'alert alert-success py-2 px-3 small my-2';
-                const rawUrl = `/api/attendance/export_raw_odoo?date_from=${dateFrom}&date_to=${dateTo}${nrp ? `&nrp=${encodeURIComponent(nrp)}` : ''}`;
-                resDiv.innerHTML = `
-                    <strong><i class="bi bi-check-circle-fill me-1"></i> Sukses!</strong> ${data.message}
+                const rawUrl = `/api/attendance/export_raw_odoo?date_from=${encodeURIComponent(dateFrom)}&date_to=${encodeURIComponent(dateTo)}${nrp ? `&nrp=${encodeURIComponent(nrp)}` : ''}`;
+                showSyncMsg('alert-success', `
+                    <strong><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Sinkronisasi berhasil.</strong> ${escHtml(data.message)}
                     <div class="mt-2 pt-2 border-top">
-                        <a href="${rawUrl}" class="btn btn-sm btn-success fw-bold text-white shadow-xs" target="_blank">
-                            <i class="bi bi-file-earmark-excel-fill me-1"></i> Download File Excel Data Mentah (${data.total_fetched || 0} Log Ditarik)
+                        <a href="${escHtml(rawUrl)}" class="btn btn-sm btn-success" target="_blank" rel="noopener">
+                            <i class="bi bi-file-earmark-excel-fill me-1" aria-hidden="true"></i> Download File Excel Data Mentah (${Number(data.total_fetched) || 0} Log Ditarik)
                         </a>
                     </div>
-                    <small class="text-muted d-block mt-2">Halaman akan dimuat ulang dalam 3 detik...</small>
-                `;
+                    <small class="d-block mt-2">Halaman dimuat ulang sebentar lagi.</small>
+                `);
 
                 if (document.getElementById('autoDownloadRawExcel')?.checked) {
                     window.location.href = rawUrl;
@@ -359,15 +314,13 @@
                     window.location.reload();
                 }, 3500);
             } else {
-                resDiv.className = 'alert alert-danger py-2 px-3 small my-2';
-                resDiv.innerHTML = `<strong><i class="bi bi-x-circle-fill me-1"></i> Gagal:</strong> ${data.message}`;
+                showSyncMsg('alert-danger', `<strong><i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i>Gagal:</strong> ${escHtml(data.message)}`);
             }
         })
         .catch(err => {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> Mulai Sinkronisasi';
-            resDiv.className = 'alert alert-danger py-2 px-3 small my-2';
-            resDiv.innerHTML = `<strong>Error:</strong> ${err.message}`;
+            btn.innerHTML = '<i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Mulai Sinkronisasi';
+            showSyncMsg('alert-danger', `<strong>Error:</strong> ${escHtml(err.message)}`);
         });
     }
 
@@ -375,11 +328,8 @@
         const dateFrom = document.getElementById('syncDateFrom').value;
         const dateTo = document.getElementById('syncDateTo').value;
         const nrp = document.getElementById('syncNrp').value.trim();
-        if (!dateFrom || !dateTo) {
-            alert('Silakan pilih rentang tanggal.');
-            return;
-        }
-        let url = `/api/attendance/export_raw_odoo?date_from=${dateFrom}&date_to=${dateTo}`;
+        if (needRange(dateFrom, dateTo)) return;
+        let url = `/api/attendance/export_raw_odoo?date_from=${encodeURIComponent(dateFrom)}&date_to=${encodeURIComponent(dateTo)}`;
         if (nrp) url += `&nrp=${encodeURIComponent(nrp)}`;
         window.location.href = url;
     }
@@ -389,10 +339,7 @@
         const dt = document.getElementById(dtId).value;
         const nrp = nrpId ? document.getElementById(nrpId).value.trim() : '';
 
-        if (!df || !dt) {
-            alert('Silakan pilih rentang tanggal.');
-            return;
-        }
+        if (needRange(df, dt)) return;
 
         let url = `/api/attendance/raw_json?date_from=${encodeURIComponent(df)}&date_to=${encodeURIComponent(dt)}`;
         if (nrp) url += `&nrp=${encodeURIComponent(nrp)}`;
@@ -407,7 +354,7 @@
         document.getElementById('rawJsonContent').textContent = '';
         document.getElementById('btnOpenJsonNewTab').href = url;
         document.getElementById('rawJsonBadgeCount').innerText = 'Memuat...';
-        document.getElementById('rawJsonMetaInfo').innerHTML = `<i class="bi bi-calendar3 me-1"></i> Periode: <strong>${df}</strong> s/d <strong>${dt}</strong> ${nrp ? `| NRP: <strong>${nrp}</strong>` : ''}`;
+        document.getElementById('rawJsonMetaInfo').innerHTML = `<i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Periode: <strong>${escHtml(df)}</strong> s/d <strong>${escHtml(dt)}</strong> ${nrp ? `| NRP: <strong>${escHtml(nrp)}</strong>` : ''}`;
 
         modal.show();
 
@@ -433,7 +380,7 @@
                 document.getElementById('rawJsonLoading').classList.add('d-none');
                 const errDiv = document.getElementById('rawJsonError');
                 errDiv.classList.remove('d-none');
-                errDiv.innerHTML = `<strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Error:</strong> ${err.message}`;
+                errDiv.innerHTML = `<strong><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Error:</strong> ${escHtml(err.message)}`;
                 document.getElementById('rawJsonBadgeCount').innerText = 'Gagal';
             });
     }
@@ -441,14 +388,29 @@
     function copyRawJsonToClipboard() {
         const code = document.getElementById('rawJsonContent').textContent;
         if (!code) return;
-        navigator.clipboard.writeText(code).then(() => {
-            const btn = document.getElementById('btnCopyJson');
-            const oldHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Tersalin!';
+        const btn = document.getElementById('btnCopyJson');
+        const oldHtml = btn.innerHTML;
+        const done = ok => {
+            btn.innerHTML = ok
+                ? '<i class="bi bi-check2 me-1" aria-hidden="true"></i> Tersalin'
+                : '<i class="bi bi-x-lg me-1" aria-hidden="true"></i> Gagal menyalin';
             setTimeout(() => { btn.innerHTML = oldHtml; }, 2000);
-        }).catch(err => {
-            alert('Gagal menyalin: ' + err);
-        });
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(code).then(() => done(true)).catch(() => done(false));
+            return;
+        }
+        // Alamat http (non-HTTPS) tidak punya navigator.clipboard.
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.remove();
+        done(ok);
     }
 </script>
 {% endblock %}
