@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cmms-full-cache-v20';
+const CACHE_NAME = 'cmms-full-cache-v21';
 const CORE_ROUTES = [
   '/static/offline.html',
   '/static/css/app.css',

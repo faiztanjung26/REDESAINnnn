@@ -1,0 +1,71 @@
+/*
+  Laporan: Report Center (templates/reports/index.html) dan tampilan laporan (templates/reports/view.html), awalan rp-.
+  Panel, daftar, lencana, dan kepala halaman memakai kelas bersama dari patterns.css (jt-*, ph-*).
+*/
+@layer components {
+  /* ---------- Report Center: satu panel per kategori, dua kolom di layar lebar ---------- */
+  /* kolom CSS, bukan grid: panel berbeda tinggi mengalir ke bawah tanpa celah di tengah, urutan DOM tetap */
+  .rp-grid { columns: 1; column-gap: 1rem; }
+  @media (min-width: 992px) {
+    .rp-grid { columns: 2; }
+  }
+  .rp-grid > .jt-panel { break-inside: avoid; margin-bottom: 1rem; }
+  /* deskripsi laporan boleh turun baris; judul dan deskripsi bawaan jt-item dipotong satu baris */
+  .rp-item .jt-item-title,
+  .rp-item .jt-item-sub { overflow: visible; text-overflow: clip; white-space: normal; }
+  .rp-item .jt-item-sub { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.45; }
+
+  /* ---------- tampilan laporan: filter tanggal ---------- */
+  .rp-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+  .rp-f { flex: 0 1 14rem; min-width: 0; }
+  .rp-go { margin-left: auto; }
+  @media (max-width: 575.98px) {
+    .rp-f { flex: 1 1 8rem; }
+    .rp-go { flex: 1 1 100%; margin-left: 0; }
+    .rp-go .btn { width: 100%; }
+  }
+
+  /* ---------- tampilan laporan: tabel ---------- */
+  .rp-panel { margin-bottom: 1.5rem; }
+  .rp-table { font-variant-numeric: tabular-nums; }
+  .rp-table > :not(caption) > * > * { padding-block: 0.625rem; }
+  /* layar lebar: padding horizontal lebih rapat supaya delapan kolom muat di panel pada 1440px; kolom pertama dan terakhir sejajar dengan padding panel */
+  @media screen and (min-width: 769px) {
+    .rp-table > :not(caption) > * > * { padding-inline: 0.75rem; }
+    .rp-table > :not(caption) > * > :first-child { padding-left: 1.25rem; }
+    .rp-table > :not(caption) > * > :last-child { padding-right: 1.25rem; }
+  }
+  /* nilai pendek (kode, tanggal, nama) satu baris; nilai panjang (deskripsi) boleh turun baris, tapi kolomnya tidak menciut di bawah 12rem */
+  .rp-table td.rp-nw { white-space: nowrap; }
+  .rp-table td.rp-lg { min-width: 12rem; overflow-wrap: anywhere; }
+  .rp-table .rp-num { text-align: right; }
+  @media screen and (max-width: 768px) {
+    /* di kartu, area nilai hanya sekitar separuh lebar: nilai boleh turun baris */
+    .rp-table td.rp-nw { white-space: normal; overflow-wrap: anywhere; }
+    /* kolom pertama berisi teks: jadi judul kartu tanpa label */
+    .rp-table td.rp-key { min-height: 0; padding: 0.875rem 1rem 0.5rem; border-bottom: 0; font-size: 1rem; font-weight: 600; text-align: left; white-space: normal; }
+    .rp-table td.rp-key::before { display: none; }
+    /* nilai panjang (deskripsi): label di atas, nilai selebar kartu dan rata kiri supaya terbaca sebagai kalimat */
+    .rp-table td.rp-lg { min-width: 0; }
+    .rp-table td.rp-lg:not(.rp-key) { padding-left: 1rem; text-align: left; }
+    .rp-table td.rp-lg:not(.rp-key)::before { position: static; display: block; width: auto; margin-bottom: 0.25rem; }
+  }
+  /* cetak: tabel tidak terpotong dan teks boleh turun baris */
+  @media print {
+    .rp-panel { overflow: visible; border: 0; box-shadow: none; }
+    .rp-panel .table-responsive { overflow: visible; }
+    .rp-table { font-size: 0.75rem; }
+    .rp-table th,
+    .rp-table td,
+    .rp-table td.rp-nw { white-space: normal; }
+    /* nilai sangat pendek (kode, tanggal) tetap satu baris supaya tanggal tidak terpotong di tanda hubung */
+    .rp-table td.rp-sh { white-space: nowrap; }
+    .rp-table td.rp-lg { min-width: 6rem; }
+    .rp-table th,
+    .rp-table td { padding-inline: 0.375rem; }
+    /* lencana: teks labelnya sudah cukup, ikon dan titik dibuang supaya kolom status dan prioritas lebih sempit pada kertas A4 tegak */
+    .rp-table .jt-badge { padding-inline: 0.375rem; font-size: 0.6875rem; }
+    .rp-table .jt-badge i,
+    .rp-table .jt-badge .jt-dot { display: none; }
+  }
+}

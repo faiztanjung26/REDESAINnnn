@@ -789,8 +789,8 @@ summary:focus-visible,
   }
 }
 
-/* ---------- HP ---------- */
-@media (max-width: 768px) {
+/* ---------- HP (khusus layar: area cetak A4 sekitar 718px, dan tabel yang dicetak tidak boleh berubah jadi kartu) ---------- */
+@media screen and (max-width: 768px) {
   .card { margin-bottom: 1rem; }
   .card-body { padding: 1.125rem; }
   .card-header { padding: 0.9375rem 1.125rem; }
