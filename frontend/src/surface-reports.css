@@ -68,4 +68,112 @@
     .rp-table .jt-badge i,
     .rp-table .jt-badge .jt-dot { display: none; }
   }
+
+  /* ---------- laporan bulanan WO (templates/reports/monthly_wo_report.html), awalan mw- ---------- */
+  /* filter: lima kolom di layar lebar; di ponsel dua kolom, site/status/tipe selebar kartu (teks pilihan panjang tidak terpotong) */
+  .mw-filters { margin-bottom: 1rem; }
+  .mw-fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+  .mw-f { min-width: 0; }
+  .mw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+  .mw-foot-label { color: var(--color-ink-muted); font-size: 0.875rem; font-weight: 500; }
+  .mw-quick-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .mw-quick {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-ink-soft);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s var(--jt-ease-std), border-color 0.15s var(--jt-ease-std), color 0.15s var(--jt-ease-std);
+  }
+  .mw-quick:hover { background: var(--jt-hover); color: var(--color-ink); }
+  .mw-quick:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+  .mw-quick.is-on { border-color: var(--jt-brand-edge); background: var(--jt-brand-softer); color: var(--jt-brand-text); }
+  .mw-reset { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .mw-quick { min-height: 2.75rem; padding-inline: 1rem; }
+  }
+  @media (max-width: 575.98px) {
+    .mw-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mw-f--wide { grid-column: 1 / -1; }
+  }
+
+  /* bar aksi: lengket di bawah top bar pada layar lebar; di ponsel mengalir biasa karena bar lengket berisi empat kontrol menutup sebagian besar layar */
+  .mw-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.25rem; margin-bottom: 1rem; padding: 0.625rem 1rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+  @media screen and (min-width: 769px) {
+    .mw-bar { position: sticky; top: calc(var(--jt-topbar-h) + 0.5rem); z-index: 5; }
+    /* penutup setinggi celah antara top bar dan bar, supaya baris tabel yang tergulir tidak mengintip di celah */
+    .mw-bar::before { content: ""; position: absolute; top: -0.5rem; right: -1px; left: -1px; height: 0.5rem; background: var(--color-canvas); }
+  }
+  .mw-sel,
+  .mw-out { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-width: 0; }
+  .mw-out { gap: 0.5rem 0.75rem; }
+  .mw-chk { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; margin: 0; color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; cursor: pointer; }
+  .mw-chk .form-check-input { flex: none; margin: 0; cursor: pointer; }
+  .mw-count { color: var(--color-ink-muted); font-size: 0.9375rem; }
+  .mw-count > .jt-n:first-child { color: var(--color-ink); font-weight: 600; }
+  .mw-out .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .mw-out .btn > i { font-size: 1.0625rem; line-height: 1; }
+  .mw-msg { flex: 1 1 100%; margin: 0; color: var(--color-bad-ink); font-size: 0.875rem; font-weight: 500; line-height: 1.4; }
+  .mw-msg:empty { display: none; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .mw-chk { min-height: 2.75rem; }
+  }
+  @media (max-width: 575.98px) {
+    .mw-bar { padding: 0.75rem; }
+    .mw-sel,
+    .mw-out { flex: 1 1 100%; }
+    .mw-out .mw-chk { flex: 1 1 100%; }
+    .mw-out .btn { flex: 1 1 100%; }
+  }
+
+  /* daftar WO */
+  .mw-panel { margin-bottom: 1.5rem; }
+  .mw-panel .jt-panel-head { padding-block: 0.75rem; }
+  .mw-ph { flex: 1 1 18rem; min-width: 0; }
+  .mw-ph-sub { margin: 0.125rem 0 0; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; }
+  .mw-total { color: var(--color-ink-muted); font-size: 0.875rem; white-space: nowrap; }
+  .mw-total > .jt-n { color: var(--color-ink); font-weight: 600; }
+  .mw-table { font-variant-numeric: tabular-nums; }
+  .mw-table thead th { white-space: nowrap; }
+  .mw-table .mw-c-chk { width: 3rem; }
+  /* label membungkus kotak centang: area ketuk melebar ke padding sel (40px, 44px di layar sentuh) tanpa mengubah tata letak */
+  .mw-hit { display: flex; align-items: center; justify-content: center; margin: -0.75rem; padding: 0.75rem; cursor: pointer; }
+  .mw-hit .form-check-input { flex: none; margin: 0; cursor: pointer; }
+  .mw-code { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--color-ink); text-decoration: none; }
+  .mw-code > i { color: var(--color-ink-faint); font-size: 0.75rem; }
+  .mw-code:hover { color: var(--jt-brand-text); text-decoration: underline; text-underline-offset: 0.2em; }
+  .mw-code:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; border-radius: 0.25rem; }
+  /* deskripsi satu baris (teks penuh di atribut title), lebarnya mengikuti layar supaya kolom aset tidak terhimpit di layar sedang; nama aset dan lokasi boleh turun baris tapi dibatasi lebarnya supaya tabel muat di panel 1440px */
+  .mw-desc { max-width: clamp(9rem, 14vw, 14rem); margin-top: 0.125rem; overflow: hidden; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+  .mw-asset { max-width: 15rem; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+  .mw-loc { max-width: 15rem; margin-top: 0.125rem; color: var(--color-ink-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .mw-loc > i { margin-right: 0.25rem; }
+  .mw-tp { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+  .mw-type { color: var(--color-ink); }
+  .mw-date { white-space: nowrap; }
+  /* layar lebar: tabel biasa; padding horizontal dirapatkan dan kolom pertama/terakhir disejajarkan dengan padding panel */
+  @media screen and (min-width: 769px) {
+    .mw-table > :not(caption) > * > * { padding: 0.75rem 0.625rem; vertical-align: middle; }
+    .mw-table > :not(caption) > * > :first-child { padding-right: 0.75rem; padding-left: 1.25rem; }
+    .mw-table > :not(caption) > * > :last-child { padding-right: 1.25rem; }
+  }
+  /* ponsel: kartu per WO. Nomor WO jadi judul kartu tanpa label, kotak centang di pojok kanan atas */
+  @media screen and (max-width: 768px) {
+    .mw-table tbody tr { position: relative; }
+    .mw-table td.mw-key { min-height: 0; padding: 0.875rem 3.5rem 0.5rem 1rem; border-bottom: 0; font-size: 1rem; text-align: left; }
+    .mw-table td.mw-key::before { display: none; }
+    .mw-desc,
+    .mw-asset,
+    .mw-loc { max-width: none; }
+    .mw-desc { overflow: visible; text-overflow: clip; white-space: normal; }
+    .mw-table td.mw-c-chk { position: absolute; top: 0; right: 0; z-index: 1; width: 3.5rem; height: 3.5rem; min-height: 0; padding: 0; border: 0; }
+    .mw-table td.mw-c-chk::before { display: none; }
+    .mw-hit { display: grid; width: 100%; height: 100%; margin: 0; padding: 0; place-items: center; }
+    .mw-tp { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  }
 }
