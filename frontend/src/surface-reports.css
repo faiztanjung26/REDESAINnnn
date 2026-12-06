@@ -176,4 +176,216 @@
     .mw-hit { display: grid; width: 100%; height: 100%; margin: 0; padding: 0; place-items: center; }
     .mw-tp { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   }
+
+  /* ---------- laporan klien (templates/reports/client_report.html), awalan cr- ---------- */
+  /* satu site saja: nama tampil seperti isian pilihan, tanpa panah */
+  .cr-site-name { padding: 0 0.75rem 0 0.375rem; color: var(--color-ink); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+
+  /* panel indikator: tepat lima kartu. Ponsel 2+2+1 (kartu ganjil terakhir diatur aturan bersama .jt-kpis), tablet 3+2, layar lebar satu baris; kartu di baris terakhir melebar, jadi tidak ada kartu yatim */
+  .cr-kpi-panel { margin-bottom: 1rem; }
+  .cr-kpis.jt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr-kpis .jt-kpi-label { display: flex; align-items: center; gap: 0.5rem; }
+  @media (min-width: 641px) {
+    .cr-kpis.jt-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .cr-kpis.jt-kpis > .jt-kpi { grid-column: span 2; }
+    .cr-kpis.jt-kpis > .jt-kpi:nth-child(n + 4) { grid-column: span 3; }
+  }
+  @media (min-width: 1024px) {
+    .cr-kpis.jt-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .cr-kpis.jt-kpis > .jt-kpi,
+    .cr-kpis.jt-kpis > .jt-kpi:nth-child(n + 4) { grid-column: auto; }
+  }
+
+  /* ringkasan AI: dibuka di atas tabel lalu digulir ke tampilan, jadi diberi ruang di bawah top bar */
+  .cr-ai { margin-bottom: 1rem; scroll-margin-top: calc(var(--jt-topbar-h) + 1rem); }
+  .cr-ai-loading { display: flex; align-items: center; gap: 0.75rem; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .cr-ai-loading .spinner-border { flex: none; color: var(--jt-brand-solid); }
+  .cr-ai-loading strong { color: var(--color-ink); font-weight: 600; }
+  .cr-ai-loading p { margin: 0.125rem 0 0; }
+  .cr-ai-error { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; padding: 0.75rem 1rem; border-radius: var(--radius-ctl); background: var(--color-bad-bg); color: var(--color-bad-ink); font-size: 0.875rem; font-weight: 500; line-height: 1.5; }
+  /* teks hasil model: Markdown yang sudah disaring, hanya elemen teks dan tabel */
+  .cr-prose { max-width: 75ch; color: var(--color-ink-soft); font-size: 0.9375rem; line-height: 1.65; overflow-wrap: anywhere; }
+  .cr-prose :is(h1, h2, h3, h4, h5, h6) { margin: 1.25rem 0 0.5rem; color: var(--color-ink); font-size: 1rem; font-weight: 600; line-height: 1.4; }
+  .cr-prose p,
+  .cr-prose ul,
+  .cr-prose ol,
+  .cr-prose blockquote,
+  .cr-prose pre,
+  .cr-prose table { margin: 0 0 0.75rem; }
+  .cr-prose > :first-child { margin-top: 0; }
+  .cr-prose > :last-child { margin-bottom: 0; }
+  .cr-prose ul,
+  .cr-prose ol { padding-left: 1.25rem; }
+  .cr-prose li + li { margin-top: 0.25rem; }
+  .cr-prose strong { color: var(--color-ink); font-weight: 600; }
+  .cr-prose a[href] { color: var(--jt-brand-text); text-underline-offset: 0.2em; }
+  .cr-prose blockquote { padding-left: 0.875rem; border-left: 3px solid var(--color-line-strong); color: var(--color-ink-muted); }
+  .cr-prose code { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--color-mute-bg); font-family: var(--font-mono); font-size: 0.875em; }
+  .cr-prose pre { overflow-x: auto; padding: 0.75rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: var(--color-sunken); }
+  .cr-prose pre code { padding: 0; background: none; }
+  .cr-prose hr { margin: 1rem 0; border: 0; border-top: 1px solid var(--color-line); opacity: 1; }
+  .cr-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.875rem; }
+  .cr-prose th,
+  .cr-prose td { padding: 0.5rem 0.75rem; border: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+  .cr-prose th { background: var(--color-sunken); color: var(--color-ink); font-weight: 600; }
+
+  /* daftar WO: dua tabel (aktif/terkendala dan selesai) dalam satu panel, masing-masing dengan pita judul */
+  .cr-data { margin-bottom: 1.5rem; }
+  .cr-data .jt-panel-head { padding-block: 0.75rem; }
+  .cr-ph { flex: 1 1 18rem; min-width: 0; }
+  .cr-ph-sub { margin: 0.125rem 0 0; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; }
+  .cr-sec { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.625rem 1.25rem; border-block: 1px solid var(--color-line); background: var(--color-sunken); color: var(--color-ink); font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
+  .cr-sec:first-child { border-top: 0; }
+  /* DataTables menaruh pencarian dan halaman di dalam .table-responsive: gulir mendatar dipindah ke pembungkus tabelnya supaya keduanya tidak ikut bergeser */
+  .cr-data .table-responsive { overflow: visible; }
+  .cr-table { margin: 0 !important; font-variant-numeric: tabular-nums; }
+  /* DataTables memaksa content-box pada sel (tidak berlapis): tanpa ini min-height 44px di kartu ponsel menjadi 44px ditambah padding */
+  .cr-table :is(td, th) { box-sizing: border-box !important; }
+  .cr-table thead th { white-space: nowrap; }
+  .cr-code { color: var(--jt-brand-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .cr-code:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .cr-code:focus-visible,
+  .cr-edit:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; border-radius: 0.25rem; }
+  /* deskripsi satu baris (teks penuh di atribut title); lebarnya mengikuti layar supaya kolom aset tidak terhimpit */
+  .cr-desc { max-width: clamp(9rem, 14vw, 14rem); margin-top: 0.125rem; overflow: hidden; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+  /* break-word, bukan anywhere: anywhere membolehkan kolom menyusut sampai satu huruf dan memotong kata di tengah */
+  .cr-asset { max-width: 14rem; color: var(--color-ink); font-weight: 500; overflow-wrap: break-word; }
+  .cr-type { color: var(--color-ink-soft); }
+  .cr-date { white-space: nowrap; }
+  .cr-due { color: var(--color-bad-ink); font-weight: 600; }
+  .cr-due > i { margin-left: 0.375rem; }
+  .cr-reason-cell { min-width: 14rem; max-width: 22rem; }
+  .cr-reason { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+  .cr-reason-text { min-width: 0; overflow-wrap: anywhere; }
+  .cr-reason-text.is-hold { color: var(--color-bad-ink); font-weight: 600; }
+  .cr-reason-text.is-hold > i { margin-right: 0.375rem; }
+  .cr-reason-text.is-note { color: var(--color-ink-muted); }
+  .cr-edit { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; padding: 0 0.5rem; border: 0; border-radius: 0.375rem; background: transparent; color: var(--jt-brand-text); font-size: 0.8125rem; font-weight: 500; line-height: 1.2; cursor: pointer; transition: background-color 0.15s var(--jt-ease-std); }
+  .cr-edit:hover { background: var(--jt-brand-softer); }
+  .cr-proof-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.25rem; min-height: 2.25rem; padding-inline: 0.625rem; }
+  .cr-proof-text { display: none; }
+  /* layar lebar: tabel biasa; padding dirapatkan, kolom pertama dan terakhir sejajar dengan padding panel */
+  @media screen and (min-width: 769px) {
+    .cr-table > :not(caption) > * > * { padding-block: 0.75rem; padding-inline: 0.625rem; vertical-align: middle; }
+    .cr-table > thead > tr > * { padding-block: 0.625rem; }
+    .cr-table > :not(caption) > * > :first-child { padding-left: 1.25rem; }
+    .cr-table > :not(caption) > * > :last-child { padding-right: 1.25rem; }
+    .cr-proof-cell { text-align: center; }
+  }
+  /* laptop dan tablet lanskap (sidebar terbuka menyisakan ruang sempit): delapan kolom harus muat tanpa gulir mendatar.
+     Padding dirapatkan; tanggal boleh turun baris dan kolom alasan boleh menyempit, tetapi hanya bila ruang memang kurang (tata letak tabel otomatis) */
+  @media screen and (min-width: 769px) and (max-width: 1439.98px) {
+    .cr-table > :not(caption) > * > * { padding-inline: 0.5rem; }
+    .cr-table > :not(caption) > * > :first-child { padding-left: 1rem; }
+    .cr-table > :not(caption) > * > :last-child { padding-right: 1rem; }
+    .cr-table > thead > tr > th { padding-right: 1.5rem !important; white-space: normal; }
+    .cr-desc { max-width: 7.5rem; }
+    .cr-date { min-width: 4.5rem; white-space: normal; }
+    .cr-reason-cell { min-width: 9rem; max-width: 16rem; }
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .cr-edit { min-height: 2.75rem; padding-inline: 0.75rem; }
+    .cr-proof-btn { min-width: 2.75rem; min-height: 2.75rem; }
+    .cr-dt-top .cr-dt-find .dataTables_filter input { min-height: 2.75rem; }
+    .cr-dt-pg .page-link { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
+  }
+
+  /* kontrol DataTables (dom di skrip): panjang dan cari di atas, info dan halaman di bawah */
+  .cr-dt-scroll { overflow-x: auto; }
+  .cr-dt-top,
+  .cr-dt-bot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1.25rem; }
+  .cr-dt-bot { border-top: 1px solid var(--color-line); }
+  .cr-dt-len .dataTables_length label { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .cr-dt-find { flex: 0 1 18rem; min-width: 0; margin-left: auto; }
+  .cr-dt-find .dataTables_filter { text-align: left; }
+  .cr-dt-find .dataTables_filter label { display: block; margin: 0; }
+  /* gaya bawaan DataTables tidak berlapis, jadi hanya !important berlapis yang mengalahkannya */
+  .cr-dt-find .dataTables_filter input { display: block !important; width: 100% !important; min-height: 2.5rem; margin: 0 !important; }
+  .cr-dt-info .dataTables_info { padding: 0 !important; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .cr-dt-pg .dataTables_paginate { margin: 0; }
+  .cr-dt-pg .dataTables_paginate ul.pagination { flex-wrap: wrap; margin: 0 !important; }
+
+  /* ponsel: kartu per WO. Kode WO jadi judul kartu tanpa label; alasan: label di atas, nilai selebar kartu */
+  @media screen and (max-width: 768px) {
+    .cr-dt-scroll { padding-inline: 0.75rem; overflow: visible; }
+    .cr-dt-top,
+    .cr-dt-bot { padding: 0.75rem 1rem; }
+    .cr-dt-len,
+    .cr-dt-find,
+    .cr-dt-info,
+    .cr-dt-pg { flex: 1 1 100%; }
+    .cr-dt-find { margin-left: 0; }
+    .cr-dt-info { text-align: center; }
+    .cr-dt-pg .dataTables_paginate ul.pagination { justify-content: center !important; }
+    .cr-table td.cr-key { min-height: 0; padding: 0.875rem 1rem 0.5rem; border-bottom: 0; font-size: 1rem; text-align: left; }
+    .cr-table td.cr-key::before { display: none; }
+    .cr-desc,
+    .cr-asset { max-width: none; }
+    .cr-desc { overflow: visible; text-overflow: clip; white-space: normal; }
+    .cr-table td.cr-reason-cell { min-width: 0; max-width: none; padding-left: 1rem; text-align: left; }
+    .cr-table td.cr-reason-cell::before { position: static; display: block; width: auto; margin-bottom: 0.25rem; }
+    .cr-proof-text { display: inline; }
+  }
+
+  /* jendela alasan dan jendela bukti (isinya disalin dari #proof-data-<id>) */
+  .cr-reason-menu { max-height: 16rem; overflow-y: auto; }
+  .cr-reason-menu .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+  .cr-proof-grid { display: grid; gap: 1.25rem; }
+  .cr-proof-sec { min-width: 0; }
+  .cr-proof-h { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; color: var(--color-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
+  .cr-proof-h > i { color: var(--color-ink-faint); }
+  .cr-proof-none { margin: 0; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .cr-tasks { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+  .cr-tasks > li { display: flex; align-items: flex-start; gap: 0.625rem; color: var(--color-ink-soft); font-size: 0.9375rem; line-height: 1.45; }
+  .cr-tasks > li > i { flex: none; margin-top: 0.125rem; color: var(--color-ink-faint); }
+  .cr-tasks > li.is-done > i { color: var(--color-ok); }
+  .cr-task-body { min-width: 0; overflow-wrap: anywhere; }
+  .cr-thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+  .cr-thumbs img { display: block; width: 3.75rem; height: 3.75rem; border: 1px solid var(--color-line-strong); border-radius: 0.5rem; object-fit: cover; }
+  .cr-scroll { overflow-x: auto; }
+  .cr-check { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .cr-check th,
+  .cr-check td { padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+  .cr-check th { color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 600; }
+  .cr-val { color: var(--color-ink); font-weight: 600; }
+  .cr-atts { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .cr-att { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: var(--color-surface); }
+  .cr-att-head { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); background: var(--color-sunken); color: var(--color-ink); font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
+  .cr-att-head > span { color: var(--color-ink-muted); font-weight: 400; }
+  .cr-att-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.625rem; padding: 0.75rem; }
+  .cr-att-text { margin: 0; color: var(--color-ink-soft); font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+  .cr-att-text.is-empty { color: var(--color-ink-faint); }
+  .cr-att-img { display: block; }
+  .cr-att-img > img { display: block; width: 100%; max-height: 18rem; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-sunken); object-fit: contain; }
+  .cr-att-file { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.5rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .cr-att-foot { padding: 0.5rem 0.75rem; border-top: 1px solid var(--color-line); color: var(--color-ink-muted); font-size: 0.75rem; }
+  @media (min-width: 768px) {
+    .cr-proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cr-proof-wide { grid-column: 1 / -1; }
+  }
+
+  /* cetak (Ctrl+P): kop laporan, tabel polos hitam putih, tanpa kontrol */
+  @media print {
+    .cr-print-head { margin-bottom: 1rem; color: #000; }
+    .cr-print-title { margin: 0; font-size: 1.5rem; font-weight: 600; text-align: center; }
+    .cr-print-sub { margin: 0 0 0.75rem; font-size: 1rem; text-align: center; }
+    .cr-print-meta { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-block: 1px solid #000; font-size: 0.8125rem; }
+    .cr-print-meta p { margin: 0 0 0.25rem; }
+    .cr-data { overflow: visible; border: 0; box-shadow: none; }
+    .cr-data .table-responsive,
+    .cr-dt-scroll { overflow: visible; }
+    .cr-dt-top,
+    .cr-dt-bot { display: none; }
+    .cr-sec { border-color: #000; background: none; color: #000; }
+    .cr-table { width: 100%; font-size: 0.75rem; }
+    .cr-table th,
+    .cr-table td { padding: 0.375rem 0.5rem; border: 1px solid #000; color: #000; white-space: normal; }
+    .cr-table tr { break-inside: avoid; }
+    .cr-table thead th::before,
+    .cr-table thead th::after { content: none !important; }
+    .cr-table .jt-badge { border: 1px solid #000; background: none; color: #000; box-shadow: none; }
+    .cr-desc { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }
+    .cr-asset { max-width: none; }
+    .cr-reason-cell { min-width: 0; max-width: none; }
+  }
 }

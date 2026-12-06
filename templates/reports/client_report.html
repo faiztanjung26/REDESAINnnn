@@ -1,207 +1,205 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head, status_badge, fmt_date_str %}
 
-{% block title %}Client Report Dashboard{% endblock %}
+{% block title %}Client Report · Portal Engineer{% endblock %}
 
-{% block toolbar_left %}
-    <h3 class="mb-0 text-dark fw-bold me-3">Client Report</h3>
-    
-    <div class="btn-group bg-white rounded-pill shadow-sm border p-1 me-3" role="group">
-        <a href="{{ url_for('dashboard', **request.args) }}" class="btn btn-sm rounded-pill btn-light text-muted border-0 bg-transparent px-3">
-            Internal
-        </a>
-        <a href="{{ url_for('reports.client_report', **request.args) }}" class="btn btn-sm rounded-pill btn-primary fw-bold px-3">
-            Client
-        </a>
-    </div>
-    
-    <form action="{{ url_for('reports.client_report') }}" method="GET" class="d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm ms-2 gap-2" id="reportFilterForm">
-        <!-- Site Filter -->
-        {% if sites|length == 1 %}
-        <div class="d-inline-flex align-items-center me-3 border-end pe-3">
-            <i class="bi bi-geo-alt-fill text-muted me-2"></i>
-            <span class="fw-bold text-dark">{{ sites[0].name }}</span>
-            <input type="hidden" name="site_id" value="{{ sites[0].id }}">
+{#
+  Laporan klien (tab Client di dasbor). Pola halaman: Dashboard / Ringkasan, lalu tabel data.
+  Susunan sama dengan dasbor internal: tombol Internal/Client, penyaring, panel indikator, panel tabel.
+  Gaya: cr-* di frontend/src/surface-reports.css; dash-bar, seg, field-group, jt-range, jt-kpis dari surface-dashboard.css dan patterns.css.
+  Angka dihitung di reports.client_report. Skrip tidak mengubah perhitungan; id, nama fungsi, dan isi dokumen PDF dipertahankan.
+#}
+
+{% set period_labels = {'today': 'hari ini', 'this_month': 'bulan ini', 'last_month': 'bulan lalu', 'this_year': 'tahun ini'} %}
+{# Nama site terpilih; dibandingkan sebagai teks karena id bisa datang sebagai angka atau string. #}
+{% set site_pick = namespace(name='') %}
+{% if selected_site_id %}{% for site in sites %}{% if site.id|string == selected_site_id|string %}{% set site_pick.name = site.name %}{% endif %}{% endfor %}{% endif %}
+
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block page_head %}
+{% set period_label %}{% if time_range == 'custom' %}{{ fmt_date_str(start_date_str) }} sampai {{ fmt_date_str(end_date_str) }}{% else %}{{ period_labels.get(time_range, 'bulan ini') }}{% endif %}{% endset %}
+{% call page_head('Client Report', sub='Angka dan tabel menampilkan data ' ~ period_label ~ ((' di ' ~ site_pick.name) if site_pick.name else '') ~ '.', keep_title=True) %}
+<button type="button" class="btn btn-outline-secondary ph-btn-main" id="aiInsightBtn" onclick="generateAiSummary()">
+    <i class="bi bi-magic" aria-hidden="true"></i><span class="ph-btn-text">AI Insight</span>
+</button>
+<button type="button" class="btn btn-primary ph-btn-main" onclick="generateCustomPdf()">
+    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="ph-btn-text">Export PDF</span>
+</button>
+{% endcall %}
+
+<div class="dash-bar d-print-none">
+    <div class="dash-bar-start">
+        <div class="seg" role="group" aria-label="Jenis dashboard">
+            <a href="{{ url_for('dashboard', **request.args) }}" class="seg-item">Internal</a>
+            <a href="{{ url_for('reports.client_report', **request.args) }}" class="seg-item is-active" aria-current="page">Client</a>
         </div>
-        {% elif sites %}
-        <div class="d-inline-flex align-items-center me-3 border-end pe-3">
-            <i class="bi bi-funnel text-muted me-2"></i>
-            <select name="site_id" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="min-width: 130px; box-shadow: none;" onchange="document.getElementById('reportFilterForm').submit();">
-                <option value="">All Sites</option>
-                {% for site in sites %}
-                    <option value="{{ site.id }}" {% if selected_site_id == site.id %}selected{% endif %}>{{ site.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        {% endif %}
-        
-        <!-- Time Range Filter -->
-        <div class="d-inline-flex align-items-center">
-            <i class="bi bi-calendar3 text-muted me-2"></i>
-            <select name="time_range" id="timeRangeSelect" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="min-width: 140px; box-shadow: none;" onchange="handleTimeRangeChange()">
-                <option value="today" {% if time_range == 'today' %}selected{% endif %}>Hari Ini</option>
-                <option value="this_month" {% if time_range == 'this_month' %}selected{% endif %}>Bulan Ini</option>
-                <option value="last_month" {% if time_range == 'last_month' %}selected{% endif %}>Bulan Lalu</option>
-                <option value="this_year" {% if time_range == 'this_year' %}selected{% endif %}>Tahun Ini</option>
-                <option value="custom" {% if time_range == 'custom' %}selected{% endif %}>Custom Range</option>
-            </select>
-            
-            <div id="customDateRange" class="d-inline-flex align-items-center ms-2" style="{% if time_range != 'custom' %}display: none !important;{% endif %}">
-                <input type="date" name="start_date" class="form-control form-control-sm border-0 bg-light rounded-pill px-2" value="{{ start_date_str }}" style="width: 110px;">
-                <span class="mx-1 text-muted">-</span>
-                <input type="date" name="end_date" class="form-control form-control-sm border-0 bg-light rounded-pill px-2" value="{{ end_date_str }}" style="width: 110px;">
-                <button type="submit" class="btn btn-sm btn-primary rounded-pill ms-2"><i class="bi bi-search"></i></button>
+        <form action="{{ url_for('reports.client_report') }}" method="GET" class="dash-filters" id="reportFilterForm">
+            {% if sites|length == 1 %}
+            <div class="field-group cr-site-fixed">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span class="visually-hidden">Site: </span><span class="cr-site-name">{{ sites[0].name }}</span>
+                <input type="hidden" name="site_id" value="{{ sites[0].id }}">
             </div>
-        </div>
-    </form>
-    
-    <script>
-        function handleTimeRangeChange() {
-            var val = document.getElementById('timeRangeSelect').value;
-            if (val === 'custom') {
-                document.getElementById('customDateRange').style.setProperty('display', 'inline-flex', 'important');
-            } else {
-                document.getElementById('customDateRange').style.setProperty('display', 'none', 'important');
-                document.getElementById('reportFilterForm').submit();
-            }
-        }
-    </script>
+            {% elif sites %}
+            <div class="field-group">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <select name="site_id" id="siteSelect" class="form-select form-select-sm" aria-label="Site" onchange="document.getElementById('reportFilterForm').submit();">
+                    <option value="">Semua site</option>
+                    {% for site in sites %}
+                    <option value="{{ site.id }}"{% if selected_site_id == site.id %} selected{% endif %}>{{ site.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="field-group">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <select name="time_range" id="timeRangeSelect" class="form-select form-select-sm" aria-label="Rentang waktu" onchange="handleTimeRangeChange()">
+                    <option value="today"{% if time_range == 'today' %} selected{% endif %}>Hari ini</option>
+                    <option value="this_month"{% if time_range == 'this_month' %} selected{% endif %}>Bulan ini</option>
+                    <option value="last_month"{% if time_range == 'last_month' %} selected{% endif %}>Bulan lalu</option>
+                    <option value="this_year"{% if time_range == 'this_year' %} selected{% endif %}>Tahun ini</option>
+                    <option value="custom"{% if time_range == 'custom' %} selected{% endif %}>Rentang kustom</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# Rentang kustom: baris sendiri di bawah bar. Isiannya milik formulir di atas lewat atribut form. #}
+<div class="jt-range d-print-none" id="customDateRange" role="group" aria-label="Rentang tanggal kustom"{% if time_range != 'custom' %} hidden{% endif %}>
+    <div class="jt-range-field">
+        <label class="jt-label" for="crStart">Dari tanggal</label>
+        <input type="date" class="form-control" id="crStart" name="start_date" form="reportFilterForm" value="{{ start_date_str }}">
+    </div>
+    <div class="jt-range-field">
+        <label class="jt-label" for="crEnd">Sampai tanggal</label>
+        <input type="date" class="form-control" id="crEnd" name="end_date" form="reportFilterForm" value="{{ end_date_str }}">
+    </div>
+    <button type="submit" class="btn btn-primary" form="reportFilterForm">Terapkan</button>
+</div>
 {% endblock %}
 
 {% block content %}
-
-{% macro render_wo_table(wos_list, is_closed) %}
+{#- Tabel WO: satu makro untuk dua bagian (aktif/terkendala dan selesai). Kolom, id sel alasan, dan tombol Edit dibaca skrip di bawah. -#}
+{% macro render_wo_table(wos_list, is_closed, label_id) %}
 <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0 datatable-instance" style="width:100%">
+    <table class="table table-hover mb-0 datatable-instance cr-table" aria-labelledby="{{ label_id }}">
         <thead>
             <tr>
-                <th class="ps-4">Kode WO</th>
-                <th>Aset</th>
-                <th>Tipe</th>
-                <th>Status</th>
-                <th>Tanggal Buat</th>
-                <th>Tenggat Waktu</th>
-                <th>Alasan / Kendala</th>
-                <th class="d-print-none text-center">Bukti</th>
+                <th scope="col">Kode WO</th>
+                <th scope="col">Aset</th>
+                <th scope="col">Tipe</th>
+                <th scope="col">Status</th>
+                <th scope="col">Tanggal Buat</th>
+                <th scope="col">Tenggat Waktu</th>
+                <th scope="col">Alasan / Kendala</th>
+                <th scope="col" class="d-print-none text-center">Bukti</th>
             </tr>
         </thead>
         <tbody>
             {% for wo in wos_list %}
-                {% set closed = wo.current_status and wo.current_status.control_type == 'Closed' %}
+                {% set st = wo.current_status %}
+                {% set closed = st and st.control_type == 'Closed' %}
                 {% if (is_closed and closed) or (not is_closed and not closed) %}
             <tr>
-                <td class="ps-4">
-                    <a href="{{ url_for('work_orders.edit', id=wo.id) }}" class="fw-bold text-decoration-none">{{ wo.code }}</a>
-                    <div class="small text-muted text-truncate" style="max-width: 200px;">{{ wo.description }}</div>
+                <td class="cr-key">
+                    <a href="{{ url_for('work_orders.edit', id=wo.id) }}" class="cr-code">{{ wo.code }}</a>
+                    {% if wo.description %}<div class="cr-desc" title="{{ wo.description }}">{{ wo.description }}</div>{% endif %}
                 </td>
-                <td>{{ wo.asset.name if wo.asset else '-' }}</td>
-                <td><span class="badge bg-secondary">{{ wo.maintenance_type }}</span></td>
-                <td>
-                    {% if wo.current_status %}
-                        {% if wo.current_status.control_type == 'Draft' %}
-                            <span class="badge bg-secondary">{{ wo.current_status.name }}</span>
-                        {% elif wo.current_status.control_type in ['Pending', 'On Hold'] %}
-                            <span class="badge bg-warning text-dark">{{ wo.current_status.name }}</span>
-                        {% elif wo.current_status.control_type == 'Active' %}
-                            <span class="badge bg-primary">{{ wo.current_status.name }}</span>
-                        {% elif wo.current_status.control_type == 'Closed' or wo.current_status.name == 'Completed' %}
-                            <span class="badge bg-success">{{ wo.current_status.name }}</span>
-                        {% else %}
-                            <span class="badge bg-light text-dark border">{{ wo.current_status.name }}</span>
-                        {% endif %}
-                    {% else %}
-                        <span class="badge bg-light text-dark border">-</span>
-                    {% endif %}
-                </td>
-                <td>{{ wo.date_created.strftime('%d %b %Y') }}</td>
-                <td>
-                    {% if wo.suggested_completion_date %}
-                        {% set is_overdue = wo.suggested_completion_date < current_month_start and (not wo.current_status or wo.current_status.control_type != 'Closed') %}
-                        <span class="{% if is_overdue %}text-danger fw-bold{% endif %}">
-                            {{ wo.suggested_completion_date.strftime('%d %b %Y') }}
-                            {% if is_overdue %}<i class="bi bi-exclamation-circle ms-1" title="Overdue"></i>{% endif %}
-                        </span>
-                    {% else %}
+                <td class="cr-asset">{{ wo.asset.name if wo.asset else '-' }}</td>
+                <td class="cr-type">{{ wo.maintenance_type or '-' }}</td>
+                <td>{{ status_badge(st.name if st else none, st.control_type if st else none) }}</td>
+                <td class="cr-date">{{ wo.date_created.strftime('%d %b %Y') if wo.date_created else '-' }}</td>
+                <td class="cr-date">
+                    {%- if wo.suggested_completion_date -%}
+                        {%- set is_overdue = wo.suggested_completion_date < current_month_start and (not st or st.control_type != 'Closed') -%}
+                        {%- if is_overdue -%}
+                        <span class="cr-due">{{ wo.suggested_completion_date.strftime('%d %b %Y') }}<i class="bi bi-exclamation-circle" role="img" aria-label="Overdue" title="Overdue"></i></span>
+                        {%- else -%}
+                        {{ wo.suggested_completion_date.strftime('%d %b %Y') }}
+                        {%- endif -%}
+                    {%- else -%}
                         -
-                    {% endif %}
+                    {%- endif -%}
                 </td>
-                <td>
+                <td class="cr-reason-cell">
                     {% if is_closed %}
-                        <div class="text-center text-muted">-</div>
+                        <span class="text-muted">-</span>
                     {% else %}
-                    <div class="d-flex align-items-center">
+                    <div class="cr-reason">
                         {% set hold_reason = namespace(value='') %}
-                        {% if wo.current_status and wo.current_status.name in ['On Hold', 'Hold'] %}
+                        {% if st and st.name in ['On Hold', 'Hold'] %}
                             {% for log in wo.logs.all() %}
                                 {% if not hold_reason.value and 'Moved to Hold. Reason: ' in log.log_text %}
                                     {% set hold_reason.value = log.log_text.split('Moved to Hold. Reason: ')[1] %}
                                 {% endif %}
                             {% endfor %}
                         {% endif %}
-                        
+
                         {% if hold_reason.value %}
-                            <span id="reason-text-{{ wo.id }}" class="me-2 text-danger fw-bold"><i class="bi bi-pause-circle me-1"></i>{{ hold_reason.value }}</span>
-                        {% elif wo.current_status and wo.current_status.name == 'Solved' %}
-                            <span id="reason-text-{{ wo.id }}" class="me-2 text-info fst-italic">Tasklist dan checklist telah dilakukan, namun belum diberi approve oleh supervisor</span>
-                        {% elif wo.current_status and wo.current_status.name == 'In Progress' %}
-                            <span id="reason-text-{{ wo.id }}" class="me-2 text-primary fst-italic">Pengecekan sedang dilakukan oleh teknisi</span>
+                            <span id="reason-text-{{ wo.id }}" class="cr-reason-text is-hold"><i class="bi bi-pause-circle" aria-hidden="true"></i>{{ hold_reason.value }}</span>
+                        {% elif st and st.name == 'Solved' %}
+                            <span id="reason-text-{{ wo.id }}" class="cr-reason-text is-note">Tasklist dan checklist telah dilakukan, namun belum diberi approve oleh supervisor</span>
+                        {% elif st and st.name == 'In Progress' %}
+                            <span id="reason-text-{{ wo.id }}" class="cr-reason-text is-note">Pengecekan sedang dilakukan oleh teknisi</span>
                         {% else %}
-                            <span id="reason-text-{{ wo.id }}" class="me-2">{{ wo.delay_reason or '-' }}</span>
+                            <span id="reason-text-{{ wo.id }}" class="cr-reason-text">{{ wo.delay_reason or '-' }}</span>
                         {% endif %}
                         {% if current_user.role in ['Admin', 'Supervisor'] %}
-                        <button class="btn btn-sm btn-link text-primary p-0 text-decoration-none d-print-none" onclick="editReason({{ wo.id }}, this)" data-reason="{{ wo.delay_reason or '' }}">
-                            <i class="bi bi-pencil-square"></i> Edit
-                        </button>
+                        <button type="button" class="cr-edit d-print-none" onclick="editReason({{ wo.id }}, this)" data-reason="{{ wo.delay_reason or '' }}" aria-label="Edit alasan {{ wo.code }}"><i class="bi bi-pencil-square" aria-hidden="true"></i>Edit</button>
                         {% endif %}
                     </div>
                     {% endif %}
                 </td>
-                <td class="d-print-none text-center">
-                    <button class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2" onclick="showProof({{ wo.id }})" title="Bukti Pekerjaan">
-                        <i class="bi bi-card-checklist"></i>
-                    </button>
-                    <!-- Hidden proof data for this WO -->
+                <td class="cr-proof-cell d-print-none">
+                    <button type="button" class="btn btn-outline-secondary cr-proof-btn" onclick="showProof({{ wo.id }})" title="Bukti Pekerjaan" aria-label="Bukti pekerjaan {{ wo.code }}"><i class="bi bi-card-checklist" aria-hidden="true"></i><span class="cr-proof-text">Lihat bukti</span></button>
+                    {#- Data bukti disembunyikan; showProof menyalinnya ke jendela modal. -#}
                     <div id="proof-data-{{ wo.id }}" class="d-none">
-                        <div class="row">
-                            {% set procedures = wo.procedures.all() %}
-                            {% set checklists = wo.checklist_parameters.all() %}
-                            {% set attachments = wo.attachments.all() %}
-                            <div class="col-md-6 mb-3">
-                                <h6 class="fw-bold border-bottom pb-2">Tasklist (Prosedur)</h6>
+                        {% set procedures = wo.procedures.all() %}
+                        {% set checklists = wo.checklist_parameters.all() %}
+                        {% set attachments = wo.attachments.all() %}
+                        <div class="cr-proof-grid">
+                            <section class="cr-proof-sec">
+                                <h3 class="cr-proof-h">Tasklist (Prosedur)</h3>
                                 {% if procedures %}
-                                <div style="max-height: 350px; overflow-y: auto; padding-right: 5px;" class="custom-scrollbar">
-                                    <ul class="list-group list-group-flush small">
-                                        {% for p in procedures %}
-                                        <li class="list-group-item px-0 py-1 border-0">
-                                            <i class="bi {% if p.is_completed %}bi-check-circle-fill text-success{% else %}bi-circle text-muted{% endif %} me-2"></i> {{ p.name }}
+                                <ul class="cr-tasks">
+                                    {% for p in procedures %}
+                                    <li{% if p.is_completed %} class="is-done"{% endif %}>
+                                        <i class="bi {% if p.is_completed %}bi-check-circle-fill{% else %}bi-circle{% endif %}" aria-hidden="true"></i>
+                                        <div class="cr-task-body">
+                                            <span class="visually-hidden">{{ 'Selesai' if p.is_completed else 'Belum selesai' }}: </span>{{ p.name }}
                                             {% if p.attachment_path %}
-                                            <div class="mt-1 ms-4 d-flex flex-wrap gap-1">
+                                            <div class="cr-thumbs">
                                                 {% for img_path in p.attachment_path.split('|') %}
                                                 {% if img_path %}
-                                                <a href="{{ url_for('static', filename=img_path) }}" target="_blank">
-                                                    <img src="{{ url_for('static', filename=img_path) }}" alt="Foto Task {{ loop.index }}" class="img-thumbnail rounded" style="height: 60px; width: 60px; object-fit: cover;">
+                                                <a href="{{ url_for('static', filename=img_path) }}" target="_blank" rel="noopener">
+                                                    <img src="{{ url_for('static', filename=img_path) }}" alt="Foto Task {{ loop.index }}" width="60" height="60" loading="lazy" decoding="async">
                                                 </a>
                                                 {% endif %}
                                                 {% endfor %}
                                             </div>
                                             {% endif %}
-                                        </li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
                                 {% else %}
-                                <p class="text-muted small fst-italic mb-0">Tidak ada tasklist</p>
+                                <p class="cr-proof-none">Tidak ada tasklist</p>
                                 {% endif %}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <h6 class="fw-bold border-bottom pb-2">Checklist (Parameter)</h6>
+                            </section>
+                            <section class="cr-proof-sec">
+                                <h3 class="cr-proof-h">Checklist (Parameter)</h3>
                                 {% if checklists %}
-                                <div style="max-height: 350px; overflow-y: auto; padding-right: 5px;" class="custom-scrollbar">
-                                    <table class="table table-sm table-borderless small mb-0">
-                                        <thead class="sticky-top bg-white">
+                                <div class="cr-scroll">
+                                    <table class="cr-check">
+                                        <thead>
                                             <tr>
-                                                <th>Parameter</th>
-                                                <th>Standard</th>
-                                                <th>Actual</th>
+                                                <th scope="col">Parameter</th>
+                                                <th scope="col">Standard</th>
+                                                <th scope="col">Actual</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -209,61 +207,42 @@
                                             <tr>
                                                 <td>{{ c.parameter }}</td>
                                                 <td>{{ c.standard }}</td>
-                                                <td>
-                                                    {% if c.value %}
-                                                        <span class="badge bg-light text-dark border">{{ c.value }}</span>
-                                                    {% else %}
-                                                        <span class="text-muted fst-italic">-</span>
-                                                    {% endif %}
-                                                </td>
+                                                <td>{% if c.value %}<span class="cr-val">{{ c.value }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
                                             </tr>
                                             {% endfor %}
                                         </tbody>
                                     </table>
                                 </div>
                                 {% else %}
-                                <p class="text-muted small fst-italic mb-0">Tidak ada checklist parameter</p>
+                                <p class="cr-proof-none">Tidak ada checklist parameter</p>
                                 {% endif %}
-                            </div>
+                            </section>
                             {% if attachments %}
-                            <div class="col-12 mt-3">
-                                <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="bi bi-paperclip text-primary me-1"></i> Foto & Catatan Lampiran Berkas (Attachments Note)</h6>
-                                <div class="row g-3">
+                            <section class="cr-proof-sec cr-proof-wide">
+                                <h3 class="cr-proof-h"><i class="bi bi-paperclip" aria-hidden="true"></i>Foto &amp; Catatan Lampiran Berkas (Attachments Note)</h3>
+                                <div class="cr-atts">
                                     {% for att in attachments %}
-                                    <div class="col-12">
-                                        <div class="card border shadow-sm">
-                                            <div class="card-header bg-secondary text-white text-center fw-bold py-1" style="font-size: 0.95rem;">
-                                                Note {% if att.file_name %}({{ att.file_name }}){% endif %}
-                                            </div>
-                                            <div class="card-body text-center py-3">
-                                                {% if att.description %}
-                                                <p class="card-text mb-3 text-dark fs-6">{{ att.description }}</p>
-                                                {% else %}
-                                                <p class="card-text text-muted fst-italic mb-3 small">(Tidak ada catatan)</p>
-                                                {% endif %}
-                                                
-                                                {% if att.file_name and att.file_name.endswith(('.jpg', '.png', '.jpeg', '.gif', '.webp')) %}
-                                                <div class="d-flex justify-content-center mt-2">
-                                                    <a href="{{ url_for('static', filename=att.file_path) }}" target="_blank">
-                                                        <img src="{{ url_for('static', filename=att.file_path) }}" alt="{{ att.file_name }}" class="img-fluid rounded border shadow-sm" style="max-height: 380px; width: auto; object-fit: contain;">
-                                                    </a>
-                                                </div>
-                                                {% else %}
-                                                <div class="mt-2">
-                                                    <a href="{{ url_for('static', filename=att.file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Buka Berkas ({{ att.file_name }})
-                                                    </a>
-                                                </div>
-                                                {% endif %}
-                                            </div>
-                                            <div class="card-footer bg-light text-muted small text-end py-1">
-                                                Tgl Upload: {{ att.upload_date|to_jakarta('%d/%m/%Y %H:%M') if att.upload_date else '-' }}
-                                            </div>
+                                    <article class="cr-att">
+                                        <header class="cr-att-head">Note{% if att.file_name %} <span>({{ att.file_name }})</span>{% endif %}</header>
+                                        <div class="cr-att-body">
+                                            {% if att.description %}
+                                            <p class="cr-att-text">{{ att.description }}</p>
+                                            {% else %}
+                                            <p class="cr-att-text is-empty">(Tidak ada catatan)</p>
+                                            {% endif %}
+                                            {% if att.file_name and att.file_name.lower().endswith(('.jpg', '.png', '.jpeg', '.gif', '.webp')) %}
+                                            <a href="{{ url_for('static', filename=att.file_path) }}" target="_blank" rel="noopener" class="cr-att-img">
+                                                <img src="{{ url_for('static', filename=att.file_path) }}" alt="{{ att.file_name }}" loading="lazy" decoding="async">
+                                            </a>
+                                            {% else %}
+                                            <a href="{{ url_for('static', filename=att.file_path) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm cr-att-file"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Buka Berkas ({{ att.file_name }})</a>
+                                            {% endif %}
                                         </div>
-                                    </div>
+                                        <footer class="cr-att-foot">Tgl Upload: {{ att.upload_date|to_jakarta('%d/%m/%Y %H:%M') if att.upload_date else '-' }}</footer>
+                                    </article>
                                     {% endfor %}
                                 </div>
-                            </div>
+                            </section>
                             {% endif %}
                         </div>
                     </div>
@@ -276,335 +255,158 @@
 </div>
 {% endmacro %}
 
-<style>
-    /* Custom Scrollbar for Modal */
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* Micro-interactions & 8pt Grid */
-    .btn { transition: all 0.25s ease; }
-    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
-    .btn:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    
-    .form-control, .form-select { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-    .form-control:focus, .form-select:focus { border-color: #4f46e5; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15); }
-    
-    /* Main CTA Styling */
-    .btn-print-cta {
-        background: linear-gradient(135deg, #4f46e5, #3b82f6);
-        color: white;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        border: none;
-        box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);
-    }
-    .btn-print-cta:hover {
-        background: linear-gradient(135deg, #4338ca, #2563eb);
-        color: white;
-    }
-    
-    /* Filter Bar */
-    .filter-bar {
-        background-color: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
-        padding: 16px 24px;
-        margin-bottom: 40px;
-    }
-    
-    /* Section Whitespace */
-    .section-spacing { margin-bottom: 48px; }
-    
-    /* Card Hover */
-    .kpi-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-    .kpi-card:hover { transform: translateY(-6px); box-shadow: 0 12px 28px rgba(0,0,0,0.15) !important; }
-    
-    /* Table Whitespace */
-    .table > :not(caption) > * > * {
-        padding: 16px 24px; /* 8pt grid */
-        border-bottom-color: #f1f5f9;
-        vertical-align: middle;
-    }
-    .table thead th {
-        background-color: #f8fafc;
-        color: #475569;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        letter-spacing: 0.5px;
-        border-bottom: 2px solid #e2e8f0;
-    }
-    
-    /* DataTables tweaks */
-    .dataTables_wrapper > .row:first-child { padding: 24px 24px 16px 24px; margin: 0; align-items: center; }
-    .dataTables_wrapper > .row:last-child { padding: 16px 24px 24px 24px; margin: 0; align-items: center; }
-    .dataTables_length select { border-radius: 8px; padding: 6px 32px 6px 12px; border: 1px solid #e2e8f0; color: #475569; }
-    .dataTables_filter input { border-radius: 8px; padding: 8px 16px; border: 1px solid #e2e8f0; background-color: #f8fafc; transition: all 0.2s; }
-    .dataTables_filter input:focus { background-color: #fff; border-color: #4f46e5; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15); outline: none; }
-    .dataTables_info, .dataTables_length { color: #64748b; font-size: 0.875rem; }
-</style>
-<div class="container-fluid py-4 px-lg-4">
-
-    <!-- Print Header -->
-    <div class="d-none d-print-block mb-4 text-center">
-        <h3 class="fw-bold mb-1" style="text-transform: uppercase;">Laporan Work Order</h3>
-        <h5 class="text-muted mb-3">Jaya Teknik</h5>
-        <div style="border-top: 2px solid #000; margin-bottom: 1rem;"></div>
-        <div class="row text-start mt-3" style="font-size: 0.9rem;">
-            <div class="col-6">
-                <p class="mb-1"><strong>Periode:</strong> 
-                    {% if time_range == 'today' %}
-                        Hari Ini
-                    {% elif time_range == 'custom' %}
-                        {{ start_date_str }} s/d {{ end_date_str }}
-                    {% elif time_range == 'last_month' %}
-                        Bulan Lalu
-                    {% elif time_range == 'this_year' %}
-                        Tahun Ini
-                    {% else %}
-                        Bulan Ini
-                    {% endif %}
-                </p>
-                <p class="mb-1"><strong>Dicetak Pada:</strong> <script>document.write(new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}));</script></p>
-            </div>
-            <div class="col-6 text-end">
-                <p class="mb-1"><strong>Site:</strong> 
-                    {% if selected_site_id %}
-                        {% for site in sites %}{% if site.id|string == selected_site_id|string %}{{ site.name }}{% endif %}{% endfor %}
-                    {% else %}
-                        Semua Site
-                    {% endif %}
-                </p>
-            </div>
+<div class="cr-print-head d-none d-print-block">
+    <p class="cr-print-title">Laporan Work Order</p>
+    <p class="cr-print-sub">Jaya Teknik</p>
+    <div class="cr-print-meta">
+        <div>
+            <p><strong>Periode:</strong>
+                {% if time_range == 'today' %}
+                    Hari Ini
+                {% elif time_range == 'custom' %}
+                    {{ start_date_str }} s/d {{ end_date_str }}
+                {% elif time_range == 'last_month' %}
+                    Bulan Lalu
+                {% elif time_range == 'this_year' %}
+                    Tahun Ini
+                {% else %}
+                    Bulan Ini
+                {% endif %}
+            </p>
+            <p><strong>Dicetak Pada:</strong> <script>document.write(new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}));</script></p>
         </div>
-        <div style="border-top: 1px solid #ddd; margin-top: 1rem; margin-bottom: 2rem;"></div>
-    </div>
-
-    <!-- KPIs Section -->
-    <div class="d-print-none">
-        <div class="mb-4 d-flex align-items-center">
-            <h5 class="mb-0 fw-bold text-dark me-3">Key Performance Indicators</h5>
-        <div class="flex-grow-1 border-bottom" style="opacity: 0.2;"></div>
-    </div>
-    <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-5 section-spacing">
-        <!-- Dikerjakan -->
-        <div class="col">
-            <div class="card h-100 border rounded-4 overflow-hidden kpi-card bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <div class="card-body p-4 position-relative">
-                    <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">% Selesai</h6>
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <h3 class="mb-0 fw-bolder text-dark" style="font-size: clamp(1.5rem, 2vw, 2.2rem);">{{ perc_completed }}%</h3>
-                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(16, 185, 129, 0.15); color: #10b981;">
-                            <i class="bi bi-check2-circle fs-4"></i>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center fw-semibold mt-2" style="font-size: 0.8rem; color: #10b981;">
-                        <i class="bi bi-journal-check me-2"></i><span>{{ count_completed }} / {{ count_total }} WO</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Terkendala -->
-        <div class="col">
-            <div class="card h-100 border rounded-4 overflow-hidden kpi-card bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <div class="card-body p-4 position-relative">
-                    <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">% Terkendala</h6>
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <h3 class="mb-0 fw-bolder text-dark" style="font-size: clamp(1.5rem, 2vw, 2.2rem);">{{ perc_constrained }}%</h3>
-                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(245, 158, 11, 0.15); color: #f59e0b;">
-                            <i class="bi bi-pause-circle fs-4"></i>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center fw-semibold mt-2" style="font-size: 0.8rem; color: #f59e0b;">
-                        <i class="bi bi-hourglass-split me-2"></i><span>{{ count_constrained }} / {{ count_total }} WO</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Overdue -->
-        <div class="col">
-            <div class="card h-100 border rounded-4 overflow-hidden kpi-card bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <div class="card-body p-4 position-relative">
-                    <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">% Overdue</h6>
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <h3 class="mb-0 fw-bolder text-dark" style="font-size: clamp(1.5rem, 2vw, 2.2rem);">{{ perc_overdue }}%</h3>
-                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(239, 68, 68, 0.15); color: #ef4444;">
-                            <i class="bi bi-exclamation-octagon fs-4"></i>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center fw-semibold mt-2" style="font-size: 0.8rem; color: #ef4444;">
-                        <i class="bi bi-clock-history me-2"></i><span>{{ count_overdue }} / {{ count_total }} WO</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- MTTR -->
-        <div class="col">
-            <div class="card h-100 border rounded-4 overflow-hidden kpi-card bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <div class="card-body p-4 position-relative">
-                    <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">MTTR (Jam)</h6>
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <h3 class="mb-0 fw-bolder text-dark" style="font-size: clamp(1.5rem, 2vw, 2.2rem);">{{ mttr }}</h3>
-                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: rgba(59, 130, 246, 0.15); color: #3b82f6;">
-                            <i class="bi bi-tools fs-4"></i>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center fw-semibold mt-2" style="font-size: 0.8rem; color: #3b82f6;">
-                        <i class="bi bi-speedometer2 me-2"></i><span>Rata-rata perbaikan</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- MTBF -->
-        <div class="col">
-            <div class="card h-100 border rounded-4 overflow-hidden kpi-card bg-white" style="box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <div class="card-body p-4 position-relative">
-                    <h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">MTBF (Jam)</h6>
-                    <div class="d-flex align-items-center justify-content-between mb-1">
-                        <h3 class="mb-0 fw-bolder text-dark text-truncate" style="font-size: clamp(1.5rem, 2vw, 2.2rem);" title="{{ mtbf }}">{{ mtbf }}</h3>
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px; background-color: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
-                            <i class="bi bi-activity fs-4"></i>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center fw-semibold mt-2" style="font-size: 0.8rem; color: #8b5cf6;">
-                        <i class="bi bi-graph-up me-2"></i><span>Waktu operasi</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div> <!-- End KPIs Section -->
-
-    <!-- AI Insight Container -->
-    <div id="ai-insight-container" class="mb-4 d-print-none d-none">
-        <div class="card border-0 rounded-4 shadow-lg overflow-hidden" style="background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.4);">
-            <div class="card-header bg-transparent border-bottom py-3 px-4 d-flex align-items-center justify-content-between" style="border-color: rgba(0,0,0,0.05) !important;">
-                <h5 class="mb-0 fw-bold" style="background: linear-gradient(45deg, #4f46e5, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                    <i class="bi bi-stars text-primary me-2" style="-webkit-text-fill-color: initial;"></i> Executive Summary (AI Analyst)
-                </h5>
-                <button type="button" class="btn-close" onclick="document.getElementById('ai-insight-container').classList.add('d-none')"></button>
-            </div>
-            <div class="card-body p-4" id="ai-insight-content">
-                <!-- Loading State -->
-                <div id="ai-loading" class="text-center py-4">
-                    <div class="spinner-grow text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <h6 class="text-muted fw-bold">AI sedang menyusun laporan eksekutif...</h6>
-                    <p class="text-muted small">Menganalisis performa, kepatuhan PM, dan bottleneck...</p>
-                </div>
-                
-                <!-- Markdown Result -->
-                <div id="ai-result" class="d-none" style="font-size: 0.95rem; line-height: 1.6; color: #334155;">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Data Table Section -->
-    <div class="mb-4 d-flex align-items-center d-print-none">
-        <h5 class="mb-0 fw-bold text-dark me-3">Rincian Data</h5>
-        <div class="flex-grow-1 border-bottom" style="opacity: 0.2;"></div>
-    </div>
-    
-    <div class="card shadow-sm border-0 rounded-4 mb-5 overflow-hidden print-card-override">
-        <div class="card-header bg-white border-bottom-0 py-4 px-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center d-print-none">
-            <div class="d-flex align-items-center mb-3 mb-md-0">
-                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex flex-shrink-0 align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
-                    <i class="bi bi-list-task fs-4"></i>
-                </div>
-                <div>
-                    <h5 class="card-title mb-1 fw-bold">Daftar Work Order</h5>
-                    <p class="text-muted mb-0 small">Semua data riwayat pemeliharaan pada periode ini</p>
-                </div>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-outline-primary px-4 py-2 rounded-pill d-print-none fw-bold" style="border-color: #6366f1; color: #4f46e5; background: rgba(99, 102, 241, 0.05);" onclick="generateAiSummary()">
-                    <i class="bi bi-magic me-2"></i>AI Insight
-                </button>
-                <button class="btn btn-print-cta px-4 py-2 rounded-pill" onclick="generateCustomPdf()">
-                    <i class="bi bi-file-earmark-pdf me-2"></i>Export PDF
-                </button>
-            </div>
-        </div>
-        <div class="card-body p-0">
-            <!-- Active Section -->
-            <div class="px-4 py-3 border-bottom d-flex align-items-center" style="background: linear-gradient(to right, rgba(79, 70, 229, 0.05), transparent);">
-                <div class="badge rounded-pill bg-primary bg-opacity-10 text-primary px-3 py-2 fw-bold d-flex align-items-center" style="font-size: 0.85rem;">
-                    <i class="bi bi-activity me-2 fs-6"></i> Work Order Aktif / Terkendala
-                </div>
-            </div>
-            {{ render_wo_table(wos, False) }}
-            
-            <!-- Completed Section -->
-            <div class="px-4 py-3 border-bottom border-top mt-2 d-flex align-items-center" style="background: linear-gradient(to right, rgba(22, 163, 74, 0.05), transparent);">
-                <div class="badge rounded-pill bg-success bg-opacity-10 text-success px-3 py-2 fw-bold d-flex align-items-center" style="font-size: 0.85rem;">
-                    <i class="bi bi-check2-all me-2 fs-6"></i> Work Order Selesai
-                </div>
-            </div>
-            {{ render_wo_table(wos, True) }}
-
-</div>
+        <div>
+            <p><strong>Site:</strong>
+                {% if selected_site_id %}
+                    {% for site in sites %}{% if site.id|string == selected_site_id|string %}{{ site.name }}{% endif %}{% endfor %}
+                {% else %}
+                    Semua Site
+                {% endif %}
+            </p>
         </div>
     </div>
 </div>
+
+<section class="jt-panel jt-panel--clip cr-kpi-panel d-print-none" aria-labelledby="crKpiTitle">
+    <h2 class="visually-hidden" id="crKpiTitle">Key Performance Indicators</h2>
+    <div class="jt-kpis cr-kpis">
+        <div class="jt-kpi tone-ok">
+            <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Selesai</div>
+            <div class="jt-kpi-value">{{ perc_completed }}<small>%</small></div>
+            <div class="jt-meter" role="progressbar" aria-label="Work Order selesai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ perc_completed }}"><i style="--w: {{ [perc_completed, 100]|min }}%"></i></div>
+            <div class="jt-kpi-note">{{ count_completed }} / {{ count_total }} WO</div>
+        </div>
+        <div class="jt-kpi tone-warn">
+            <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Terkendala</div>
+            <div class="jt-kpi-value">{{ perc_constrained }}<small>%</small></div>
+            <div class="jt-kpi-note">{{ count_constrained }} / {{ count_total }} WO</div>
+        </div>
+        <div class="jt-kpi tone-bad">
+            <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>Overdue</div>
+            <div class="jt-kpi-value">{{ perc_overdue }}<small>%</small></div>
+            <div class="jt-kpi-note">{{ count_overdue }} / {{ count_total }} WO</div>
+        </div>
+        <div class="jt-kpi">
+            <div class="jt-kpi-label">MTTR</div>
+            <div class="jt-kpi-value">{{ mttr }}<small>jam</small></div>
+            <div class="jt-kpi-note">Rata-rata perbaikan</div>
+        </div>
+        <div class="jt-kpi">
+            <div class="jt-kpi-label">MTBF</div>
+            <div class="jt-kpi-value" title="{{ mtbf }}">{{ mtbf }}<small>jam</small></div>
+            <div class="jt-kpi-note">Waktu operasi</div>
+        </div>
+    </div>
+</section>
+
+<section class="jt-panel jt-panel--clip cr-ai d-print-none d-none" id="ai-insight-container" aria-labelledby="crAiTitle">
+    <div class="jt-panel-head">
+        <h2 class="jt-panel-title" id="crAiTitle"><i class="bi bi-stars" aria-hidden="true"></i>Executive Summary (AI Analyst)</h2>
+        <div class="jt-panel-tools">
+            <button type="button" class="icon-btn" aria-label="Tutup ringkasan AI" onclick="document.getElementById('ai-insight-container').classList.add('d-none')"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="jt-panel-body" id="ai-insight-content">
+        <div id="ai-loading" class="cr-ai-loading" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <div>
+                <strong>AI sedang menyusun laporan eksekutif...</strong>
+                <p>Menganalisis performa, kepatuhan PM, dan bottleneck...</p>
+            </div>
+        </div>
+        <div id="ai-result" class="cr-prose d-none"></div>
+    </div>
+</section>
+
+<section class="jt-panel jt-panel--clip cr-data print-card-override" aria-labelledby="crDataTitle">
+    <div class="jt-panel-head d-print-none">
+        <div class="cr-ph">
+            <h2 class="jt-panel-title" id="crDataTitle"><i class="bi bi-list-task" aria-hidden="true"></i>Daftar Work Order</h2>
+            <p class="cr-ph-sub">Semua data riwayat pemeliharaan pada periode ini</p>
+        </div>
+    </div>
+    <div class="jt-panel-body jt-panel-body--flush">
+        <h3 class="cr-sec tone-info" id="crSecOpen"><span class="jt-dot" aria-hidden="true"></span>Work Order Aktif / Terkendala</h3>
+        {{ render_wo_table(wos, False, 'crSecOpen') }}
+
+        <h3 class="cr-sec tone-ok" id="crSecDone"><span class="jt-dot" aria-hidden="true"></span>Work Order Selesai</h3>
+        {{ render_wo_table(wos, True, 'crSecDone') }}
+    </div>
+</section>
 
 <!-- Edit Reason Modal -->
-<div class="modal fade" id="editReasonModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Edit Alasan / Kendala</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="editReasonWoId">
-        <div class="mb-3">
-            <label class="form-label text-muted small fw-bold">Penjelasan untuk Klien</label>
-            <div class="input-group">
-                <input type="text" class="form-control" id="editReasonText" placeholder="Ketik alasan baru atau pilih dari daftar...">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"></button>
-                <ul class="dropdown-menu dropdown-menu-end w-100">
-                    {% if existing_reasons %}
-                        {% for r in existing_reasons %}
-                        <li><a class="dropdown-item" href="#" onclick="document.getElementById('editReasonText').value=this.innerText; event.preventDefault();">{{ r|escape }}</a></li>
-                        {% endfor %}
-                    {% else %}
-                        <li><span class="dropdown-item text-muted">Belum ada riwayat alasan</span></li>
-                    {% endif %}
-                </ul>
+<div class="modal fade" id="editReasonModal" tabindex="-1" aria-labelledby="editReasonTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="editReasonTitle">Edit Alasan / Kendala</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editReasonWoId">
+                <label class="jt-label" for="editReasonText">Penjelasan untuk Klien</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="editReasonText" placeholder="Ketik alasan baru atau pilih dari daftar..." autocomplete="off" aria-describedby="editReasonError">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pilih dari alasan sebelumnya"></button>
+                    <ul class="dropdown-menu dropdown-menu-end w-100 cr-reason-menu">
+                        {% if existing_reasons %}
+                            {% for r in existing_reasons %}
+                            <li><button type="button" class="dropdown-item" onclick="document.getElementById('editReasonText').value=this.textContent.trim();">{{ r|escape }}</button></li>
+                            {% endfor %}
+                        {% else %}
+                            <li><span class="dropdown-item-text text-muted">Belum ada riwayat alasan</span></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <p class="jt-field-error" id="editReasonError" role="alert" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="editReasonSave" onclick="saveReason()">Simpan</button>
             </div>
         </div>
-      </div>
-      <div class="modal-footer bg-light">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="saveReason()">Simpan</button>
-      </div>
     </div>
-  </div>
 </div>
 
 <!-- Proof Modal -->
-<div class="modal fade" id="proofModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header border-bottom-0 bg-light rounded-top-4 py-3">
-        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-card-checklist text-primary me-2"></i> Bukti Pekerjaan</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body p-4" id="proofModalContent">
-        <!-- Content gets injected here -->
-      </div>
-      <div class="modal-footer border-top-0 pt-0">
-        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Tutup</button>
-      </div>
+<div class="modal fade" id="proofModal" tabindex="-1" aria-labelledby="proofModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="proofModalTitle">Bukti Pekerjaan</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body" id="proofModalContent">
+                <!-- Content gets injected here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
     </div>
-  </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
@@ -614,14 +416,13 @@
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-buttons@2.4.1/js/buttons.html5.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-<style>
-    .dt-buttons { display: none !important; }
-</style>
-
+{#- Teks periode dan site dibuat di sini (otomatis di-escape HTML) lalu disisipkan sebagai literal JSON, supaya tanda kutip, garis miring terbalik, atau baris baru tidak merusak skrip. -#}
+{% set period_text %}{% if time_range == 'today' %}Hari Ini{% elif time_range == 'custom' %}{{ start_date_str }} s/d {{ end_date_str }}{% elif time_range == 'this_year' %}Tahun Ini{% elif time_range == 'last_month' %}Bulan Lalu{% else %}Bulan Ini{% endif %}{% endset %}
+{% set site_text %}{% if selected_site_id %}{{ site_pick.name }}{% else %}Semua Site{% endif %}{% endset %}
 <script>
     var reasonModal;
-    var timeRange = "{{ time_range }}";
-    var periodText = "{% if time_range == 'today' %}Hari Ini{% elif time_range == 'custom' %}{{ start_date_str }} s/d {{ end_date_str }}{% elif time_range == 'this_year' %}Tahun Ini{% elif time_range == 'last_month' %}Bulan Lalu{% else %}Bulan Ini{% endif %}";
+    var timeRange = {{ time_range|tojson }};
+    var periodText = {{ period_text|tojson }};
     
     if (timeRange === 'this_month' || timeRange === '') {
         periodText = "Bulan " + new Date().toLocaleDateString('id-ID', {month: 'long', year: 'numeric'});
@@ -631,12 +432,36 @@
         periodText = "Bulan " + lastMonth.toLocaleDateString('id-ID', {month: 'long', year: 'numeric'});
     }
     
-    var siteText = "{% if selected_site_id %}{% for site in sites %}{% if site.id|string == selected_site_id|string %}{{ site.name|escape }}{% endif %}{% endfor %}{% else %}Semua Site{% endif %}";
+    var siteText = {{ site_text|tojson }};
+
+    // Teks bebas (alasan, nama aset) di-escape sebelum disisipkan ke HTML dokumen cetak.
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    }
+    // Isi sel tabel berupa HTML ter-escape; diubah ke teks biasa dulu supaya hanya di-escape sekali.
+    function plain(s) {
+        return new DOMParser().parseFromString(s, 'text/html').documentElement.textContent;
+    }
+
+    // Rentang kustom: tampilkan dua isian tanggal; pilihan lain langsung memuat ulang laporan.
+    function handleTimeRangeChange() {
+        var val = document.getElementById('timeRangeSelect').value;
+        var range = document.getElementById('customDateRange');
+        if (val === 'custom') {
+            range.hidden = false;
+        } else {
+            range.hidden = true;
+            document.getElementById('reportFilterForm').submit();
+        }
+    }
 
     $(document).ready(function() {
         window.dtTable = $('.datatable-instance').DataTable({
             pageLength: 25,
-            dom: '<"row align-items-center mb-3"<"col-md-6"l><"col-md-6 text-end"f>>rt<"row align-items-center mt-3"<"col-md-6"i><"col-md-6"p>>',
+            autoWidth: false,
+            dom: '<"cr-dt-top"<"cr-dt-len"l><"cr-dt-find"f>>r<"cr-dt-scroll"t><"cr-dt-bot"<"cr-dt-info"i><"cr-dt-pg"p>>',
             buttons: [
                 {
                     extend: 'pdfHtml5',
@@ -644,13 +469,12 @@
                     filename: 'Laporan_WO_Jaya_Teknik',
                     orientation: 'landscape',
                     pageSize: 'A4',
-                    pageSize: 'A4',
                     exportOptions: {
                         columns: [0, 1, 2, 3, 4, 5, 6],
                         format: {
                             body: function ( data, row, column, node ) {
                                 if (column === 0) {
-                                    return $(node).find('a').text().trim() + '\n' + $(node).find('.text-muted').text().trim();
+                                    return $(node).find('a').text().trim() + '\n' + $(node).find('.cr-desc').text().trim();
                                 }
                                 if (column === 6) {
                                     return $(node).find('span[id^="reason-text-"]').text().trim() || '-';
@@ -770,18 +594,37 @@
             }
         });
         reasonModal = new bootstrap.Modal(document.getElementById('editReasonModal'));
+
+        // Jendela edit: fokus ke isian saat terbuka, Enter menyimpan.
+        document.getElementById('editReasonModal').addEventListener('shown.bs.modal', function () {
+            document.getElementById('editReasonText').focus();
+        });
+        document.getElementById('editReasonText').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); saveReason(); }
+        });
     });
 
     function editReason(woId, btn) {
         var currentReason = btn.getAttribute('data-reason');
         document.getElementById('editReasonWoId').value = woId;
         document.getElementById('editReasonText').value = currentReason;
+        document.getElementById('editReasonError').hidden = true;
         reasonModal.show();
+    }
+
+    function showReasonError(msg) {
+        var box = document.getElementById('editReasonError');
+        box.textContent = msg;
+        box.hidden = false;
     }
 
     function saveReason() {
         var woId = document.getElementById('editReasonWoId').value;
         var reason = document.getElementById('editReasonText').value;
+        var saveBtn = document.getElementById('editReasonSave');
+        if (saveBtn.disabled) return;
+        document.getElementById('editReasonError').hidden = true;
+        saveBtn.disabled = true;
 
         fetch('{{ url_for("reports.update_delay_reason", id=0) }}'.replace('0', woId), {
             method: 'POST',
@@ -799,12 +642,15 @@
                 if (btn) btn.setAttribute('data-reason', reason);
                 reasonModal.hide();
             } else {
-                alert('Gagal menyimpan alasan.');
+                showReasonError('Gagal menyimpan alasan.');
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Terjadi kesalahan jaringan.');
+            showReasonError('Terjadi kesalahan jaringan.');
+        })
+        .finally(() => {
+            saveBtn.disabled = false;
         });
     }
 
@@ -818,11 +664,60 @@
         proofModal.show();
     }
 
+    // Hasil AI berupa Markdown. Teks dari model bukan sumber tepercaya (alasan WO ikut terkirim ke model),
+    // jadi HTML hasil marked disaring: hanya elemen teks dan tabel tanpa atribut; tautan hanya http(s) atau mailto.
+    var AI_TAGS = {P: 1, BR: 1, UL: 1, OL: 1, LI: 1, STRONG: 1, B: 1, EM: 1, I: 1, DEL: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1,
+                   BLOCKQUOTE: 1, CODE: 1, PRE: 1, HR: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1, A: 1};
+    var AI_DROP = {SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, SVG: 1, MATH: 1, TEMPLATE: 1, NOSCRIPT: 1, LINK: 1, META: 1,
+                   BASE: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, IMG: 1, VIDEO: 1, AUDIO: 1};
+    function cleanAiNode(src, dst) {
+        Array.prototype.forEach.call(src.childNodes, function (n) {
+            if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); return; }
+            if (n.nodeType !== 1) return;
+            var tag = n.tagName.toUpperCase();
+            if (AI_DROP[tag]) return;
+            if (!AI_TAGS[tag]) { cleanAiNode(n, dst); return; }
+            var el = document.createElement(tag.toLowerCase());
+            if (tag === 'A') {
+                var href = (n.getAttribute('href') || '').trim();
+                if (/^(https?:|mailto:)/i.test(href)) {
+                    el.setAttribute('href', href);
+                    el.setAttribute('target', '_blank');
+                    el.setAttribute('rel', 'noopener noreferrer');
+                }
+            }
+            cleanAiNode(n, el);
+            dst.appendChild(el);
+        });
+    }
+    function renderAiReport(box, markdown) {
+        var parsed = new DOMParser().parseFromString(marked.parse(markdown), 'text/html');
+        box.textContent = '';
+        cleanAiNode(parsed.body, box);
+    }
+    function showAiError(box, icon, text) {
+        box.textContent = '';
+        var msg = document.createElement('p');
+        msg.className = 'cr-ai-error';
+        msg.setAttribute('role', 'alert');
+        var ic = document.createElement('i');
+        ic.className = 'bi ' + icon;
+        ic.setAttribute('aria-hidden', 'true');
+        msg.appendChild(ic);
+        msg.appendChild(document.createTextNode(text));
+        box.appendChild(msg);
+    }
+
     function generateAiSummary() {
-        document.getElementById('ai-insight-container').classList.remove('d-none');
+        var aiBox = document.getElementById('ai-insight-container');
+        var aiBtn = document.getElementById('aiInsightBtn');
+        if (aiBtn.disabled) return;
+        aiBox.classList.remove('d-none');
         document.getElementById('ai-loading').classList.remove('d-none');
         document.getElementById('ai-result').classList.add('d-none');
-        
+        aiBox.scrollIntoView({block: 'start'});
+        aiBtn.disabled = true;
+
         let realReasons = [];
         window.dtTable.rows().every(function() {
             let node = this.node();
@@ -862,10 +757,9 @@
             resultDiv.classList.remove('d-none');
             
             if (data.success) {
-                let mdText = data.report;
-                resultDiv.innerHTML = marked.parse(mdText);
+                renderAiReport(resultDiv, data.report);
             } else {
-                resultDiv.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i> Gagal menghasilkan laporan: ${data.message}</div>`;
+                showAiError(resultDiv, 'bi-exclamation-triangle-fill', 'Gagal menghasilkan laporan: ' + data.message);
             }
         })
         .catch(error => {
@@ -873,7 +767,10 @@
             document.getElementById('ai-loading').classList.add('d-none');
             const resultDiv = document.getElementById('ai-result');
             resultDiv.classList.remove('d-none');
-            resultDiv.innerHTML = `<div class="alert alert-danger"><i class="bi bi-wifi-off me-2"></i> Terjadi kesalahan jaringan saat menghubungi AI.</div>`;
+            showAiError(resultDiv, 'bi-wifi-off', 'Terjadi kesalahan jaringan saat menghubungi AI.');
+        })
+        .finally(() => {
+            aiBtn.disabled = false;
         });
     }
 
@@ -882,15 +779,15 @@
         let woRowsHtml = '';
         window.dtTable.rows().every(function(rowIdx, tableLoop, rowLoop){
             let data = this.data();
-            let kode = data[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-            let aset = data[1].replace(/<[^>]+>/g, '').trim();
-            let tipe = data[2].replace(/<[^>]+>/g, '').trim();
-            let status = data[3].replace(/<[^>]+>/g, '').trim();
-            let tgl = data[4].replace(/<[^>]+>/g, '').trim();
-            let tenggat = data[5].replace(/<[^>]+>/g, '').trim();
-            
+            let kode = esc(plain(data[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()));
+            let aset = esc(plain(data[1].replace(/<[^>]+>/g, '').trim()));
+            let tipe = esc(plain(data[2].replace(/<[^>]+>/g, '').trim()));
+            let status = esc(plain(data[3].replace(/<[^>]+>/g, '').trim()));
+            let tgl = esc(plain(data[4].replace(/<[^>]+>/g, '').trim()));
+            let tenggat = esc(plain(data[5].replace(/<[^>]+>/g, '').trim()));
+
             let node = this.node();
-            let alasan = $(node).find('span[id^="reason-text-"]').text().trim() || '-';
+            let alasan = esc($(node).find('span[id^="reason-text-"]').text().trim() || '-');
             
             let statusColor = status.toLowerCase() === 'solved' ? '#16a34a' : (status.toLowerCase().includes('progress') ? '#2563eb' : (status.toLowerCase().includes('hold') ? '#ca8a04' : '#475569'));
 
@@ -931,7 +828,7 @@
         <strong>Tim Operasional PT Jaya Teknik Indonesia</strong>
         `;
         let aiResultDiv = document.getElementById('ai-result');
-        if (aiResultDiv && !aiResultDiv.classList.contains('d-none') && aiResultDiv.innerHTML.trim() !== '') {
+        if (aiResultDiv && !aiResultDiv.classList.contains('d-none') && aiResultDiv.innerHTML.trim() !== '' && !aiResultDiv.querySelector('.cr-ai-error')) {
             // Replace the static text with AI text
             letterContentHtml = aiResultDiv.innerHTML;
         }
@@ -964,6 +861,7 @@
             position: absolute;
             bottom: 35mm;
             left: 20mm;
+            {# impeccable-disable-next-line design-system-font: diputuskan Claude, sampul PDF ekspor klien, font disalin apa adanya dari template lama dan bukan bagian UI aplikasi #}
             font-family: Arial, Helvetica, sans-serif;
             color: #000000;
         }
@@ -1088,6 +986,8 @@
         if (!iframe) {
             iframe = document.createElement('iframe');
             iframe.id = 'hidden-print-iframe';
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.tabIndex = -1;
             iframe.style.position = 'fixed';
             iframe.style.right = '0';
             iframe.style.bottom = '0';
@@ -1109,46 +1009,4 @@
         }, 800);
     }
 </script>
-
-<style>
-    @media print {
-        .navbar, .sidebar, .bottom-nav, .btn, form, .toolbar-left {
-            display: none !important;
-        }
-        .container-fluid {
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        div.card.print-card-override {
-            box-shadow: none !important;
-            border: none !important;
-            overflow: visible !important;
-        }
-        .table-responsive {
-            overflow: visible !important;
-        }
-        .dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_paginate {
-            display: none !important;
-        }
-        table {
-            border: 1px solid #dee2e6 !important;
-            width: 100% !important;
-            page-break-inside: auto;
-        }
-        tr {
-            page-break-inside: avoid;
-            page-break-after: auto;
-        }
-        th, td {
-            border: 1px solid #dee2e6 !important;
-            color: #000 !important;
-            padding: 8px !important;
-        }
-        .badge {
-            border: 1px solid #000 !important;
-            color: #000 !important;
-            background: none !important;
-        }
-    }
-</style>
 {% endblock %}

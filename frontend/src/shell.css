@@ -685,7 +685,7 @@
       height: 14rem;
     }
     .content-area {
-      padding: 0.25rem 0.875rem calc(7.25rem + env(safe-area-inset-bottom, 0px));
+      padding: 0.25rem clamp(0.875rem, 3vw, 1.5rem) calc(7.25rem + env(safe-area-inset-bottom, 0px));
     }
     .top-toolbar {
       height: 3.5rem;
