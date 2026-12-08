@@ -181,19 +181,18 @@
   /* satu site saja: nama tampil seperti isian pilihan, tanpa panah */
   .cr-site-name { padding: 0 0.75rem 0 0.375rem; color: var(--color-ink); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
 
-  /* panel indikator: tepat lima kartu. Ponsel 2+2+1 (kartu ganjil terakhir diatur aturan bersama .jt-kpis), tablet 3+2, layar lebar satu baris; kartu di baris terakhir melebar, jadi tidak ada kartu yatim */
+  /* panel indikator: tepat enam kartu (jumlah genap, jadi tidak ada kartu yatim). Ponsel 2+2+2; tablet dan laptop 3+3 (tiga kartu status di baris pertama, Kepatuhan PM, MTTR, MTBF di baris kedua); layar sangat lebar satu baris */
   .cr-kpi-panel { margin-bottom: 1rem; }
   .cr-kpis.jt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-kpis .jt-kpi-label { display: flex; align-items: center; gap: 0.5rem; }
+  /* MTBF tanpa WO korektif = aset x jam periode, bisa tujuh digit lebih. Satuan boleh turun ke baris berikutnya; angka tidak boleh menembus kartu tetangga */
+  .cr-kpis .jt-kpi-value { overflow-wrap: anywhere; }
+  .cr-kpis .jt-kpi-value small { display: inline-block; }
   @media (min-width: 641px) {
-    .cr-kpis.jt-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .cr-kpis.jt-kpis > .jt-kpi { grid-column: span 2; }
-    .cr-kpis.jt-kpis > .jt-kpi:nth-child(n + 4) { grid-column: span 3; }
+    .cr-kpis.jt-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  @media (min-width: 1024px) {
-    .cr-kpis.jt-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .cr-kpis.jt-kpis > .jt-kpi,
-    .cr-kpis.jt-kpis > .jt-kpi:nth-child(n + 4) { grid-column: auto; }
+  @media (min-width: 1440px) {
+    .cr-kpis.jt-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
 
   /* ringkasan AI: dibuka di atas tabel lalu digulir ke tampilan, jadi diberi ruang di bawah top bar */
@@ -282,6 +281,16 @@
     .cr-desc { max-width: 7.5rem; }
     .cr-date { min-width: 4.5rem; white-space: normal; }
     .cr-reason-cell { min-width: 9rem; max-width: 16rem; }
+  }
+  /* kolom Bukti menempel di tepi kanan wadah tabel. Latar pekat supaya isi yang tergulir di bawahnya tidak tembus; baris judul menempel di atas (aturan .jt-tscroll), sel pojoknya paling atas */
+  @media screen and (min-width: 769px) {
+    .cr-table > :not(caption) > * > :last-child { position: sticky !important; right: 0; z-index: 1; background-color: var(--color-surface); }
+    .cr-table > thead > tr > th:last-child { z-index: 3; background-color: var(--color-surface-2); }
+  }
+  /* panel sempit (tablet, atau laptop dengan sidebar terbuka): tabel bisa lebih lebar dari panel. Garis tipis di tepi kiri kolom Bukti menandai batasnya, dan ruang gulir disisakan supaya fokus papan tik tidak tertutup kolom itu */
+  @media screen and (min-width: 769px) and (max-width: 1155.98px) {
+    .cr-dt-scroll { scroll-padding-right: 5rem; }
+    .cr-table > :not(caption) > * > :last-child { background-image: linear-gradient(var(--color-line), var(--color-line)); background-repeat: no-repeat; background-size: 1px 100%; }
   }
   @media (pointer: coarse), (max-width: 768px) {
     .cr-edit { min-height: 2.75rem; padding-inline: 0.75rem; }

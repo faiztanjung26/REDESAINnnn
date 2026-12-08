@@ -13,6 +13,7 @@
   - jt-badge        : lencana status atau prioritas. Selalu ada teks, ikon atau titik ikut membantu.
   - jt-tabs, jt-tab : tab status dengan hitungan; jt-search, jt-filters, jt-chips: cari, saring, saringan aktif.
   - jt-empty, jt-skel, jt-toast: keadaan kosong, kerangka pemuatan, pemberitahuan singkat.
+  - jt-tscroll      : pembungkus tabel panjang; gulir di dalam wadah supaya judul kolom menempel (layar lebar).
   Sasaran sentuh minimal 44px di layar sentuh dan di lebar HP. Gerak hanya untuk menyampaikan keadaan.
 */
 
@@ -656,6 +657,16 @@
   @media (max-width: 768px) {
     .table-responsive td.jt-empty { padding: 2rem 1rem; text-align: center; }
     .table-responsive td.jt-empty::before { display: none; }
+  }
+
+  /* ---------- tabel panjang dalam panel: judul kolom tetap terlihat ---------- */
+  /* Tabel digulir di dalam wadahnya, bukan di halaman, jadi judul kolom bisa menempel di tepi atas wadah dan tabel yang lebih lebar dari panel tetap bisa digulir mendatar. Hanya layar lebar: ponsel memakai kartu per baris, cetak mengalir biasa. */
+  @media screen and (min-width: 769px) {
+    .jt-tscroll { max-height: min(78vh, 56rem); max-height: min(78dvh, 56rem); overflow: auto; scroll-padding-top: 3rem; }
+    /* garis tepi harus ikut sel yang menempel; pada border-collapse garisnya tertinggal di tabel */
+    .jt-tscroll > table { border-collapse: separate; border-spacing: 0; }
+    /* !important: gaya DataTables tidak berlapis dan memberi position: relative pada kolom yang bisa diurutkan */
+    .jt-tscroll > table > thead > tr > th { position: sticky !important; top: 0; z-index: 2; background-color: var(--color-surface-2); }
   }
 
   /* ---------- kerangka pemuatan ---------- */

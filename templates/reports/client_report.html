@@ -307,6 +307,16 @@
             <div class="jt-kpi-note">{{ count_overdue }} / {{ count_total }} WO</div>
         </div>
         <div class="jt-kpi">
+            <div class="jt-kpi-label">Kepatuhan PM</div>
+            {%- if count_pm_total %}
+            <div class="jt-kpi-value">{{ pm_compliance }}<small>%</small></div>
+            <div class="jt-kpi-note">{{ count_pm_compliant }} / {{ count_pm_total }} PM sesuai tenggat</div>
+            {%- else %}
+            <div class="jt-kpi-value">-</div>
+            <div class="jt-kpi-note">Tidak ada PM pada periode ini</div>
+            {%- endif %}
+        </div>
+        <div class="jt-kpi">
             <div class="jt-kpi-label">MTTR</div>
             <div class="jt-kpi-value">{{ mttr }}<small>jam</small></div>
             <div class="jt-kpi-note">Rata-rata perbaikan</div>
@@ -409,11 +419,6 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/js/dataTables.bootstrap5.min.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/datatables.net-buttons@2.4.1/js/dataTables.buttons.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/datatables.net-buttons@2.4.1/js/buttons.html5.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
 {#- Teks periode dan site dibuat di sini (otomatis di-escape HTML) lalu disisipkan sebagai literal JSON, supaya tanda kutip, garis miring terbalik, atau baris baru tidak merusak skrip. -#}
@@ -461,133 +466,7 @@
         window.dtTable = $('.datatable-instance').DataTable({
             pageLength: 25,
             autoWidth: false,
-            dom: '<"cr-dt-top"<"cr-dt-len"l><"cr-dt-find"f>>r<"cr-dt-scroll"t><"cr-dt-bot"<"cr-dt-info"i><"cr-dt-pg"p>>',
-            buttons: [
-                {
-                    extend: 'pdfHtml5',
-                    title: 'LAPORAN KINERJA PEMELIHARAAN (WORK ORDER)',
-                    filename: 'Laporan_WO_Jaya_Teknik',
-                    orientation: 'landscape',
-                    pageSize: 'A4',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6],
-                        format: {
-                            body: function ( data, row, column, node ) {
-                                if (column === 0) {
-                                    return $(node).find('a').text().trim() + '\n' + $(node).find('.cr-desc').text().trim();
-                                }
-                                if (column === 6) {
-                                    return $(node).find('span[id^="reason-text-"]').text().trim() || '-';
-                                }
-                                return $(node).text().trim();
-                            }
-                        }
-                    },
-                    customize: function (doc) {
-                        doc.defaultStyle.fontSize = 9;
-                        doc.styles.tableHeader.fontSize = 10;
-                        doc.styles.tableHeader.fillColor = '#2c3e50';
-                        doc.styles.tableHeader.color = 'white';
-                        doc.styles.title.fontSize = 16;
-                        doc.styles.title.alignment = 'center';
-                        doc.styles.title.bold = true;
-                        doc.styles.title.color = '#2c3e50';
-                        
-                        doc.content[0].margin = [0, 0, 0, 5];
-                        
-                        var subHeader = {
-                            text: 'Dokumen Rekapitulasi untuk Penagihan & Laporan Klien',
-                            alignment: 'center',
-                            fontSize: 11,
-                            color: '#7f8c8d',
-                            margin: [0, 0, 0, 20]
-                        };
-                        
-                        var reportInfo = {
-                            columns: [
-                                {
-                                    width: '50%',
-                                    text: [
-                                        {text: 'INFORMASI KLIEN & PERIODE\n', fontSize: 11, bold: true, color: '#2c3e50', margin: [0,0,0,5]},
-                                        {text: 'Nama Klien:\t\t', bold: true}, 'Jaya Teknik\n',
-                                        {text: 'Lokasi / Site:\t', bold: true}, siteText + '\n',
-                                        {text: 'Periode:\t\t\t', bold: true}, periodText + '\n',
-                                        {text: 'Tanggal Cetak:\t', bold: true}, new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}) + '\n'
-                                    ],
-                                    margin: [0, 0, 0, 20]
-                                },
-                                {
-                                    width: '50%',
-                                    text: [
-                                        {text: 'RINGKASAN PENCAPAIAN (KPI)\n', fontSize: 11, bold: true, color: '#2c3e50', margin: [0,0,0,5]},
-                                        {text: 'Total Work Order:\t\t\t', bold: true}, '{{ count_total }} WO\n',
-                                        {text: 'Diselesaikan:\t\t\t\t', bold: true}, '{{ count_completed }} WO ({{ perc_completed }}%)\n',
-                                        {text: 'Terkendala / Tertunda:\t', bold: true}, '{{ count_constrained }} WO ({{ perc_constrained }}%)\n',
-                                        {text: 'Kepatuhan PM:\t\t\t', bold: true}, '{{ count_pm_compliant }} / {{ count_pm_total }} ({{ pm_compliance }}%)\n',
-                                        {text: 'MTTR (Rata2 Perbaikan):\t', bold: true}, '{{ mttr }} Jam\n'
-                                    ],
-                                    alignment: 'left',
-                                    margin: [40, 0, 0, 20]
-                                }
-                            ]
-                        };
-                        
-                        doc.content.splice(1, 0, subHeader);
-                        doc.content.splice(2, 0, reportInfo);
-                        
-                        // Check if AI Summary is generated and visible
-                        var aiResult = document.getElementById('ai-result');
-                        var aiInsertIndex = 3;
-                        if (aiResult && !aiResult.classList.contains('d-none') && aiResult.innerText.trim() !== '') {
-                            var aiText = aiResult.innerText.trim();
-                            var aiSummaryBlock = {
-                                text: [
-                                    {text: 'EXECUTIVE SUMMARY (AI ANALYST)\n', fontSize: 11, bold: true, color: '#4f46e5', margin: [0,0,0,5]},
-                                    {text: aiText + '\n', fontSize: 9, color: '#334155', margin: [0,0,0,10]}
-                                ],
-                                margin: [0, 0, 0, 15]
-                            };
-                            doc.content.splice(aiInsertIndex, 0, aiSummaryBlock);
-                            aiInsertIndex++;
-                        }
-                        
-                        doc.content[aiInsertIndex].table.widths = ['12%', '14%', '10%', '10%', '12%', '12%', '30%'];
-                        doc.content[aiInsertIndex].layout = {
-                            hLineWidth: function(i, node) { return (i === 0 || i === node.table.body.length) ? 1 : 0.5; },
-                            vLineWidth: function(i, node) { return 0; },
-                            hLineColor: function(i, node) { return '#bdc3c7'; },
-                            paddingLeft: function(i, node) { return 4; },
-                            paddingRight: function(i, node) { return 4; },
-                            paddingTop: function(i, node) { return 6; },
-                            paddingBottom: function(i, node) { return 6; }
-                        };
-                        
-                        doc.content.push({
-                            margin: [0, 40, 0, 0],
-                            columns: [
-                                {
-                                    width: '50%',
-                                    alignment: 'center',
-                                    text: [
-                                        'Diterima Oleh,\n(Pihak Klien)\n\n\n\n\n\n',
-                                        '___________________________\n',
-                                        'Nama Terang & Tanda Tangan'
-                                    ]
-                                },
-                                {
-                                    width: '50%',
-                                    alignment: 'center',
-                                    text: [
-                                        'Diserahkan Oleh,\n(Manajemen Jaya Teknik)\n\n\n\n\n\n',
-                                        '___________________________\n',
-                                        'Manajer Operasional'
-                                    ]
-                                }
-                            ]
-                        });
-                    }
-                }
-            ],
+            dom: '<"cr-dt-top"<"cr-dt-len"l><"cr-dt-find"f>>r<"cr-dt-scroll jt-tscroll"t><"cr-dt-bot"<"cr-dt-info"i><"cr-dt-pg"p>>',
             language: {
                 search: "",
                 searchPlaceholder: "Cari data..."
