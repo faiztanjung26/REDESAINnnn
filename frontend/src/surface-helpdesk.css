@@ -1,0 +1,356 @@
+/*
+  CSS halaman Helpdesk (daftar tiket). Pola 1 (List / Index) dengan lima tampilan: Kanban, Daftar, Kalender, Grafik, Pivot.
+  Semua tiket tampil sekaligus (tanpa paginasi). Tampilan dibangun di peramban dari satu JSON, jadi pencarian dan saringan
+  berlaku di semua tampilan. Kartu dan baris yang belum terlihat tidak digambar (content-visibility), tetapi tetap ada di halaman.
+  Kelas berawalan hd- (Helpdesk). Komponen bersama (jt-panel, jt-badge, seg, field-group, jt-search) ada di patterns.css;
+  token di tokens.css. Warna dan tombol FullCalendar diatur di legacy-override.css (CSS pustaka tanpa lapisan).
+*/
+
+@layer components {
+  /* satu aturan untuk kelima tampilan: atribut hidden harus menang atas display: flex milik panel */
+  .hd-view[hidden] { display: none; }
+
+  /* ---------- kontrol: cari, saring, pilihan tampilan ---------- */
+  .hd-controls { display: flex; flex-direction: column; gap: 0.75rem; margin: 0 0 0.75rem; }
+  .hd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .hd-search { flex: 1 1 16rem; }
+  .hd-selects { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
+  .hd-selects .field-group { max-width: 100%; }
+  .hd-selects .form-select { min-width: 7.5rem; }
+  .hd-bar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+  .hd-seg-label { display: none; }
+  @media (min-width: 640px) { .hd-seg-label { display: inline; } }
+  /* di HP hanya tampilan aktif yang memakai label; yang lain berupa ikon */
+  @media (max-width: 639px) { .seg-item[aria-pressed="true"] .hd-seg-label { display: inline; } }
+  @media (max-width: 640px) {
+    .hd-search { flex-basis: 100%; max-width: none; }
+    /* 12rem: lebar minimum satu kotak supaya "Semua prioritas" tidak terpotong; di bawahnya kotak ditumpuk satu kolom */
+    .hd-selects { display: grid; flex: 1 1 100%; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    .hd-selects .field-group { display: flex; min-width: 0; }
+    .hd-selects .field-group .form-select { flex: 1 1 auto; width: 100%; min-width: 0; text-overflow: ellipsis; }
+    .hd-bar-end { display: flex; flex: 1 1 100%; margin-left: 0; }
+    .hd-bar-end .seg { display: flex; flex: 1 1 auto; }
+    .hd-bar-end .seg-item { flex: 1 1 auto; }
+  }
+  .hd-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+    margin: 0 0 0.75rem;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .hd-meta[hidden] { display: none; }
+  .hd-meta b { color: var(--color-ink); font-weight: 600; }
+  .hd-meta .jt-chips-clear { padding-inline: 0; }
+
+  /* ---------- tautan membentang: seluruh kartu atau baris bisa diketuk tanpa JS ---------- */
+  .hd-link {
+    color: var(--jt-brand-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+  .hd-link::after { content: ""; position: absolute; inset: 0; }
+  .hd-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .hd-link:focus-visible { outline: none; }
+  .hd-sub { color: var(--color-ink-muted); font-size: 0.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .hd-muted { color: var(--color-ink-muted); font-size: 0.8125rem; }
+  /* teks lencana boleh dipotong (status "Tunggu Spare Parts By Customer" panjang); isi lengkap ada di atribut title */
+  .hd-bt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hd-status .jt-badge,
+  .hd-ktop .jt-badge { max-width: 100%; }
+
+  /* ---------- kanban ---------- */
+  /* relative: elemen visually-hidden (absolute) di dalam penggulir tanpa leluhur berposisi lolos dari pemotongan dan melebarkan halaman.
+     Jarak tepi 0.75rem (sama dengan jarak antar kolom) di kedua sisi dan dicatat juga di scroll-padding; tanpa itu penjepit gulir
+     menelan jarak di kolom pertama (scrollLeft jadi 2px saat diam) dan garis sasaran seret di sisi kiri terpotong.
+     Margin negatif menjaga kolom pertama tetap sejajar dengan tepi isi halaman. */
+  .hd-board {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-inline: -0.75rem;
+    padding: 0.25rem 0.75rem 1rem;
+    overflow-x: auto;
+    scroll-padding-inline: 0.75rem;
+    scroll-snap-type: x proximity;
+  }
+  .hd-kcol {
+    display: flex;
+    flex: 0 0 18.5rem;
+    flex-direction: column;
+    max-height: calc(100vh - 13rem);
+    max-height: calc(100dvh - 13rem);
+    border-radius: var(--radius-card);
+    scroll-snap-align: start;
+    transition: background-color 0.15s var(--jt-ease-std), box-shadow 0.15s var(--jt-ease-std);
+  }
+  .hd-kcol.is-over { background: var(--jt-brand-softer); box-shadow: 0 0 0 2px var(--jt-brand-solid); }
+  .hd-khead {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline: 0.5rem;
+    padding: 0.625rem 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .hd-khead h2 { min-width: 0; margin: 0; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+  .hd-khead .jt-tab-n { margin-left: auto; }
+  /* wadah seret: hanya berisi kartu. Pesan kosong berupa pseudo-elemen supaya tidak menjadi anak yang mengganggu pustaka seret. */
+  .hd-kbody { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.5rem; min-height: 4.5rem; padding: 0.625rem 0.5rem 0.5rem; overflow-y: auto; }
+  .hd-kbody.is-empty::before {
+    content: attr(data-empty);
+    padding: 1rem 0.5rem;
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+  .hd-kcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 8.5rem;
+    transition: border-color 0.15s var(--jt-ease-std), box-shadow 0.15s var(--jt-ease-std), opacity 0.15s var(--jt-ease-std);
+  }
+  .hd-kcard[hidden] { display: none; }
+  .hd-kcard:hover { border-color: var(--color-line-strong); box-shadow: var(--shadow-raised); }
+  .hd-kcard:has(.hd-link:focus-visible) { outline: 2px solid var(--jt-brand-solid); outline-offset: 1px; }
+  .hd-kcard.is-ghost { opacity: 0.45; }
+  /* permintaan ubah status sedang berjalan: kartu diredam dan tidak bisa diketuk atau diseret lagi sampai server menjawab */
+  .hd-kcard.is-busy { opacity: 0.65; pointer-events: none; }
+  .hd-ktop { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .hd-ksubject {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .hd-ktags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .hd-tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    height: 1.375rem;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background: var(--color-mute-bg);
+    color: var(--color-mute-ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hd-tag--modul { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-ink-soft); }
+  .hd-kfoot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+  .hd-when { flex: none; color: var(--color-ink-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hd-who { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .hd-who .jt-person { flex: none; }
+  .hd-name { min-width: 0; overflow: hidden; color: var(--color-ink-soft); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+  .hd-more { color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) {
+    .hd-kcol { flex-basis: min(85vw, 18.5rem); max-height: 70vh; }
+  }
+
+  /* ---------- daftar: kartu di layar sempit, tabel di layar lebar ---------- */
+  .hd-list { container: hd / inline-size; margin-bottom: 1.5rem; }
+  .hd-table {
+    --hd-cols: minmax(0, 1fr) minmax(0, auto);
+    --hd-areas: "code status" "subj subj" "type type" "prio people";
+    font-size: 0.875rem;
+  }
+  .hd-thead { display: none; }
+  .hd-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--hd-cols);
+    grid-template-areas: var(--hd-areas);
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    padding: 0.875rem 1rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 9rem;
+    transition: background-color 0.15s var(--jt-ease-std);
+  }
+  .hd-row[hidden] { display: none; }
+  /* garis hanya antar baris yang terlihat, jadi saringan yang menyembunyikan baris tidak meninggalkan garis liar */
+  .hd-tbody > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--color-line); }
+  .hd-tbody > .hd-row:hover { background: var(--jt-hover); }
+  .hd-tbody > .hd-row:active { background: var(--jt-press); }
+  .hd-row:has(.hd-link:focus-visible) { outline: 2px solid var(--jt-brand-solid); outline-offset: -2px; }
+  .hd-code { grid-area: code; display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+  .hd-subj { grid-area: subj; display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+  .hd-subject {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-ink);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .hd-type { grid-area: type; min-width: 0; color: var(--color-ink-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .hd-prio { grid-area: prio; justify-self: start; }
+  .hd-status { grid-area: status; justify-self: end; min-width: 0; max-width: 100%; }
+  .hd-people { grid-area: people; justify-self: end; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .hd-people .jt-person { flex: none; }
+  .hd-foot {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .hd-foot b { color: var(--color-ink); font-weight: 600; }
+
+  /* ponsel: status pendek sejajar dengan kode; status panjang ("Tunggu Spare Parts By Customer") pindah ke baris sendiri
+     alih-alih meremas kolom kode sampai "HD-" dan nomornya terpisah. Urutan tampil diatur dengan order, urutan DOM tetap. */
+  @container hd (max-width: 35.999rem) {
+    .hd-row { display: flex; flex-wrap: wrap; }
+    .hd-code { order: 1; flex: 1 1 8rem; }
+    .hd-status { order: 2; flex: 0 1 auto; margin-left: auto; }
+    .hd-subj { order: 3; flex: 1 1 100%; }
+    .hd-type { order: 4; flex: 1 1 100%; }
+    .hd-prio { order: 5; flex: 0 0 auto; }
+    .hd-people { order: 6; flex: 1 1 auto; justify-content: flex-end; margin-left: auto; }
+  }
+
+  /* tablet: dua baris per tiket, kode di kiri */
+  @container hd (min-width: 36rem) {
+    .hd-table {
+      --hd-cols: 8.5rem minmax(0, 1fr) auto minmax(0, auto);
+      --hd-areas: "code subj subj status" "code type prio people";
+    }
+    .hd-row { contain-intrinsic-size: auto 5.5rem; }
+  }
+
+  /* layar lebar: satu baris per tiket seperti tabel; kepala kolom lengket di bawah top bar saat daftar digulir */
+  @container hd (min-width: 62rem) {
+    .hd-table {
+      --hd-cols: 8.5rem minmax(10rem, 1fr) minmax(7rem, 11rem) 7.5rem minmax(9rem, 14.5rem) minmax(7rem, 9rem);
+      --hd-areas: "code subj type prio status people";
+    }
+    .hd-thead {
+      display: block;
+      position: sticky;
+      top: var(--jt-topbar-h);
+      z-index: 2;
+      border-bottom: 1px solid var(--color-line);
+      background: var(--color-sunken);
+    }
+    .hd-row { gap: 0.75rem; padding: 0.75rem 1rem; contain-intrinsic-size: auto 4rem; }
+    .hd-row--head {
+      padding-top: 0.625rem;
+      padding-bottom: 0.625rem;
+      content-visibility: visible;
+      contain-intrinsic-size: none;
+      color: var(--color-ink-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .hd-hc-code { grid-area: code; }
+    .hd-hc-subj { grid-area: subj; }
+    .hd-hc-type { grid-area: type; }
+    .hd-hc-prio { grid-area: prio; }
+    .hd-hc-status { grid-area: status; }
+    .hd-hc-people { grid-area: people; }
+    .hd-status,
+    .hd-people { justify-self: start; }
+    /* kepala kolom sudah menyebut nama kolomnya; awalan tersembunyi dibuang agar tidak terbaca dua kali */
+    .hd-lbl { display: none; }
+  }
+
+  /* ---------- keadaan kosong, gagal muat, dan catatan di dalam bingkai ---------- */
+  .hd-state { padding: 3rem 1.5rem; }
+  .hd-state .jt-empty { padding: 0; }
+  .hd-load { padding: 0; }
+  .hd-load .jt-skel { height: 22rem; border-radius: var(--radius-card); }
+  .hd-note { margin: 0; padding: 1.5rem 1rem; color: var(--color-ink-muted); font-size: 0.875rem; text-align: center; }
+
+  /* ---------- kalender ---------- */
+  .hd-cal { padding: 1rem; }
+  .hd-cal .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
+  .hd-cal .fc .fc-toolbar-title { font-size: 1.125rem !important; }
+  @media (max-width: 640px) { .hd-cal { padding: 0.75rem; } }
+
+  /* ---------- grafik ---------- */
+  .hd-chart { padding: 1.25rem; }
+  .hd-chart-title { margin: 0 0 1.25rem; color: var(--color-ink); font-size: 1rem; font-weight: 600; }
+  .hd-chart-wrap { position: relative; width: 100%; height: 18rem; }
+  .hd-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.25rem 1.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+  }
+  .hd-legend li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .hd-legend .lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--color-ink-soft); text-overflow: ellipsis; white-space: nowrap; }
+  .hd-legend .n { color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { .hd-chart { padding: 1rem; } }
+
+  /* ---------- pivot: tabel hitung tiket menurut status dan prioritas, dibangun di peramban tanpa pustaka ---------- */
+  /* tabel menempel ke tepi bingkai panel seperti tabel WO: tidak ada kotak berbingkai di dalam panel berbingkai */
+  .hd-pivotwrap { padding: 0; overflow: clip; }
+  .hd-pivotwrap .hd-chart-title { margin: 0; padding: 1.25rem 1.25rem 1rem; }
+  .hd-pivot { position: relative; max-height: 70vh; overflow: auto; border-top: 1px solid var(--color-line); }
+  /* garis fokus kotak gulir terpotong tepi panel bila di luar kotak dan tertutup sel lengket (z-index) bila di dalam;
+     di peramban yang mengerti :has() cincinnya dipindah ke panel, sisanya memakai garis di dalam kotak */
+  .hd-pivot:focus-visible { outline-offset: -2px; }
+  @supports selector(:has(*)) {
+    .hd-pivot:focus-visible { outline: none; }
+    .hd-pivotwrap:has(.hd-pivot:focus-visible) { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+  }
+  .hd-pvt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .hd-pvt :is(th, td) { padding: 0.625rem 0.875rem; border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
+  .hd-pvt :is(th, td):last-child { border-right: 0; }
+  .hd-pvt thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-sunken);
+    color: var(--color-ink-soft);
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .hd-pvt tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-weight: 500;
+    text-align: left;
+  }
+  .hd-pvt thead th:first-child { left: 0; z-index: 3; text-align: left; }
+  .hd-pvt td { background: var(--color-surface); color: var(--color-ink-soft); text-align: right; }
+  .hd-pvt td.is-zero { color: var(--color-ink-muted); }
+  .hd-pvt :is(td, th).is-total { background: var(--color-sunken); color: var(--color-ink); font-weight: 600; }
+  .hd-pvt tfoot :is(th, td) { position: sticky; bottom: 0; z-index: 1; border-bottom: 0; background: var(--color-sunken); color: var(--color-ink); font-weight: 600; text-align: right; }
+  .hd-pvt tfoot th { left: 0; z-index: 2; text-align: left; }
+  .hd-pvt :is(tbody, tfoot) th { min-width: 8rem; }
+  .hd-pvt tbody tr:hover :is(td, th):not(.is-total) { background: color-mix(in srgb, var(--color-surface) 94%, var(--color-ink)); }
+  @media (max-width: 640px) { .hd-pivotwrap .hd-chart-title { padding: 1rem 1rem 0.75rem; } }
+}

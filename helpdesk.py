@@ -7,6 +7,7 @@ import json
 import pandas as pd
 import io
 from datetime import datetime
+from sqlalchemy.orm import joinedload, selectinload
 from utils import send_whatsapp_notification, save_optimized_image
 
 helpdesk_bp = Blueprint('helpdesk', __name__, url_prefix='/helpdesk')
@@ -104,10 +105,12 @@ def create_location_ajax():
 @helpdesk_bp.route('/')
 @login_required
 def index():
+    # Penanggung jawab ikut tampil di kartu dan daftar, jadi relasinya dimuat sekaligus (bukan satu query per tiket).
+    base = HelpdeskTicket.query.options(joinedload(HelpdeskTicket.assigned_user), selectinload(HelpdeskTicket.technicians))
     if current_user.site_id and current_user.site:
-        tickets = HelpdeskTicket.query.filter_by(divisi_tujuan=current_user.site.name).order_by(HelpdeskTicket.created_at.desc()).all()
+        tickets = base.filter_by(divisi_tujuan=current_user.site.name).order_by(HelpdeskTicket.created_at.desc()).all()
     else:
-        tickets = HelpdeskTicket.query.order_by(HelpdeskTicket.created_at.desc()).all()
+        tickets = base.order_by(HelpdeskTicket.created_at.desc()).all()
     statuses = [
         "New", "Initial respon", "Action Plan", "Tunggu Spare Parts By JTI", 
         "Tunggu Spare Parts By Customer", "Tunggu Jadwal", "In Progress", 
@@ -117,6 +120,11 @@ def index():
     # Serialize for frontend views
     tickets_json = []
     for t in tickets:
+        # Penanggung jawab utama lebih dulu, lalu teknisi lain; nama kosong dan duplikat dilewati.
+        people = []
+        for u in [t.assigned_user] + list(t.technicians):
+            if u and u.name and u.name not in people:
+                people.append(u.name)
         tickets_json.append({
             'id': t.id,
             'code': t.ticket_code,
@@ -125,7 +133,10 @@ def index():
             'priority': t.priority.capitalize() if t.priority else 'Normal',
             'type': t.ticket_type if t.ticket_type else 'Other',
             'created_at': t.created_at.strftime('%Y-%m-%d %H:%M') if t.created_at else '',
-            'url': url_for('helpdesk.edit', id=t.id)
+            'url': url_for('helpdesk.edit', id=t.id),
+            'modul': t.modul or '',
+            'tags': t.tags or '',
+            'people': people
         })
         
     return render_template('helpdesk/index.html', tickets=tickets, statuses=statuses, tickets_json=tickets_json)

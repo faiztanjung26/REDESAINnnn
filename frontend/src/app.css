@@ -16,6 +16,7 @@
 @import "./surface-wo-edit.css";
 @import "./surface-schedule.css";
 @import "./surface-reports.css";
+@import "./surface-helpdesk.css";
 
 @source "../../templates";
 @source "../../static/js";

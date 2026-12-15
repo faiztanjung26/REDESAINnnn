@@ -1,691 +1,959 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head, empty_state %}
 
-{% block head %}
-<style>
-    :root {
-        --kanban-bg: #f8fafc;
-        --card-bg: #ffffff;
-        --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
-        --shadow-md: 0 10px 25px -3px rgba(0,0,0,0.06), 0 4px 10px -2px rgba(0,0,0,0.03);
-        --prio-crit: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
-        --prio-high: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-        --prio-med:  linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-        --prio-low:  linear-gradient(180deg, #64748b 0%, #475569 100%);
-    }
-    
-    .kanban-board {
-        display: flex;
-        overflow-x: auto;
-        padding: 5px 5px 20px 5px;
-        min-height: calc(100vh - 150px);
-        align-items: flex-start;
-        border-radius: 16px;
-    }
-    
-    .kanban-board::-webkit-scrollbar {
-        height: 8px;
-    }
-    .kanban-board::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    .kanban-board::-webkit-scrollbar-thumb {
-        background-color: #cbd5e1;
-        border-radius: 20px;
-    }
+{#
+  Daftar tiket Helpdesk. Pola halaman: List / Index dengan lima tampilan (Kanban, Daftar, Kalender, Grafik, Pivot).
+  Semua tiket tampil sekaligus: aturan atasan, tanpa paginasi dan tanpa batas baris.
+  Server hanya mengirim satu JSON (tickets_json). Kelima tampilan dibangun di peramban dari JSON itu, jadi pencarian
+  dan saringan berlaku di semuanya. Teks dari data dipasang lewat textContent; tidak ada innerHTML dari data tiket.
+  Sortable, FullCalendar, dan Chart.js hanya dimuat saat tampilannya dipakai. Gaya: frontend/src/surface-helpdesk.css.
+  Aturan bisnis (alur status, izin, penyimpanan) tetap di helpdesk.py; halaman ini hanya memanggil update_status_ajax.
+#}
 
-    .kanban-column {
-        min-width: 320px;
-        max-width: 320px;
-        margin-right: 24px;
-        display: flex;
-        flex-direction: column;
-        background: transparent;
-    }
-    .kanban-header {
-        padding: 14px 18px;
-        font-weight: 700;
-        color: #1e293b;
-        font-size: 14px;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: linear-gradient(145deg, #ffffff, #f8fafc);
-        border-radius: 14px;
-        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
-        border: 1px solid #f1f5f9;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .kanban-header .badge {
-        background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
-        color: #334155;
-        font-size: 13px;
-        border-radius: 20px;
-        padding: 5px 12px;
-        border: 1px solid #fff;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    }
-    .kanban-cards-container {
-        flex: 1;
-        min-height: 150px;
-        padding-bottom: 20px;
-    }
-    .kanban-card {
-        background: var(--card-bg);
-        border-radius: 16px;
-        padding: 20px 22px 20px 26px; /* extra left padding for priority bar */
-        margin-bottom: 20px;
-        box-shadow: var(--shadow-sm);
-        cursor: grab;
-        border: 1px solid #f1f5f9;
-        position: relative;
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        overflow: hidden;
-    }
-    .kanban-card:active {
-        cursor: grabbing;
-    }
-    .kanban-card:hover {
-        transform: translateY(-5px);
-        box-shadow: var(--shadow-md);
-        border-color: #e2e8f0;
-    }
-    
-    /* Priority Bar */
-    .kanban-card::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 6px;
-        background: var(--prio-med);
-    }
-    .kanban-card[data-priority="critical"]::before, .kanban-card[data-priority="safety"]::before { background: var(--prio-crit); }
-    .kanban-card[data-priority="high"]::before, .kanban-card[data-priority="high priority"]::before { background: var(--prio-high); }
-    .kanban-card[data-priority="low"]::before { background: var(--prio-low); }
-    
-    .kanban-card .ticket-id {
-        font-size: 11px;
-        font-weight: 800;
-        color: #64748b;
-        letter-spacing: 0.8px;
-        text-transform: uppercase;
-    }
-    .kanban-card .ticket-subject {
-        font-size: 15px;
-        font-weight: 700;
-        margin: 10px 0;
-        color: #0f172a;
-        line-height: 1.4;
-    }
-    .kanban-card .ticket-badges span {
-        font-size: 11px;
-        margin-right: 6px;
-        margin-bottom: 6px;
-        display: inline-block;
-        padding: 5px 12px;
-        border-radius: 20px;
-        font-weight: 600;
-        letter-spacing: 0.3px;
-    }
-    .badge-mrt { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
-    .badge-custom1 { background-color: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-    .badge-custom2 { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    
-    .ticket-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        margin-top: 18px;
-        padding-top: 16px;
-        border-top: 1px dashed #e2e8f0;
-    }
-    .ticket-dates {
-        font-size: 11px;
-        color: #94a3b8;
-    }
-    .ticket-dates .date-val {
-        font-size: 12px;
-        font-weight: 700;
-        color: #334155;
-        margin-top: 2px;
-    }
-    .assignee-circle {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        font-weight: 800;
-        color: white;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-        border: 2px solid #fff;
-    }
-    .assignee-color-1 { background: linear-gradient(135deg, #6366f1, #4f46e5); }
-    .assignee-color-2 { background: linear-gradient(135deg, #10b981, #059669); }
-    .assignee-color-3 { background: linear-gradient(135deg, #f59e0b, #d97706); }
-    .assignee-color-4 { background: linear-gradient(135deg, #ec4899, #db2777); }
-    
-    /* Hide card links natively to not block drag */
-    .kanban-card a.stretched-link {
-        pointer-events: none;
-    }
-    
-    /* Mobile adjustments */
-    @media (max-width: 768px) {
-        .kanban-board {
-            flex-direction: column;
-            align-items: stretch;
-            padding-bottom: 20px;
-            scroll-snap-type: none;
-            padding-left: 0;
-            background-color: transparent;
-        }
-        .kanban-column {
-            min-width: 100%;
-            max-width: 100%;
-            margin-right: 0;
-            margin-bottom: 20px;
-            scroll-snap-align: none;
-        }
-    }
-</style>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
-{% endblock %}
+{% set total = tickets | length %}
+{% set site_name = current_user.site.name if (current_user.site_id and current_user.site) else none %}
+{% set views = [('kanban', 'Kanban', 'kanban'), ('list', 'Daftar', 'list-task'), ('calendar', 'Kalender', 'calendar3'), ('graph', 'Grafik', 'bar-chart-fill'), ('pivot', 'Pivot', 'table')] %}
 
-{% block toolbar_left %}
-    <h5 class="mb-0 d-flex align-items-center">
-        Helpdesk 
-    </h5>
-{% endblock %}
+{% block title %}Helpdesk · Portal Engineer{% endblock %}
 
-{% block toolbar_right %}
-    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-2 mt-md-0 w-100 w-md-auto">
-        <div class="btn-group shadow-sm bg-white rounded-pill p-1 border" role="group">
-            <button type="button" class="btn btn-sm btn-light border-0 rounded-pill text-muted px-2 px-md-3" id="btnViewKanban" title="Kanban View" onclick="switchView('kanban')"><i class="bi bi-kanban"></i></button>
-            <button type="button" class="btn btn-sm btn-light border-0 rounded-pill text-muted px-2 px-md-3" id="btnViewList" title="List View" onclick="switchView('list')"><i class="bi bi-list-ul"></i></button>
-            <button type="button" class="btn btn-sm btn-light border-0 rounded-pill text-muted px-2 px-md-3" id="btnViewPivot" title="Pivot View" onclick="switchView('pivot')"><i class="bi bi-table"></i></button>
-            <button type="button" class="btn btn-sm btn-light border-0 rounded-pill text-muted px-2 px-md-3" id="btnViewGraph" title="Graph View" onclick="switchView('graph')"><i class="bi bi-bar-chart-fill"></i></button>
-            <button type="button" class="btn btn-sm btn-light border-0 rounded-pill text-muted px-2 px-md-3" id="btnViewCalendar" title="Calendar View" onclick="switchView('calendar')"><i class="bi bi-calendar-event"></i></button>
-        </div>
-        <a href="{{ url_for('helpdesk.export_all') }}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm px-3">
-            <i class="bi bi-download"></i> <span class="d-none d-sm-inline">Export</span>
-        </a>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#importModal">
-            <i class="bi bi-upload"></i> <span class="d-none d-sm-inline">Import</span>
-        </button>
-        <a href="{{ url_for('helpdesk.create') }}" class="btn btn-sm btn-primary rounded-pill shadow-sm px-3">
-            <i class="bi bi-plus"></i> <span class="d-none d-sm-inline">New Ticket</span>
-        </a>
-    </div>
+{% block page_head %}
+{% set head_sub %}<b>{{ total }}</b> tiket{% if site_name %} di {{ site_name }}{% endif %}{% endset %}
+{% call page_head(nav_title, sub=head_sub) %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('helpdesk.export_all') }}" aria-label="Ekspor" title="Ekspor"><i class="bi bi-download" aria-hidden="true"></i><span class="ph-btn-text">Ekspor</span></a>
+  <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importModal" aria-label="Impor" title="Impor"><i class="bi bi-upload" aria-hidden="true"></i><span class="ph-btn-text">Impor</span></button>
+  <a class="btn btn-primary ph-btn-main" href="{{ url_for('helpdesk.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tiket baru</a>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<div class="px-3 mb-3 d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group input-group-sm" style="max-width: 250px;">
-        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" id="kanbanSearchFilter" class="form-control border-start-0 ps-0" placeholder="Search ticket or subject...">
+{% if total == 0 %}
+<section class="jt-panel hd-state" aria-label="Belum ada tiket">
+  {% call empty_state('inbox', 'Belum ada tiket', 'Tiket yang dibuat akan muncul di sini, dikelompokkan menurut status.') %}
+  <a class="btn btn-primary" href="{{ url_for('helpdesk.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Buat tiket</a>
+  {% endcall %}
+</section>
+{% else %}
+<div class="visually-hidden" id="hdLive" role="status" aria-live="polite"></div>
+
+{# ---------- Kontrol: cari, saring, pilihan tampilan. Semuanya bekerja di peramban pada data yang sama. ---------- #}
+<div class="hd-controls" role="search" aria-label="Cari dan saring tiket">
+  <div class="hd-bar">
+    <div class="jt-search hd-search">
+      <i class="bi bi-search jt-search-icon" aria-hidden="true"></i>
+      <label class="visually-hidden" for="hdQ">Cari tiket</label>
+      <input type="search" class="form-control" id="hdQ" placeholder="Cari kode, subjek, teknisi" enterkeyhint="search" autocomplete="off">
+      <button type="button" class="jt-search-clear" id="hdQClear" aria-label="Hapus kata kunci" hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
-    
-    <select id="kanbanPriorityFilter" class="form-select form-select-sm shadow-sm" style="max-width: 150px;">
-        <option value="">All Priorities</option>
-        <option value="critical">Critical</option>
-        <option value="high priority">High Priority</option>
-        <option value="normal">Normal</option>
-        <option value="low">Low</option>
-    </select>
-    
-    <select class="form-select form-select-sm shadow-sm" id="kanbanMaterialFilter" style="max-width: 150px;">
-            <option value="">All Material Type</option>
-            <option value="Material By JTI">Material By JTI</option>
-            <option value="Material By BM">Material By BM</option>
-            <option value="Material By Customer">Material By Customer</option>
-            <option value="No Material">No Material</option>
-        </select>
+
+    <div class="hd-selects">
+      <div class="field-group">
+        <i class="bi bi-flag" aria-hidden="true"></i>
+        <select id="hdPrio" class="form-select form-select-sm" aria-label="Prioritas" autocomplete="off"><option value="">Semua prioritas</option></select>
+      </div>
+      <div class="field-group">
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+        <select id="hdType" class="form-select form-select-sm" aria-label="Jenis material" autocomplete="off"><option value="">Semua material</option></select>
+      </div>
+    </div>
+
+    <div class="hd-bar-end">
+      <div class="seg" role="group" aria-label="Pilih tampilan">
+        {% for key, label, ico in views %}
+        <button type="button" class="seg-item" data-view="{{ key }}" aria-pressed="false" aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-{{ ico }}" aria-hidden="true"></i><span class="hd-seg-label">{{ label }}</span></button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <p class="hd-meta" id="hdMeta" hidden>
+    <span>Menampilkan <b id="hdShown">0</b> dari <b>{{ total }}</b> tiket</span>
+    <button type="button" class="jt-chips-clear" id="hdReset">Atur ulang saringan</button>
+  </p>
 </div>
 
-<div id="viewContainerKanban">
-<div class="kanban-board px-3">
-    {% for status in statuses %}
-    <div class="kanban-column">
-        <div class="kanban-header">
-            <span>{{ status }}</span>
-            {% set count = namespace(value=0) %}
-            {% for t in tickets %}
-                {% if (t.status == status) or (loop.first and not t.status and status == 'New') %}
-                    {% set count.value = count.value + 1 %}
-                {% endif %}
-            {% endfor %}
-            <span class="badge">{{ count.value }}</span>
-        </div>
-        <div class="kanban-cards-container" data-status="{{ status }}">
-            {% for t in tickets %}
-                {% if (t.status == status) or (loop.first and not t.status and status == 'New') %}
-                <div class="kanban-card" data-id="{{ t.id }}" data-priority="{{ (t.priority or 'Normal')|lower }}" data-type="{{ t.ticket_type or '' }}" data-search="{{ t.ticket_code|lower }} {{ (t.subject or '')|lower }} {{ (t.tags or '')|lower }}" ondblclick="window.location.href='{{ url_for('helpdesk.edit', id=t.id) }}'">
-                    
-                    <div class="ticket-id">#{{ t.ticket_code }} &bull; 
-                        <span class="{% if t.priority == 'Critical' or t.priority == 'High Priority' or t.priority == 'Safety' %}text-danger{% elif t.priority == 'Low' %}text-secondary{% else %}text-primary{% endif %}">
-                            {{ t.priority or 'Normal' }}
-                        </span>
-                    </div>
-                    
-                    <div class="ticket-subject">{{ t.subject or 'No Subject' }}</div>
-                    
-                    <div class="ticket-badges">
-                        {% if t.modul %}<span class="badge-mrt">{{ t.modul }}</span>{% endif %}
-                        {% if t.tags %}
-                            {% set tag_list = t.tags.split(',') %}
-                            {% for tg in tag_list %}
-                                <span class="{% if loop.index % 2 == 0 %}badge-custom1{% else %}badge-custom2{% endif %}">{{ tg.strip() }}</span>
-                            {% endfor %}
-                        {% endif %}
-                    </div>
-                    
-                    <div class="ticket-footer">
-                        <div class="ticket-dates">
-                            <i class="bi bi-clock text-muted"></i> Created
-                            <div class="date-val">{{ t.created_at.strftime('%m/%d/%Y %H:%M') }}</div>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="ticket-administrator text-muted mb-0">
-                                {{ t.assignee.name.split(' ')[0] if t.assignee else 'Admin' }}
-                            </div>
-                            {% set initial = (t.assignee.name[0] if t.assignee else 'A')|upper %}
-                            <div class="assignee-circle {% if initial in 'ABCDE' %}assignee-color-1{% elif initial in 'FGHIJ' %}assignee-color-2{% elif initial in 'KLMNO' %}assignee-color-3{% else %}assignee-color-4{% endif %}" title="{{ t.assignee.name if t.assignee else 'Administrator' }}">{{ initial }}</div>
-                        </div>
-                    </div>
-                    
-                </div>
-                {% endif %}
-            {% endfor %}
-        </div>
-    </div>
-    {% endfor %}
-</div>
-</div> <!-- End viewContainerKanban -->
+<noscript>
+  <section class="jt-panel"><p class="hd-note">Tiket baru tampil bila JavaScript aktif. Aktifkan JavaScript di peramban Anda, lalu muat ulang halaman.</p></section>
+</noscript>
 
-<!-- LIST VIEW -->
-<div id="viewContainerList" style="display: none;" class="px-3">
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" id="ticketsListTable">
-                    <thead class="bg-light text-muted" style="font-size: 0.85rem; text-transform: uppercase;">
-                        <tr>
-                            <th class="ps-4 py-3">Code</th>
-                            <th class="py-3">Subject</th>
-                            <th class="py-3">Type</th>
-                            <th class="py-3">Priority</th>
-                            <th class="py-3">Status</th>
-                            <th class="py-3">Created</th>
-                            <th class="pe-4 py-3 text-end">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- Rendered via JS to share the same data source -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+<script type="application/json" id="hdData">{{ tickets_json | tojson }}</script>
+
+{# ---------- Kanban: satu kolom per status, kartu bisa dipindah dengan seret ---------- #}
+<div class="hd-view" id="hdViewKanban">
+  <div class="hd-board" id="hdBoard" role="group" aria-label="Papan kanban tiket menurut status"></div>
 </div>
 
-<!-- PIVOT VIEW -->
-<div id="viewContainerPivot" style="display: none;" class="px-3">
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-white border-bottom-0 pt-4 pb-2 px-4">
-            <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-table text-primary me-2"></i> Ticket Matrix (Status vs Priority)</h6>
-        </div>
-        <div class="card-body px-4 pb-4">
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped text-center align-middle" id="pivotTable">
-                    <thead class="bg-light text-dark" id="pivotHead">
-                        <!-- Rendered via JS -->
-                    </thead>
-                    <tbody id="pivotBody">
-                        <!-- Rendered via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
+{# ---------- Daftar: kartu di layar sempit, tabel di layar lebar ---------- #}
+<section class="jt-panel jt-panel--clip hd-view hd-list" id="hdViewList" aria-labelledby="hdListTitle" hidden>
+  <h2 class="visually-hidden" id="hdListTitle">Daftar tiket</h2>
+  <div class="hd-table" role="table" aria-labelledby="hdListTitle">
+    <div class="hd-thead" role="rowgroup">
+      <div class="hd-row hd-row--head" role="row">
+        <div class="hd-hc-code" role="columnheader">Kode</div>
+        <div class="hd-hc-subj" role="columnheader">Subjek</div>
+        <div class="hd-hc-type" role="columnheader">Material</div>
+        <div class="hd-hc-prio" role="columnheader">Prioritas</div>
+        <div class="hd-hc-status" role="columnheader">Status</div>
+        <div class="hd-hc-people" role="columnheader">Teknisi</div>
+      </div>
     </div>
-</div>
+    <div class="hd-tbody" id="hdTbody" role="rowgroup"></div>
+  </div>
+  <div class="hd-foot" id="hdFoot"></div>
+</section>
 
-<!-- GRAPH VIEW -->
-<div id="viewContainerGraph" style="display: none;" class="px-3">
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-white border-bottom-0 pt-4 pb-2 px-4">
-            <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-fill text-primary me-2"></i> Ticket Distribution by Status</h6>
-        </div>
-        <div class="card-body px-4 pb-4">
-            <div style="height: 400px; position: relative;">
-                <canvas id="helpdeskChart"></canvas>
-            </div>
-        </div>
-    </div>
-</div>
+{# ---------- Kalender: tiket pada tanggal dibuat, diwarnai menurut status ---------- #}
+<section class="jt-panel hd-view hd-cal" id="hdViewCalendar" aria-label="Kalender tiket menurut tanggal dibuat" hidden>
+  <div id="hdCalendar"><div class="hd-load"><div class="jt-skel" aria-hidden="true"></div></div></div>
+</section>
 
-<!-- CALENDAR VIEW -->
-<div id="viewContainerCalendar" style="display: none;" class="px-3">
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
-            <div id="helpdeskCalendar" style="min-height: 500px;"></div>
-        </div>
-    </div>
-</div>
+{# ---------- Grafik: jumlah tiket per status. Daftar angka di bawahnya selalu tampil. ---------- #}
+<section class="jt-panel hd-view hd-chart" id="hdViewGraph" aria-labelledby="hdGraphTitle" hidden>
+  <h2 class="hd-chart-title" id="hdGraphTitle">Tiket menurut status</h2>
+  <div class="hd-chart-wrap" id="hdChartWrap"><canvas id="hdChart" role="img" aria-label="Diagram batang jumlah tiket menurut status. Angka lengkapnya ada di daftar di bawah diagram."></canvas></div>
+  <ul class="hd-legend" id="hdLegend"></ul>
+</section>
 
-<!-- Import Modal -->
-<div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form action="{{ url_for('helpdesk.import_all') }}" method="POST" enctype="multipart/form-data">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <div class="modal-header">
-                    <h5 class="modal-title" id="importModalLabel"><i class="bi bi-upload"></i> Import Helpdesk Tickets</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Use the template to ensure correct data formatting.
-                        <div class="mt-2 text-center">
-                            <a href="{{ url_for('helpdesk.download_template') }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-file-earmark-excel"></i> Download Template
-                            </a>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="file" class="form-label">Choose CSV or Excel File</label>
-                        <input class="form-control" type="file" id="file" name="file" accept=".csv, .xlsx, .xls" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Start Import</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+{# ---------- Pivot: tabel hitungan status x prioritas, dibangun tanpa pustaka ---------- #}
+<section class="jt-panel hd-view hd-pivotwrap" id="hdViewPivot" aria-labelledby="hdPivotTitle" hidden>
+  <h2 class="hd-chart-title" id="hdPivotTitle">Jumlah tiket menurut status dan prioritas</h2>
+  <div class="hd-pivot" id="hdPivotBox" role="region" aria-labelledby="hdPivotTitle" tabindex="0"></div>
+</section>
 
-<script>
-    // Embed tickets data for frontend rendering
-    window.helpdeskTickets = {{ tickets_json | tojson | safe }};
-</script>
+{# ---------- Tidak ada yang cocok dengan saringan ---------- #}
+<section class="jt-panel hd-view hd-state" id="hdNoMatch" hidden>
+  {% call empty_state('funnel', 'Tidak ada tiket yang cocok', 'Coba kata kunci lain atau lepas sebagian saringan.') %}
+  <button type="button" class="btn btn-outline-secondary" id="hdNoMatchReset">Atur ulang saringan</button>
+  {% endcall %}
+</section>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
+{# ---------- Modal: di luar <main> supaya tidak terjebak konteks susun halaman ---------- #}
+<div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" action="{{ url_for('helpdesk.import_all') }}" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="importTitle">Impor tiket helpdesk</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body">
+        <p>Pakai templat supaya format datanya benar.</p>
+        <a class="btn btn-outline-primary btn-sm mb-3" href="{{ url_for('helpdesk.download_template') }}"><i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Unduh templat</a>
+        <label class="jt-label" for="importFile">Berkas CSV atau Excel</label>
+        <input class="form-control" type="file" id="importFile" name="file" accept=".csv,.xlsx,.xls" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary">Mulai impor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    var containers = document.querySelectorAll('.kanban-cards-container');
-    
-    containers.forEach(function(container) {
-        new Sortable(container, {
-            group: 'kanban',
-            animation: 150,
-            ghostClass: 'bg-light',
-            delay: 100, // Small delay allows native scrolling / double clicking on cards smoothly
-            delayOnTouchOnly: true,
-            filter: '.ignore-elements', // elements that shouldn't trigger drag
-            onEnd: function (evt) {
-                var itemEl = evt.item;
-                var newStatus = evt.to.getAttribute('data-status');
-                var ticketId = itemEl.getAttribute('data-id');
-                
-                if (evt.from !== evt.to) {
-                    fetch('/helpdesk/' + ticketId + '/update_status_ajax', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': '{{ csrf_token() }}'
-                        },
-                        body: JSON.stringify({ status: newStatus })
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if(!data.success) {
-                            alert('Failed to update status');
-                            var fromContainer = evt.from;
-                            fromContainer.insertBefore(itemEl, evt.from.children[evt.oldIndex]);
-                        }
-                    })
-                    .catch(err => {
-                        console.error(err);
-                        var fromContainer = evt.from;
-                        fromContainer.insertBefore(itemEl, evt.from.children[evt.oldIndex]);
-                    });
-                }
-            }
-        });
+(function () {
+  'use strict';
+  const dataEl = document.getElementById('hdData');
+  if (!dataEl) return;
+
+  const SENT = '987654321';
+  const URL_STATUS = {{ url_for('helpdesk.update_status_ajax', id=987654321) | tojson }};
+  const STATUSES = {{ statuses | tojson }};
+  const VIEWS = ['kanban', 'list', 'calendar', 'graph', 'pivot'];
+  const PANEL = { kanban: 'hdViewKanban', list: 'hdViewList', calendar: 'hdViewCalendar', graph: 'hdViewGraph', pivot: 'hdViewPivot' };
+  const SORT_SRC = 'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js';
+  const CAL_SRC = 'https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js';
+  const CAL_LOCALE = 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/id.global.min.js';
+  const CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- alat kecil ---------- */
+  const $ = (id) => document.getElementById(id);
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function icon(name) {
+    const i = el('i', 'bi bi-' + name);
+    i.setAttribute('aria-hidden', 'true');
+    return i;
+  }
+  const vh = (text) => el('span', 'visually-hidden', text);
+  const fmt = new Intl.NumberFormat('id-ID');
+  const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
+  function csrf() {
+    const m = document.querySelector('meta[name="csrf-token"]');
+    return m ? m.getAttribute('content') : '';
+  }
+
+  /* ---------- umpan balik: pengumuman untuk pembaca layar dan toast ---------- */
+  function announce(text) {
+    const live = $('hdLive');
+    if (!live) return;
+    live.textContent = '';
+    window.setTimeout(() => { live.textContent = text; }, 50);
+  }
+  function toast(text, bad) {
+    const t = el('div', 'jt-toast ' + (bad ? 'is-bad' : 'is-ok'));
+    t.setAttribute('aria-hidden', 'true');
+    t.appendChild(icon(bad ? 'exclamation-octagon' : 'check-circle'));
+    t.appendChild(el('span', null, text));
+    document.body.appendChild(t);
+    announce(text);
+    window.setTimeout(() => t.remove(), bad ? 6000 : 3500);
+  }
+  const scripts = {};
+  function loadScript(src) {
+    if (!scripts[src]) {
+      scripts[src] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => { delete scripts[src]; reject(new Error('gagal memuat ' + src)); };
+        document.head.appendChild(s);
+      });
+    }
+    return scripts[src];
+  }
+  function loadError(host, what) {
+    host.textContent = '';
+    const box = el('div', 'jt-empty');
+    box.appendChild(icon('wifi-off'));
+    box.appendChild(el('strong', null, what + ' belum termuat'));
+    box.appendChild(el('p', null, 'Periksa koneksi internet, lalu muat ulang halaman.'));
+    const actions = el('div', 'jt-empty-actions');
+    const btn = el('button', 'btn btn-primary', 'Muat ulang');
+    btn.type = 'button';
+    btn.addEventListener('click', () => window.location.reload());
+    actions.appendChild(btn);
+    box.appendChild(actions);
+    host.appendChild(box);
+  }
+
+  /* ---------- rona status dan prioritas (nama rona sama dengan kelas tone-* di patterns.css) ---------- */
+  const STATUS_TONE = new Map([
+    ['New', 'brand'], ['Initial respon', 'violet'], ['Action Plan', 'violet'],
+    ['Tunggu Spare Parts By JTI', 'warn'], ['Tunggu Spare Parts By Customer', 'warn'], ['Tunggu Jadwal', 'warn'],
+    ['In Progress', 'info'], ['Done', 'ok'], ['Closed', 'mute'], ['Cancelled', 'mute'], ['Reopened', 'orange']
+  ]);
+  const toneOfStatus = (s) => STATUS_TONE.get(s) || 'mute';
+  /* kunci huruf kecil: server mengirim prioritas dengan huruf kapital di awal saja (mis. "High priority") */
+  const PRIO = new Map([
+    ['safety', { tone: 'bad', icon: 'shield-exclamation', rank: 0 }],
+    ['critical', { tone: 'bad', icon: 'chevron-double-up', rank: 1 }],
+    ['high priority', { tone: 'orange', icon: 'chevron-up', rank: 2 }],
+    ['high', { tone: 'orange', icon: 'chevron-up', rank: 3 }],
+    ['medium', { tone: 'warn', icon: 'dash', rank: 4 }],
+    ['normal', { tone: 'warn', icon: 'dash', rank: 5 }],
+    ['low', { tone: 'info', icon: 'chevron-down', rank: 6 }]
+  ]);
+  const PRIO_OTHER = { tone: 'mute', icon: 'dot', rank: 99 };
+  const prioOf = (p) => PRIO.get(String(p).toLowerCase()) || PRIO_OTHER;
+  const byPrio = (a, b) => prioOf(a).rank - prioOf(b).rank || collator.compare(a, b);
+
+  /* ---------- format ---------- */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function fmtDate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+    if (!m) return s || '';
+    return parseInt(m[3], 10) + ' ' + (MONTHS[parseInt(m[2], 10) - 1] || m[2]) + ' ' + m[1];
+  }
+  function fmtTime(s) {
+    const m = /\s(\d{2}:\d{2})/.exec(s || '');
+    return m ? m[1] : '';
+  }
+  function initials(name) {
+    const parts = String(name || '?').trim().split(/\s+/);
+    const first = Array.from(parts[0] || '?')[0];
+    const second = parts[1] ? Array.from(parts[1])[0] : '';
+    return (first + second).toUpperCase();
+  }
+  const tagList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+
+  /* ---------- data: satu sumber untuk semua tampilan ---------- */
+  let DATA = [];
+  try { DATA = JSON.parse(dataEl.textContent) || []; } catch (e) { DATA = []; }
+  if (!DATA.length) return;
+  const byId = new Map();
+  DATA.forEach((t, i) => {
+    t.code = String(t.code || '');
+    t.subject = t.subject || '';
+    t.modul = t.modul || '';
+    t.tags = t.tags || '';
+    t.status = t.status || 'New';
+    t.priority = t.priority || 'Normal';
+    t.type = t.type || 'Other';
+    t.people = Array.isArray(t.people) ? t.people : [];
+    t._i = i;
+    const d = /^(\d{4}-\d{2}-\d{2})/.exec(t.created_at || '');
+    t._d = d ? d[1] : '';
+    t._s = [t.code, t.subject, t.modul, t.tags, t.type, t.people.join(' ')].join(' ').toLowerCase();
+    t._on = true;
+    byId.set(t.id, t);
+  });
+  /* status dari server lebih dulu menurut urutan alur; status yang tidak dikenal (data impor) menyusul di belakang */
+  function orderStatuses() {
+    const extra = Array.from(new Set(DATA.map((t) => t.status))).filter((s) => STATUSES.indexOf(s) < 0).sort(collator.compare);
+    return STATUSES.concat(extra);
+  }
+
+  /* ---------- saringan ---------- */
+  const F = { words: [], prio: '', type: '' };
+  let shown = DATA.length;
+  let current = 'kanban';
+  const stale = { kanban: true, list: true, calendar: true, graph: true, pivot: true };
+  function matches(t) {
+    if (F.prio && t.priority !== F.prio) return false;
+    if (F.type && t.type !== F.type) return false;
+    for (let i = 0; i < F.words.length; i++) {
+      if (t._s.indexOf(F.words[i]) < 0) return false;
+    }
+    return true;
+  }
+  function readFilters() {
+    F.words = ($('hdQ').value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    F.prio = $('hdPrio').value;
+    F.type = $('hdType').value;
+  }
+  function recompute() {
+    shown = 0;
+    DATA.forEach((t) => {
+      t._on = matches(t);
+      if (t._on) shown++;
     });
-    
-    // Filtering Logic
-    function applyKanbanFilters() {
-        const searchText = document.getElementById('kanbanSearchFilter').value.toLowerCase();
-        const priorityFilter = document.getElementById('kanbanPriorityFilter').value.toLowerCase();
-        const typeFilter = document.getElementById('kanbanMaterialFilter').value;
+  }
+  function syncPanels() {
+    VIEWS.forEach((v) => { $(PANEL[v]).hidden = !(v === current && shown > 0); });
+    $('hdNoMatch').hidden = shown > 0;
+  }
+  function syncChrome() {
+    const q = $('hdQ').value;
+    $('hdQClear').hidden = !q;
+    $('hdMeta').hidden = !(q.trim() || F.prio || F.type);
+    $('hdShown').textContent = fmt.format(shown);
+    $('hdPrio').classList.toggle('is-set', !!F.prio);
+    $('hdType').classList.toggle('is-set', !!F.type);
+  }
+  function fillSelects() {
+    const prios = Array.from(new Set(DATA.map((t) => t.priority))).sort(byPrio);
+    const types = Array.from(new Set(DATA.map((t) => t.type))).sort(collator.compare);
+    prios.forEach((p) => { const o = el('option', null, p); o.value = p; $('hdPrio').appendChild(o); });
+    types.forEach((p) => { const o = el('option', null, p); o.value = p; $('hdType').appendChild(o); });
+  }
 
-        document.querySelectorAll('.kanban-card').forEach(card => {
-            const cardSearch = card.getAttribute('data-search') || '';
-            const cardPriority = card.getAttribute('data-priority') || 'normal';
-            const cardType = card.getAttribute('data-type') || '';
-            
-            let isMatch = true;
-            if (searchText && !cardSearch.includes(searchText)) {
-                isMatch = false;
-            }
-            if (priorityFilter && cardPriority !== priorityFilter) {
-                isMatch = false;
-            }
-            if (typeFilter && cardType !== typeFilter) {
-                isMatch = false;
-            }
-            
-            if (isMatch) {
-                card.style.display = 'block';
-            } else {
-                card.style.display = 'none';
-            }
-        });
+  /* ---------- potongan tampilan yang dipakai bersama ---------- */
+  /* tautan membentang: seluruh kartu atau baris bisa diketuk, dan tetap bisa difokus dengan keyboard */
+  function ticketLink(t) {
+    const a = el('a', 'hd-link', t.code);
+    a.href = t.url;
+    a.draggable = false;
+    a.setAttribute('aria-label', t.code + (t.subject ? ': ' + t.subject : ''));
+    return a;
+  }
+  function prioBadge(p) {
+    const b = el('span', 'jt-badge jt-badge--outline tone-' + prioOf(p).tone);
+    b.appendChild(icon(prioOf(p).icon));
+    b.appendChild(document.createTextNode(p));
+    return b;
+  }
+  function statusBadge(s) {
+    const b = el('span', 'jt-badge tone-' + toneOfStatus(s));
+    b.title = s;
+    const d = el('span', 'jt-dot');
+    d.setAttribute('aria-hidden', 'true');
+    b.appendChild(d);
+    b.appendChild(el('span', 'hd-bt', s));
+    return b;
+  }
+  /* penanggung jawab: avatar orang pertama, nama depan, dan sisa jumlahnya */
+  function whoNode(names, cls) {
+    const w = el('div', cls);
+    if (!names.length) {
+      w.appendChild(el('span', 'hd-muted', 'Belum ditugaskan'));
+      return w;
     }
+    w.title = names.join(', ');
+    w.appendChild(vh(names.join(', ')));
+    const av = el('span', 'jt-person', initials(names[0]));
+    av.setAttribute('aria-hidden', 'true');
+    w.appendChild(av);
+    const nm = el('span', 'hd-name');
+    nm.setAttribute('aria-hidden', 'true');
+    nm.appendChild(document.createTextNode(String(names[0]).split(/\s+/)[0]));
+    if (names.length > 1) {
+      nm.appendChild(document.createTextNode(' '));
+      nm.appendChild(el('span', 'hd-more', '+' + (names.length - 1)));
+    }
+    w.appendChild(nm);
+    return w;
+  }
 
-    document.getElementById('kanbanSearchFilter').addEventListener('input', applyKanbanFilters);
-    document.getElementById('kanbanPriorityFilter').addEventListener('change', applyKanbanFilters);
-    document.getElementById('kanbanMaterialFilter').addEventListener('change', applyKanbanFilters);
+  /* ---------- kanban ---------- */
+  const board = { cols: new Map(), cards: new Map() };
+  let boardBuilt = false;
+  function buildCard(t) {
+    const card = el('div', 'hd-kcard');
+    card.setAttribute('role', 'listitem');
+    card.dataset.id = String(t.id);
+    const top = el('div', 'hd-ktop');
+    top.appendChild(ticketLink(t));
+    top.appendChild(prioBadge(t.priority));
+    card.appendChild(top);
+    const subj = el('div', 'hd-ksubject', t.subject || 'Tanpa subjek');
+    subj.title = t.subject;
+    card.appendChild(subj);
+    const tags = tagList(t.tags);
+    if (t.modul || tags.length) {
+      const row = el('div', 'hd-ktags');
+      if (t.modul) row.appendChild(el('span', 'hd-tag hd-tag--modul', t.modul));
+      tags.slice(0, 2).forEach((x) => row.appendChild(el('span', 'hd-tag', x)));
+      if (tags.length > 2) {
+        const more = el('span', 'hd-tag', '+' + (tags.length - 2));
+        more.title = tags.slice(2).join(', ');
+        row.appendChild(more);
+      }
+      card.appendChild(row);
+    }
+    const foot = el('div', 'hd-kfoot');
+    const when = el('span', 'hd-when');
+    when.appendChild(vh('Dibuat '));
+    when.appendChild(document.createTextNode(fmtDate(t.created_at)));
+    foot.appendChild(when);
+    foot.appendChild(whoNode(t.people, 'hd-who'));
+    card.appendChild(foot);
+    return card;
+  }
+  function buildBoard() {
+    const host = $('hdBoard');
+    host.textContent = '';
+    const groups = new Map();
+    orderStatuses().forEach((s) => groups.set(s, []));
+    DATA.forEach((t) => groups.get(t.status).push(t));
+    let n = 0;
+    groups.forEach((list, status) => {
+      n++;
+      const col = el('div', 'hd-kcol');
+      col.setAttribute('role', 'group');
+      col.setAttribute('aria-labelledby', 'hdCol' + n);
+      const head = el('div', 'hd-khead');
+      const dot = el('span', 'jt-dot tone-' + toneOfStatus(status));
+      dot.setAttribute('aria-hidden', 'true');
+      head.appendChild(dot);
+      const h = el('h2', null, status);
+      h.id = 'hdCol' + n;
+      head.appendChild(h);
+      const cnt = el('span', 'jt-tab-n');
+      const num = el('span', null, '0');
+      cnt.appendChild(num);
+      cnt.appendChild(vh(' tiket'));
+      head.appendChild(cnt);
+      col.appendChild(head);
+      const body = el('div', 'hd-kbody');
+      body.setAttribute('role', 'list');
+      body.dataset.status = status;
+      /* kolom untuk status yang tidak dikenal tidak menerima kartu: server menolak status di luar alur */
+      if (STATUSES.indexOf(status) >= 0) body.dataset.drop = '1';
+      list.forEach((t) => {
+        const card = buildCard(t);
+        board.cards.set(t.id, card);
+        body.appendChild(card);
+      });
+      col.appendChild(body);
+      host.appendChild(col);
+      board.cols.set(status, { col: col, body: body, num: num });
+    });
+  }
+  function ensureBoard() {
+    if (boardBuilt) return;
+    boardBuilt = true;
+    buildBoard();
+  }
+  function refreshBoardCounts() {
+    board.cols.forEach((c) => {
+      let all = 0, vis = 0;
+      Array.prototype.forEach.call(c.body.children, (card) => {
+        all++;
+        if (!card.hidden) vis++;
+      });
+      c.num.textContent = fmt.format(vis);
+      c.body.classList.toggle('is-empty', vis === 0);
+      c.body.dataset.empty = all === 0 ? 'Belum ada tiket' : 'Tidak ada yang cocok';
+    });
+  }
+  function applyBoard() {
+    board.cards.forEach((card, id) => { card.hidden = !byId.get(id)._on; });
+    refreshBoardCounts();
+    stale.kanban = false;
+  }
+  /* kartu kembali ke urutan server (terbaru dulu) di kolomnya, di mana pun ia dijatuhkan */
+  function placeCard(card, body) {
+    const mine = byId.get(Number(card.dataset.id))._i;
+    let ref = null;
+    for (let i = 0; i < body.children.length; i++) {
+      const sib = body.children[i];
+      if (sib === card) continue;
+      const other = byId.get(Number(sib.dataset.id));
+      if (other && other._i > mine) { ref = sib; break; }
+    }
+    body.insertBefore(card, ref);
+  }
+  async function sendStatus(id, status) {
+    const ctl = new AbortController();
+    const timer = window.setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await fetch(URL_STATUS.replace(SENT, String(id)), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ status: status }),
+        signal: ctl.signal
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) { j = null; }
+      /* hanya jawaban JSON dengan success true yang dianggap berhasil; halaman login atau galat HTML tidak */
+      return r.ok && !!j && j.success === true;
+    } catch (e) {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+  /* status berubah (berhasil atau dibatalkan): tampilan lain ikut menyesuaikan */
+  function afterStatusChange(t) {
+    stale.calendar = true;
+    stale.graph = true;
+    stale.pivot = true;
+    const row = listRows.get(t.id);
+    if (row) {
+      row._status.textContent = '';
+      row._status.appendChild(el('span', 'visually-hidden hd-lbl', 'Status: '));
+      row._status.appendChild(statusBadge(t.status));
+    }
+  }
+  let overCol = null;
+  function setOver(body) {
+    const col = body ? body.closest('.hd-kcol') : null;
+    if (col === overCol) return;
+    if (overCol) overCol.classList.remove('is-over');
+    overCol = col;
+    if (col) col.classList.add('is-over');
+  }
+  async function onDragEnd(evt) {
+    setOver(null);
+    const item = evt.item;
+    const from = evt.from, to = evt.to;
+    if (from === to) return;
+    const t = byId.get(Number(item.dataset.id));
+    const status = to.dataset.status;
+    if (!t || !status || status === t.status) return;
+    const prev = t.status;
+    /* optimis: kartu sudah di kolom baru; sementara menunggu server kartu diredam dan tidak bisa diseret lagi */
+    t.status = status;
+    item.classList.add('is-busy');
+    refreshBoardCounts();
+    const ok = await sendStatus(t.id, status);
+    item.classList.remove('is-busy');
+    if (ok) {
+      if (item.parentNode === to) placeCard(item, to);
+      afterStatusChange(t);
+      toast(t.code + ' dipindah ke ' + status + '.');
+    } else {
+      t.status = prev;
+      placeCard(item, from);
+      refreshBoardCounts();
+      afterStatusChange(t);
+      toast('Status ' + t.code + ' gagal diubah. Kartu dikembalikan ke ' + prev + '.', true);
+    }
+  }
+  let sortState = 0;
+  function enableDrag() {
+    if (sortState !== 0) return;
+    sortState = 1;
+    loadScript(SORT_SRC)
+      .then(() => {
+        board.cols.forEach((c) => {
+          window.Sortable.create(c.body, {
+            group: { name: 'hd', pull: true, put: (to) => to.el.dataset.drop === '1' },
+            draggable: '.hd-kcard',
+            sort: false,
+            animation: reduceMotion ? 0 : 150,
+            delay: 100,
+            delayOnTouchOnly: true,
+            touchStartThreshold: 4,
+            ghostClass: 'is-ghost',
+            emptyInsertThreshold: 24,
+            onMove: (evt) => { setOver(evt.to !== evt.from ? evt.to : null); },
+            onEnd: onDragEnd
+          });
+        });
+        sortState = 2;
+      })
+      .catch(() => {
+        sortState = 3;
+        toast('Kartu belum bisa diseret karena pustakanya gagal dimuat. Muat ulang halaman untuk mencoba lagi.', true);
+      });
+  }
 
-    // --- Multi-View Logic ---
-    window.switchView = function(viewName) {
-        document.getElementById('viewContainerKanban').style.display = 'none';
-        document.getElementById('viewContainerList').style.display = 'none';
-        document.getElementById('viewContainerPivot').style.display = 'none';
-        document.getElementById('viewContainerGraph').style.display = 'none';
-        document.getElementById('viewContainerCalendar').style.display = 'none';
-        
-        document.querySelectorAll('#btnViewKanban, #btnViewList, #btnViewPivot, #btnViewGraph, #btnViewCalendar').forEach(btn => {
-            btn.classList.remove('btn-primary', 'text-white', 'shadow-sm');
-            btn.classList.add('btn-light', 'text-muted');
-        });
-        
-        let targetBtn = '';
-        if (viewName === 'kanban') {
-            document.getElementById('viewContainerKanban').style.display = 'block';
-            targetBtn = 'btnViewKanban';
-        } else if (viewName === 'list') {
-            document.getElementById('viewContainerList').style.display = 'block';
-            targetBtn = 'btnViewList';
-            renderListView();
-        } else if (viewName === 'pivot') {
-            document.getElementById('viewContainerPivot').style.display = 'block';
-            targetBtn = 'btnViewPivot';
-            renderPivotView();
-        } else if (viewName === 'graph') {
-            document.getElementById('viewContainerGraph').style.display = 'block';
-            targetBtn = 'btnViewGraph';
-            renderGraphView();
-        } else if (viewName === 'calendar') {
-            document.getElementById('viewContainerCalendar').style.display = 'block';
-            targetBtn = 'btnViewCalendar';
-            renderCalendarView();
-        }
-        
-        let btn = document.getElementById(targetBtn);
-        if (btn) {
-            btn.classList.remove('btn-light', 'text-muted');
-            btn.classList.add('btn-primary', 'text-white', 'shadow-sm');
-        }
-    };
-    
-    function renderListView() {
-        const tbody = document.querySelector('#ticketsListTable tbody');
-        tbody.innerHTML = '';
-        window.helpdeskTickets.forEach(t => {
-            let tr = document.createElement('tr');
-            let priorityBadge = 'bg-info';
-            if (t.priority.toLowerCase() === 'critical') priorityBadge = 'bg-danger';
-            else if (t.priority.toLowerCase() === 'high priority') priorityBadge = 'bg-warning';
-            
-            tr.innerHTML = `
-                <td class="ps-4 fw-bold text-primary"><a href="${t.url}" class="text-decoration-none">${t.code}</a></td>
-                <td class="fw-bold">${t.subject}</td>
-                <td><span class="badge bg-light text-dark border">${t.type}</span></td>
-                <td><span class="badge ${priorityBadge}">${t.priority}</span></td>
-                <td><span class="badge bg-secondary">${t.status}</span></td>
-                <td class="text-muted" style="font-size:0.85rem;">${t.created_at}</td>
-                <td class="pe-4 text-end">
-                    <a href="${t.url}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View</a>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-        if (window.helpdeskTickets.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No tickets found</td></tr>';
-        }
+  /* ---------- daftar ---------- */
+  const listRows = new Map();
+  let listBuilt = false;
+  function cell(cls, label) {
+    const c = el('div', cls);
+    c.setAttribute('role', 'cell');
+    if (label) c.appendChild(el('span', 'visually-hidden hd-lbl', label));
+    return c;
+  }
+  function buildRow(t) {
+    const row = el('div', 'hd-row');
+    row.setAttribute('role', 'row');
+    const code = cell('hd-code');
+    code.appendChild(ticketLink(t));
+    const time = fmtTime(t.created_at);
+    code.appendChild(el('span', 'hd-sub', fmtDate(t.created_at) + (time ? ' · ' + time : '')));
+    row.appendChild(code);
+
+    const subj = cell('hd-subj');
+    const st = el('span', 'hd-subject', t.subject || 'Tanpa subjek');
+    st.title = t.subject;
+    subj.appendChild(st);
+    const sub = [t.modul].concat(tagList(t.tags)).filter(Boolean).join(' · ');
+    if (sub) subj.appendChild(el('span', 'hd-sub', sub));
+    row.appendChild(subj);
+
+    const type = cell('hd-type', 'Material: ');
+    type.appendChild(document.createTextNode(t.type));
+    row.appendChild(type);
+
+    const prio = cell('hd-prio', 'Prioritas: ');
+    prio.appendChild(prioBadge(t.priority));
+    row.appendChild(prio);
+
+    const status = cell('hd-status', 'Status: ');
+    status.appendChild(statusBadge(t.status));
+    row.appendChild(status);
+    row._status = status;
+
+    const who = cell('hd-people', 'Teknisi: ');
+    who.appendChild(whoNode(t.people, 'hd-who'));
+    row.appendChild(who);
+    return row;
+  }
+  function ensureList() {
+    if (listBuilt) return;
+    listBuilt = true;
+    const body = $('hdTbody');
+    DATA.forEach((t) => {
+      const row = buildRow(t);
+      listRows.set(t.id, row);
+      body.appendChild(row);
+    });
+  }
+  function applyList() {
+    listRows.forEach((row, id) => { row.hidden = !byId.get(id)._on; });
+    const foot = $('hdFoot');
+    foot.textContent = '';
+    foot.appendChild(el('b', null, fmt.format(shown)));
+    foot.appendChild(document.createTextNode((shown < DATA.length ? ' dari ' + fmt.format(DATA.length) : '') + ' tiket ditampilkan'));
+    stale.list = false;
+  }
+
+  /* ---------- kalender ---------- */
+  let cal = null;
+  let calState = 0;
+  function calendarEvents() {
+    const out = [];
+    DATA.forEach((t) => {
+      if (!t._on || !t._d) return;
+      out.push({
+        id: String(t.id),
+        title: t.code + (t.subject ? ' ' + t.subject : ''),
+        start: t._d,
+        allDay: true,
+        url: t.url,
+        classNames: ['jt-ev', 'tone-' + toneOfStatus(t.status)],
+        extendedProps: { status: t.status, priority: t.priority }
+      });
+    });
+    return out;
+  }
+  function drawCalendar() {
+    if (cal) {
+      cal.refetchEvents();
+      stale.calendar = false;
+      return;
     }
-    
-    function renderPivotView() {
-        let priorities = ['Critical', 'High priority', 'Normal', 'Low'];
-        let statuses = [...new Set(window.helpdeskTickets.map(t => t.status))];
-        
-        let matrix = {};
-        statuses.forEach(s => {
-            matrix[s] = {};
-            priorities.forEach(p => matrix[s][p] = 0);
-            matrix[s]['Total'] = 0;
-        });
-        
-        let colTotals = { 'Total': 0 };
-        priorities.forEach(p => colTotals[p] = 0);
-        
-        window.helpdeskTickets.forEach(t => {
-            let p = t.priority;
-            let s = t.status;
-            if (matrix[s] && matrix[s][p] !== undefined) {
-                matrix[s][p]++;
-                matrix[s]['Total']++;
-                colTotals[p]++;
-                colTotals['Total']++;
-            }
-        });
-        
-        let headHtml = `<tr><th class="bg-light ps-4 text-start" style="width: 20%;">Status \\ Priority</th>`;
-        priorities.forEach(p => headHtml += `<th class="bg-light">${p}</th>`);
-        headHtml += `<th class="bg-light">Total</th></tr>`;
-        document.getElementById('pivotHead').innerHTML = headHtml;
-        
-        let bodyHtml = '';
-        statuses.forEach(s => {
-            bodyHtml += `<tr><td class="fw-bold text-start ps-4 text-secondary">${s}</td>`;
-            priorities.forEach(p => {
-                bodyHtml += `<td>${matrix[s][p] > 0 ? '<span class="badge bg-primary rounded-pill px-2">' + matrix[s][p] + '</span>' : '-'}</td>`;
-            });
-            bodyHtml += `<td class="fw-bold bg-light">${matrix[s]['Total']}</td></tr>`;
-        });
-        
-        bodyHtml += `<tr class="fw-bold bg-light"><td class="text-start ps-4">Total</td>`;
-        priorities.forEach(p => bodyHtml += `<td>${colTotals[p]}</td>`);
-        bodyHtml += `<td>${colTotals['Total']}</td></tr>`;
-        
-        document.getElementById('pivotBody').innerHTML = bodyHtml;
-    }
-    
-    let helpdeskChartInstance = null;
-    function renderGraphView() {
-        let statuses = {};
-        window.helpdeskTickets.forEach(t => {
-            statuses[t.status] = (statuses[t.status] || 0) + 1;
-        });
-        
-        let labels = Object.keys(statuses);
-        let data = Object.values(statuses);
-        
-        let ctx = document.getElementById('helpdeskChart');
-        if (helpdeskChartInstance) {
-            helpdeskChartInstance.destroy();
+    if (calState !== 0) return;
+    calState = 1;
+    const host = $('hdCalendar');
+    loadScript(CAL_SRC)
+      .then(() => loadScript(CAL_LOCALE).catch(() => { /* tanpa paket bahasa, nama bulan tampil bahasa Inggris */ }))
+      .then(() => {
+        host.textContent = '';
+        const narrow = window.matchMedia('(max-width: 639.98px)').matches;
+        const now = new Date();
+        const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        const dates = calendarEvents().map((e) => e.start).sort();
+        const opts = {
+          locale: 'id',
+          buttonText: { today: 'Hari ini', month: 'Bulan', week: 'Minggu', list: 'Daftar' },
+          allDayText: 'Seharian',
+          noEventsText: 'Tidak ada tiket pada periode ini',
+          moreLinkText: (n) => '+' + n + ' lagi',
+          initialView: narrow ? 'listMonth' : 'dayGridMonth',
+          headerToolbar: narrow
+            ? { left: 'prev,next', center: 'title', right: 'today' }
+            : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek,listMonth' },
+          height: 'auto',
+          events: (info, ok) => ok(calendarEvents()),
+          eventDidMount: (info) => {
+            const p = info.event.extendedProps;
+            const text = info.event.title + ' · ' + (p.status || '') + ' · ' + (p.priority || '');
+            info.el.setAttribute('title', text);
+            info.el.setAttribute('aria-label', text);
+          }
+        };
+        /* bulan ini tidak punya tiket: buka kalender di bulan tiket terbaru, bukan di bulan kosong */
+        if (dates.length && !dates.some((d) => d.slice(0, 7) === month)) opts.initialDate = dates[dates.length - 1];
+        cal = new window.FullCalendar.Calendar(host, opts);
+        cal.render();
+        calState = 2;
+        stale.calendar = false;
+        if (current === 'calendar') cal.updateSize();
+      })
+      .catch(() => {
+        calState = 3;
+        loadError(host, 'Kalender');
+      });
+  }
+
+  /* ---------- grafik ---------- */
+  let chart = null;
+  let chartState = 0;
+  const css = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  function statusRows() {
+    const counts = new Map();
+    DATA.forEach((t) => { if (t._on) counts.set(t.status, (counts.get(t.status) || 0) + 1); });
+    return orderStatuses().filter((s) => counts.has(s)).map((s) => [s, counts.get(s)]);
+  }
+  /* daftar angka selalu tampil: sumber angka yang bisa dibaca, juga bila pustaka grafik gagal dimuat */
+  function renderLegend(rows) {
+    const ul = $('hdLegend');
+    ul.textContent = '';
+    rows.forEach((r) => {
+      const li = el('li');
+      const name = el('span', 'lbl', r[0]);
+      name.title = r[0];
+      li.appendChild(name);
+      li.appendChild(el('span', 'n', fmt.format(r[1])));
+      ul.appendChild(li);
+    });
+  }
+  function drawChart() {
+    const rows = statusRows();
+    $('hdChartWrap').style.height = Math.max(256, rows.length * 32 + 56) + 'px';
+    const brand = css('--jt-brand-solid', '#2a78d6');
+    const grid = css('--color-line', '#e3e7ee');
+    if (chart) chart.destroy();
+    chart = new window.Chart($('hdChart'), {
+      type: 'bar',
+      data: {
+        labels: rows.map((r) => r[0]),
+        datasets: [{ label: 'Jumlah tiket', data: rows.map((r) => r[1]), backgroundColor: brand, borderWidth: 0, borderRadius: 4 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: reduceMotion ? false : undefined,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => ' ' + c.formattedValue + ' tiket' } }
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: grid } },
+          y: { grid: { display: false } }
         }
-        
-        helpdeskChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'Number of Tickets',
-                    data: data,
-                    backgroundColor: '#4e73df',
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                maintainAspectRatio: false,
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                plugins: { legend: { display: false } }
-            }
-        });
-    }
-    
-    let helpdeskCalendarInstance = null;
-    function renderCalendarView() {
-        let calendarEl = document.getElementById('helpdeskCalendar');
-        if (helpdeskCalendarInstance) {
-            setTimeout(() => helpdeskCalendarInstance.render(), 50);
-            return;
+      }
+    });
+    stale.graph = false;
+  }
+  function renderChart() {
+    renderLegend(statusRows());
+    if (chartState === 2) { drawChart(); return; }
+    if (chartState !== 0) return;
+    chartState = 1;
+    document.body.setAttribute('data-theme-live', '');
+    window.addEventListener('jt-theme', () => {
+      if (window.jtChartTheme) window.jtChartTheme();
+      if (!chart) return;
+      stale.graph = true;
+      if (current === 'graph' && shown > 0) drawChart();
+    });
+    loadScript(CHART_SRC)
+      .then(() => {
+        if (window.jtChartTheme) window.jtChartTheme();
+        chartState = 2;
+        if (current === 'graph' && shown > 0) drawChart();
+      })
+      .catch(() => {
+        chartState = 3;
+        loadError($('hdChartWrap'), 'Grafik');
+      });
+  }
+
+  /* ---------- pivot: status (baris) x prioritas (kolom), hanya yang ada isinya ---------- */
+  function drawPivot() {
+    const box = $('hdPivotBox');
+    box.textContent = '';
+    const cells = new Map();
+    const prioSet = new Set();
+    const rowTotal = new Map();
+    const colTotal = new Map();
+    let all = 0;
+    DATA.forEach((t) => {
+      if (!t._on) return;
+      if (!cells.has(t.status)) cells.set(t.status, new Map());
+      const row = cells.get(t.status);
+      row.set(t.priority, (row.get(t.priority) || 0) + 1);
+      prioSet.add(t.priority);
+      rowTotal.set(t.status, (rowTotal.get(t.status) || 0) + 1);
+      colTotal.set(t.priority, (colTotal.get(t.priority) || 0) + 1);
+      all++;
+    });
+    const sts = orderStatuses().filter((s) => cells.has(s));
+    const prs = Array.from(prioSet).sort(byPrio);
+
+    const table = el('table', 'hd-pvt');
+    table.appendChild(el('caption', 'visually-hidden', 'Jumlah tiket menurut status (baris) dan prioritas (kolom)'));
+    const thead = el('thead');
+    const hr = el('tr');
+    const corner = el('th', null, 'Status');
+    corner.scope = 'col';
+    hr.appendChild(corner);
+    prs.forEach((p) => {
+      const th = el('th', null, p);
+      th.scope = 'col';
+      hr.appendChild(th);
+    });
+    const thTotal = el('th', 'is-total', 'Total');
+    thTotal.scope = 'col';
+    hr.appendChild(thTotal);
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = el('tbody');
+    sts.forEach((s) => {
+      const tr = el('tr');
+      const th = el('th', null, s);
+      th.scope = 'row';
+      tr.appendChild(th);
+      prs.forEach((p) => {
+        const n = cells.get(s).get(p) || 0;
+        const td = el('td', n ? null : 'is-zero');
+        if (n) {
+          td.textContent = fmt.format(n);
+        } else {
+          const dash = el('span', null, '–');
+          dash.setAttribute('aria-hidden', 'true');
+          td.appendChild(dash);
+          td.appendChild(vh('0'));
         }
-        
-        let events = window.helpdeskTickets.filter(t => t.created_at).map(t => {
-            return {
-                id: t.id,
-                title: t.subject,
-                start: t.created_at.split(' ')[0], 
-                url: t.url,
-                color: t.priority.toLowerCase() === 'critical' ? '#e74a3b' : (t.priority.toLowerCase() === 'high priority' ? '#f6c23e' : '#4e73df')
-            };
-        });
-        
-        helpdeskCalendarInstance = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek,listWeek'
-            },
-            events: events,
-            eventClick: function(info) {
-                if(info.event.url) {
-                    window.location.href = info.event.url;
-                    info.jsEvent.preventDefault();
-                }
-            }
-        });
-        
-        setTimeout(() => helpdeskCalendarInstance.render(), 100);
+        tr.appendChild(td);
+      });
+      tr.appendChild(el('td', 'is-total', fmt.format(rowTotal.get(s))));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    const tfoot = el('tfoot');
+    const fr = el('tr');
+    const thSum = el('th', null, 'Total');
+    thSum.scope = 'row';
+    fr.appendChild(thSum);
+    prs.forEach((p) => fr.appendChild(el('td', null, fmt.format(colTotal.get(p)))));
+    fr.appendChild(el('td', null, fmt.format(all)));
+    tfoot.appendChild(fr);
+    table.appendChild(tfoot);
+    box.appendChild(table);
+    stale.pivot = false;
+  }
+
+  /* ---------- pilihan tampilan ---------- */
+  function renderView(v) {
+    if (shown === 0 || !stale[v]) return;
+    if (v === 'kanban') applyBoard();
+    else if (v === 'list') { ensureList(); applyList(); }
+    else if (v === 'calendar') drawCalendar();
+    else if (v === 'graph') renderChart();
+    else if (v === 'pivot') drawPivot();
+  }
+  function setView(v, initial) {
+    if (VIEWS.indexOf(v) < 0) v = 'kanban';
+    current = v;
+    document.querySelectorAll('.hd-bar-end .seg-item').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false');
+    });
+    if (v === 'kanban') { ensureBoard(); enableDrag(); }
+    syncPanels();
+    renderView(v);
+    if (v === 'calendar' && cal) cal.updateSize();
+    if (!initial) {
+      const u = new URL(window.location.href);
+      if (v === 'kanban') u.searchParams.delete('view');
+      else u.searchParams.set('view', v);
+      window.history.replaceState(null, '', u.toString());
     }
-    
-    // Init default view
-    switchView('kanban');
-});
+  }
+  function onFilterChange(say) {
+    readFilters();
+    recompute();
+    VIEWS.forEach((v) => { stale[v] = true; });
+    syncChrome();
+    syncPanels();
+    renderView(current);
+    if (current === 'calendar' && cal) cal.updateSize();
+    if (!say) return;
+    if (shown === 0) announce('Tidak ada tiket yang cocok.');
+    else if (shown === DATA.length) announce('Semua ' + fmt.format(DATA.length) + ' tiket ditampilkan.');
+    else announce('Menampilkan ' + fmt.format(shown) + ' dari ' + fmt.format(DATA.length) + ' tiket.');
+  }
+  function resetFilters() {
+    $('hdQ').value = '';
+    $('hdPrio').value = '';
+    $('hdType').value = '';
+    onFilterChange(true);
+    $('hdQ').focus();
+  }
+
+  let qTimer = 0;
+  $('hdQ').addEventListener('input', () => {
+    $('hdQClear').hidden = !$('hdQ').value;
+    window.clearTimeout(qTimer);
+    qTimer = window.setTimeout(() => onFilterChange(true), 150);
+  });
+  $('hdQClear').addEventListener('click', () => {
+    $('hdQ').value = '';
+    onFilterChange(true);
+    $('hdQ').focus();
+  });
+  $('hdPrio').addEventListener('change', () => onFilterChange(true));
+  $('hdType').addEventListener('change', () => onFilterChange(true));
+  $('hdReset').addEventListener('click', resetFilters);
+  $('hdNoMatchReset').addEventListener('click', resetFilters);
+  document.querySelectorAll('.hd-bar-end .seg-item').forEach((b) => {
+    b.addEventListener('click', () => setView(b.dataset.view));
+  });
+
+  fillSelects();
+  readFilters();
+  recompute();
+  syncChrome();
+  setView(new URLSearchParams(window.location.search).get('view'), true);
+})();
 </script>
 {% endblock %}
