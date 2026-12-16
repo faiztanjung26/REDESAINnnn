@@ -18,7 +18,10 @@ const ROOT = path.resolve(HERE, '..');
 const SRC = path.join(HERE, 'src');
 const OUT = path.join(ROOT, 'static', 'css');
 const TW_DIR = process.env.TW_DIR || path.join(HERE, 'node_modules', 'tailwindcss');
-const ESBUILD = process.env.ESBUILD_BIN || path.join(HERE, 'node_modules', '.bin', 'esbuild');
+// Di Windows .bin/esbuild hanya skrip shell; execFileSync butuh biner .exe dari paket platform.
+const ESBUILD = process.env.ESBUILD_BIN || (process.platform === 'win32'
+  ? path.join(HERE, 'node_modules', '@esbuild', 'win32-x64', 'esbuild.exe')
+  : path.join(HERE, 'node_modules', '.bin', 'esbuild'));
 
 // "properties" paling awal, seperti keluaran Tailwind sendiri. Urutan ini harus sama di ketiga berkas.
 const LAYERS = '@layer properties, override, bootstrap, theme, base, skin, components, utilities;';

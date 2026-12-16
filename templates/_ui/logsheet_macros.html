@@ -1,0 +1,47 @@
+{#
+  Makro tampilan bersama untuk halaman Logsheet (templates/dashboard/logsheet_*.html).
+  Impor: {% from "_ui/logsheet_macros.html" import schedule_badge, day_label, date_id, logsheet_badge, std_text %}
+  Rona sama dengan kelas tone-* di frontend/src/patterns.css. Teks status tetap kata aslinya (Pending, Missed, dst.).
+#}
+
+{%- set BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] -%}
+
+{#- Label hari relatif terhadap `today` (date): Hari ini, Kemarin, Besok, selain itu "14 Des" (tahun bila beda). -#}
+{% macro day_label(d, today) -%}
+{%- if not d -%}-
+{%- else -%}
+{%- set n = (d - today).days -%}
+{%- if n == 0 -%}Hari ini{%- elif n == -1 -%}Kemarin{%- elif n == 1 -%}Besok
+{%- else -%}{{ d.day }} {{ BULAN[d.month - 1] }}{% if d.year != today.year %} {{ d.year }}{% endif %}{%- endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{#- Tanggal pendek berbahasa Indonesia: "16 Des 2026". -#}
+{% macro date_id(d) -%}
+{%- if d -%}{{ d.day }} {{ BULAN[d.month - 1] }} {{ d.year }}{%- else -%}-{%- endif -%}
+{%- endmacro %}
+
+{#- Lencana status logsheet: Draft info, Submitted violet, Approved ok. -#}
+{% macro logsheet_badge(status) -%}
+<span class="jt-badge tone-{{ {'Draft': 'info', 'Submitted': 'violet', 'Approved': 'ok'}.get(status, 'mute') }}"><span class="jt-dot" aria-hidden="true"></span>{{ status or '-' }}</span>
+{%- endmacro %}
+
+{#- Teks standar entri bacaan: "6 – 8 °C", "≥ 6 °C", "≤ 8 °C"; kosong bila tanpa batas. -#}
+{% macro std_text(e) -%}
+{%- set lo, hi = e.standard_min, e.standard_max -%}
+{%- if lo is not none and hi is not none -%}{{ lo }} – {{ hi }}
+{%- elif lo is not none -%}≥ {{ lo }}{%- elif hi is not none -%}≤ {{ hi }}{%- endif -%}
+{%- if (lo is not none or hi is not none) and e.unit %} {{ e.unit }}{% endif -%}
+{%- endmacro %}
+
+{#- Lencana status jadwal logsheet. Scheduled dengan tanggal lewat = Missed, Scheduled lainnya = Pending. -#}
+{% macro schedule_badge(sch, today) -%}
+{%- if sch.status == 'Scheduled' -%}
+  {%- if sch.scheduled_date and sch.scheduled_date < today -%}{%- set label, tone = 'Missed', 'bad' -%}
+  {%- else -%}{%- set label, tone = 'Pending', 'warn' -%}{%- endif -%}
+{%- else -%}
+  {%- set label = sch.status or '-' -%}
+  {%- set tone = {'In Progress': 'info', 'Completed': 'ok', 'Cancelled': 'mute'}.get(sch.status, 'mute') -%}
+{%- endif -%}
+<span class="jt-badge tone-{{ tone }}"><span class="jt-dot" aria-hidden="true"></span>{{ label }}</span>
+{%- endmacro %}

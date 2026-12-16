@@ -1,358 +1,168 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head, empty_state %}
+{% from "_ui/logsheet_macros.html" import date_id %}
 
-{% block toolbar_left %}
-<a href="{{ url_for('logsheet_my_tasks') if current_user.role == 'Technician' else url_for('logsheet_management', tab='schedules') }}" class="btn btn-sm btn-outline-secondary">
-    <i class="bi bi-arrow-left"></i> Kembali
-</a>
-<h5 class="mb-0 ms-3 d-flex align-items-center">
-    <i class="bi bi-clipboard-plus text-success me-2"></i> Execute: {{ schedule.name }}
-</h5>
-{% endblock %}
+{#
+  Eksekusi jadwal logsheet: isi checklist lalu simpan untuk membuat logsheet (Draft) di server.
+  Kiriman sama seperti versi lama: #executeForm POST csrf_token, entries_json, notes; #pullMetersForm action=pull_meters;
+  modal #addParamModal action=add_param (new_param_name, new_param_type, new_param_unit). Bentuk entries_json tidak berubah.
+  Perilaku di static/js/ls-execute.js (handler diikat ke #executeForm; versi lama memakai document.querySelector('form'),
+  yang mengenai form pencarian di top bar). Gaya: frontend/src/surface-logsheet.css.
+#}
 
-{% block toolbar_right %}
-<button type="submit" form="executeForm" class="btn btn-sm btn-success rounded-pill">
-    <i class="bi bi-check-lg"></i> Simpan & Selesaikan
-</button>
+{% set back_url = url_for('logsheet_my_tasks') if current_user.role == 'Technician' else url_for('logsheet_management', tab='schedules') %}
+{% set jam = schedule.scheduled_time.strftime('%H:%M') if schedule.scheduled_time else None %}
+
+{% block title %}{{ schedule.name }} · Isi Logsheet · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{% set head_sub %}{{ schedule.code }} · {{ date_id(schedule.scheduled_date) }}{% if jam %} · {{ jam }}{% endif %}{% endset %}
+{% call page_head(schedule.name, head_sub, keep_title=True, back_url=back_url) %}
+<button type="button" class="btn btn-outline-secondary" id="lsPullMeters"><i class="bi bi-cloud-download" aria-hidden="true"></i>Tarik dari API Metering</button>
+<button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#addParamModal"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah Parameter</button>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<style>
-    .exec-card {
-        background: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        border: 1px solid #e2e8f0;
-        overflow: hidden;
-    }
-    .card-header-exec {
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: white;
-        padding: 1.25rem 1.5rem;
-    }
-    .task-check {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        border: 2px solid #e2e8f0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.2s;
-        background: white;
-    }
-    .task-check:hover { border-color: #10b981; }
-    .task-check.checked { background: #10b981; border-color: #10b981; color: white; }
-    .table-sm td, .table-sm th {
-        padding: 0.75rem;
-    }
-    .qr-container {
-        padding: 2rem;
-        background: white;
-        border-radius: 12px;
-        border: 1px dashed #cbd5e1;
-    }
-</style>
+<script>document.body.classList.add('jt-task-page');</script>
 
-<div class="row g-4">
-    <!-- Left Sidebar: Asset Information -->
-    <div class="col-lg-3">
-        <div class="card shadow-sm border-0 rounded-4">
-            <div class="card-body p-4 text-center">
-                <h6 class="fw-bold mb-4 text-start">Asset Information</h6>
-                
-                <div class="mb-3">
-                    <div class="bg-light rounded p-3 d-inline-block mb-3">
-                        <i class="bi bi-box-seam fs-1 text-primary"></i>
-                    </div>
-                    {% if schedule.asset %}
-                    <h5 class="fw-bold text-dark mb-1">{{ schedule.asset.name }}</h5>
-                    <p class="text-muted mb-2">Code: {{ schedule.asset.code }}</p>
-                    <div class="small text-muted mb-4"><i class="bi bi-geo-alt me-1"></i>{{ schedule.asset.site.name if schedule.asset.site else 'No Site' }}</div>
-                    {% else %}
-                    <h5 class="fw-bold text-dark mb-1">No Asset</h5>
-                    {% endif %}
-                </div>
-
-                <hr class="text-muted opacity-25">
-                
-                <div class="mt-4">
-                    <p class="small text-muted fw-bold mb-2">ASSET QR</p>
-                    {% if schedule.asset %}
-                    <div class="qr-container d-inline-block">
-                        <img src="{{ url_for('static', filename='qrcodes/asset_' ~ schedule.asset.id ~ '.png') }}" alt="QR Code" style="width: 120px; height: 120px; object-fit: contain;">
-                    </div>
-                    {% else %}
-                    <div class="qr-container d-inline-block text-muted">No QR</div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
+<div class="ls-exec">
+  <aside class="jt-panel ls-asset-card" aria-label="Informasi aset">
+    <div class="ls-asset-text">
+      <span class="ls-label">Aset</span>
+      {% if schedule.asset %}
+      <strong class="ls-asset-name">{{ schedule.asset.name }}</strong>
+      <span class="ls-meta"><span class="jt-code">{{ schedule.asset.code }}</span> · {{ schedule.asset.site.name if schedule.asset.site else 'No Site' }}</span>
+      {% else %}
+      <strong class="ls-asset-name">No Asset</strong>
+      {% endif %}
     </div>
-
-    <!-- Right Main Content: Checklist Data -->
-    <div class="col-lg-9">
-        <form method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}" id="executeForm">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <input type="hidden" name="entries_json" id="entriesJson" value="[]"/>
-
-            <!-- Optional: We can add the fake tabs here to look identical, but skipping them makes it cleaner. We'll jump straight to Checklist Data. -->
-            <div class="d-flex flex-wrap row-gap-2 justify-content-between align-items-center mb-3 mt-2">
-                <h6 class="fw-bold mb-0">Checklist Data Collection</h6>
-                <div class="d-flex flex-wrap row-gap-2 align-items-center">
-                    <span class="badge bg-warning text-dark rounded-pill px-3 me-2">{{ parameters|length }} Parameters</span>
-                    <button type="button" class="btn btn-sm btn-outline-info rounded-pill shadow-sm bg-white me-2" onclick="if(confirm('Tarik parameter dari Master Metering aset ini?')) document.getElementById('pullMetersForm').submit();">
-                        <i class="bi bi-cloud-download"></i> Tarik dari API Metering
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill shadow-sm bg-white" data-bs-toggle="modal" data-bs-target="#addParamModal">
-                        <i class="bi bi-plus-lg"></i> Tambah Parameter
-                    </button>
-                    <button type="submit" class="btn btn-sm btn-primary ms-2 rounded-pill shadow-sm"><i class="bi bi-save-fill"></i> Save All Checklist</button>
-                </div>
-            </div>
-
-            <div class="card shadow-sm border-0 rounded-4">
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th style="width: 25%" class="ps-4">Parameter</th>
-                                    <th style="width: 15%">Standard</th>
-                                    <th style="width: 25%">Value</th>
-                                    <th style="width: 25%">Note (Optional)</th>
-                                    <th style="width: 10%" class="text-center pe-4">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% if parameters %}
-                                {% for param in parameters %}
-                                <tr>
-                                    <td class="fw-bold text-dark ps-4">{{ param.name }}</td>
-                                    <td>
-                                        {% if param.entry_type == 'reading' and (param.standard_min is not none or param.standard_max is not none) %}
-                                        <span class="badge bg-light text-dark border">
-                                            <i class="bi bi-bullseye text-warning me-1"></i> 
-                                            {% if param.standard_min is not none %}{{ param.standard_min }}{% endif %} -
-                                            {% if param.standard_max is not none %}{{ param.standard_max }}{% endif %}
-                                            {{ param.unit or '' }}
-                                        </span>
-                                        {% else %}
-                                        <span class="badge bg-light text-muted border">-</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if param.entry_type == 'reading' %}
-                                        <div class="input-group input-group-sm">
-                                            <input type="text" class="form-control border-warning param-value-input"
-                                                placeholder="Enter value..."
-                                                data-entry-type="{{ param.entry_type }}"
-                                                data-param-id="{{ param.id }}"
-                                                data-name="{{ param.name }}"
-                                                data-unit="{{ param.unit or '' }}"
-                                                data-min="{{ param.standard_min or '' }}"
-                                                data-max="{{ param.standard_max or '' }}">
-                                            {% if param.unit %}<span class="input-group-text bg-white">{{ param.unit }}</span>{% endif %}
-                                        </div>
-                                        {% else %}
-                                        <input type="hidden" class="param-value-input" 
-                                            value="0"
-                                            data-entry-type="{{ param.entry_type }}"
-                                            data-param-id="{{ param.id }}"
-                                            data-name="{{ param.name }}">
-                                        <span class="text-muted small fst-italic">Task / Observation</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm param-desc-input" placeholder="Freetext note...">
-                                    </td>
-                                    <td class="text-center pe-4">
-                                        <div class="task-check" onclick="toggleTaskCheck(this, '{{ param.entry_type }}')">
-                                            <i class="bi bi-check2"></i>
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                                {% else %}
-                                <tr>
-                                    <td colspan="5" class="text-center py-5">
-                                        <div class="alert alert-light border d-inline-block">
-                                            <i class="bi bi-exclamation-triangle me-2"></i> Tidak ada parameter.
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% endif %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Notes -->
-            <div class="mt-4 card shadow-sm border-0 rounded-4">
-                <div class="card-body p-4">
-                    <label class="form-label fw-bold text-muted small">Catatan Logsheet (Opsional)</label>
-                    <textarea class="form-control" name="notes" rows="3" placeholder="Tambahkan catatan umum jika ada..."></textarea>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Modal Add Parameter -->
-<div class="modal fade" id="addParamModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-0 bg-primary text-white">
-                <h6 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>Tambah Parameter (Otomatis Masuk Master Metering)</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <input type="hidden" name="action" value="add_param"/>
-                <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary small">Nama Parameter / Pengecekan</label>
-                        <input type="text" name="new_param_name" class="form-control" required placeholder="Contoh: Tekanan Freon">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary small">Tipe Data</label>
-                        <select name="new_param_type" class="form-select">
-                            <option value="reading">Angka / Nilai (Reading)</option>
-                            <option value="task">Tugas / Checklist (Task)</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-secondary small">Satuan / Unit (Opsional)</label>
-                        <input type="text" name="new_param_unit" class="form-control" placeholder="Contoh: Psi, °C, Ampere">
-                    </div>
-                </div>
-                <div class="modal-footer border-0 bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary shadow-sm"><i class="bi bi-plus"></i> Simpan Parameter</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<script>
-    function toggleTaskCheck(el, entryType) {
-        el.classList.toggle('checked');
-        
-        // For task type, sync the hidden input value
-        if (entryType !== 'reading') {
-            const hiddenInput = el.closest('tr').querySelector('.param-value-input');
-            if(hiddenInput) {
-                hiddenInput.value = el.classList.contains('checked') ? '1' : '0';
-            }
-        }
-    }
-
-    document.querySelector('form').addEventListener('submit', function() {
-        const entries = [];
-
-        document.querySelectorAll('tbody tr').forEach((tr, index) => {
-            const valInput = tr.querySelector('.param-value-input');
-            if(!valInput) return;
-            
-            const descInput = tr.querySelector('.param-desc-input');
-            const desc = descInput ? descInput.value : '';
-            
-            const entryType = valInput.dataset.entryType;
-            
-            if (entryType === 'reading') {
-                entries.push({
-                    entry_type: entryType,
-                    param_id: valInput.dataset.paramId,
-                    parameter_name: valInput.dataset.name,
-                    unit: valInput.dataset.unit,
-                    value: valInput.value,
-                    min: valInput.dataset.min,
-                    max: valInput.dataset.max,
-                    description: desc,
-                    position: index
-                });
-            } else {
-                entries.push({
-                    entry_type: entryType,
-                    param_id: valInput.dataset.paramId,
-                    parameter_name: valInput.dataset.name,
-                    value: '',
-                    is_completed: valInput.value === '1',
-                    description: desc,
-                    position: index
-                });
-            }
-        });
-
-        document.getElementById('entriesJson').value = JSON.stringify(entries);
-    });
-
-    {% if iot_api_url %}
-    // Auto-fill values from IoT API
-    document.addEventListener("DOMContentLoaded", function() {
-        const targetUrl = "{{ iot_api_url }}";
-        const apiUrl = "{{ url_for('assets.api_proxy') }}?url=" + encodeURIComponent(targetUrl);
-        
-        fetch(apiUrl)
-        .then(res => res.json())
-        .then(data => {
-            function extractMetrics(d, prefix='') {
-                let m = {};
-                if (typeof d === 'object' && d !== null && !Array.isArray(d)) {
-                    for (let [k, v] of Object.entries(d)) {
-                        if (Array.isArray(v)) continue;
-                        let newPrefix = prefix ? prefix + '.' + k : k;
-                        if (typeof v === 'number') m[newPrefix] = v;
-                        else if (typeof v === 'object') Object.assign(m, extractMetrics(v, newPrefix));
-                    }
-                }
-                return m;
-            }
-            
-            let latest = data;
-            if (Array.isArray(data) && data.length > 0) {
-                latest = data[0];
-            } else if (typeof data === 'object') {
-                for (let v of Object.values(data)) {
-                    if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object') {
-                        latest = v[0];
-                        break;
-                    }
-                }
-            }
-            
-            const metrics = extractMetrics(latest);
-            
-            for (const [key, value] of Object.entries(metrics)) {
-                let displayName = key.replace(/_/g, ' ').toUpperCase();
-                displayName = displayName.replace('PARSED DATA.', '');
-                const inputs = document.querySelectorAll('.param-value-input');
-                inputs.forEach(input => {
-                    if (input.dataset.name.toUpperCase() === displayName) {
-                        input.value = value;
-                        input.classList.remove('border-warning');
-                        input.classList.add('border-success', 'bg-light');
-                        
-                        const checkBtn = input.closest('tr').querySelector('.task-check');
-                        if (checkBtn && !checkBtn.classList.contains('checked')) {
-                            checkBtn.classList.add('checked');
-                        }
-                    }
-                });
-            }
-        })
-        .catch(err => {
-            console.error("Auto-fill IoT fetch error:", err);
-        });
-    });
+    {% if schedule.asset %}
+    <figure class="ls-asset-qr-wrap">
+      <img class="ls-asset-qr" src="{{ url_for('static', filename='qrcodes/asset_' ~ schedule.asset.id ~ '.png') }}" alt="QR aset {{ schedule.asset.name }}" width="128" height="128">
+      <figcaption class="ls-qr-cap">QR aset</figcaption>
+    </figure>
     {% endif %}
-</script>
+  </aside>
 
-<form id="pullMetersForm" method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}" style="display: none;">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-    <input type="hidden" name="action" value="pull_meters"/>
+  <form method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}" id="executeForm" class="cwf ls-exec-main">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="entries_json" id="entriesJson" value="[]">
+
+    <section class="jt-panel cwf-sec" aria-labelledby="sec_params">
+      <header class="cwf-sec-head ls-sec-head">
+        <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-clipboard-data"></i></span>
+        <h2 class="cwf-sec-title" id="sec_params">Checklist Data Collection</h2>
+        <span class="jt-badge tone-warn">{{ parameters|length }} Parameters</span>
+      </header>
+      {% if parameters %}
+      <ul class="ls-params">
+        {% for param in parameters %}
+        {% set reading = param.entry_type == 'reading' %}
+        <li class="ls-param" data-entry-type="{{ param.entry_type }}" data-param-id="{{ param.id }}" data-name="{{ param.name }}"
+            data-unit="{{ param.unit or '' }}" data-min="{{ param.standard_min if param.standard_min is not none else '' }}"
+            data-max="{{ param.standard_max if param.standard_max is not none else '' }}">
+          <div class="ls-param-info">
+            {% if reading %}
+            <label class="ls-entry-name" for="pv_{{ param.id }}">{{ param.name }}</label>
+            {% else %}
+            <span class="ls-entry-name" id="pn_{{ param.id }}">{{ param.name }}</span>
+            {% endif %}
+            {% if reading and (param.standard_min is not none or param.standard_max is not none) %}
+            <span class="ls-entry-std" id="ps_{{ param.id }}">Standar
+              {%- if param.standard_min is not none and param.standard_max is not none %} {{ param.standard_min }} – {{ param.standard_max }}
+              {%- elif param.standard_min is not none %} ≥ {{ param.standard_min }}{% else %} ≤ {{ param.standard_max }}{% endif %}
+              {%- if param.unit %} {{ param.unit }}{% endif %}</span>
+            {% endif %}
+            <span class="ls-iot" hidden><i class="bi bi-broadcast" aria-hidden="true"></i>Terisi dari IoT</span>
+          </div>
+          <div class="ls-param-val">
+            {% if reading %}
+            <input type="text" class="form-control ls-val" id="pv_{{ param.id }}" placeholder="Isi nilai" inputmode="decimal" autocomplete="off"
+                   {% if param.standard_min is not none or param.standard_max is not none %}aria-describedby="ps_{{ param.id }}"{% endif %}>
+            {% if param.unit %}<span class="ls-unit">{{ param.unit }}</span>{% endif %}
+            {% else %}
+            <label class="ls-check">
+              <input type="checkbox" class="ls-check-input" aria-describedby="pn_{{ param.id }}">
+              <span>Selesai</span>
+            </label>
+            {% endif %}
+          </div>
+          <div class="ls-param-note">
+            <input type="text" class="form-control ls-desc" placeholder="Catatan (opsional)" aria-label="Catatan untuk {{ param.name }}">
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ empty_state('exclamation-triangle', 'Tidak ada parameter.') }}
+      {% endif %}
+    </section>
+
+    <section class="jt-panel cwf-sec" aria-labelledby="sec_notes">
+      <header class="cwf-sec-head">
+        <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-chat-left-text"></i></span>
+        <h2 class="cwf-sec-title" id="sec_notes"><label for="lsNotes">Catatan Logsheet (Opsional)</label></h2>
+      </header>
+      <div class="cwf-sec-body">
+        <textarea class="form-control" id="lsNotes" name="notes" rows="3" placeholder="Tambahkan catatan umum jika ada..."></textarea>
+      </div>
+    </section>
+
+    <div class="cwf-actions">
+      <p class="cwf-actions-note">Logsheet dibuat sebagai Draft, lalu dilanjutkan di halaman isi.</p>
+      <div class="cwf-actions-btns">
+        <button type="submit" class="btn btn-primary" id="lsSave"><i class="bi bi-check-lg" aria-hidden="true"></i><span>Simpan &amp; Selesaikan</span></button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{# Form terpisah (tidak boleh bersarang di #executeForm) #}
+<form id="pullMetersForm" method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="pull_meters">
 </form>
 
+<div class="modal fade" id="addParamModal" tabindex="-1" aria-labelledby="addParamTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('logsheet_schedule_execute', id=schedule.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_param">
+        <div class="modal-header">
+          <h2 class="modal-title fs-6" id="addParamTitle">Tambah Parameter (Otomatis Masuk Master Metering)</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="newParamName">Nama Parameter / Pengecekan</label>
+            <input type="text" id="newParamName" name="new_param_name" class="form-control" required placeholder="Contoh: Tekanan Freon">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="newParamType">Tipe Data</label>
+            <select id="newParamType" name="new_param_type" class="form-select">
+              <option value="reading">Angka / Nilai (Reading)</option>
+              <option value="task">Tugas / Checklist (Task)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="newParamUnit">Satuan / Unit (Opsional)</label>
+            <input type="text" id="newParamUnit" name="new_param_unit" class="form-control" placeholder="Contoh: Psi, °C, Ampere">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-plus" aria-hidden="true"></i>Simpan Parameter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="lsExecData">{{ {'iot_url': iot_api_url or None, 'proxy': url_for('assets.api_proxy')} | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ls-execute.js') }}?v=1"></script>
 {% endblock %}
