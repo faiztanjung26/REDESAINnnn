@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
+
+{#
+  Form jadwal logsheet bersama untuk logsheet_schedule_create.html (mode 'create') dan logsheet_schedule_edit.html (mode 'edit').
+  Kiriman sama seperti versi lama: #scheduleForm POST csrf_token, parameters_json ([{name, entry_type, unit, min, max}]),
+  site_id, asset_id, name, scheduled_date, scheduled_time, technicians (id dipisah koma). Nama kolom tidak berubah.
+  Perilaku di static/js/ls-schedule.js. Gaya: lss-* di frontend/src/surface-logsheet.css, kit cwf-* di surface-wo-form.css.
+#}
+
+{% set is_edit = mode == 'edit' %}
+{% set back_url = url_for('logsheet_management', tab='schedules') %}
+
+{% block title %}{{ 'Ubah jadwal logsheet' if is_edit else 'Jadwal logsheet baru' }} · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{% if is_edit %}
+{{ page_head('Edit Logsheet Schedule', schedule.code, keep_title=True, back_url=back_url) }}
+{% else %}
+{{ page_head('New Logsheet Schedule', 'Jadwal baru membuat tugas logsheet untuk teknisi yang ditugaskan.', keep_title=True, back_url=back_url) }}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<script>document.body.classList.add('jt-task-page');</script>
+
+<form method="POST" action="{{ url_for('logsheet_schedule_edit', id=schedule.id) if is_edit else url_for('logsheet_schedule_create') }}" id="scheduleForm" class="cwf">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="parameters_json" id="parametersJson" value="[]">
+  <input type="hidden" name="technicians" id="techniciansInput" value="">
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_asset">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_asset">Asset Information</h2>
+        <p class="cwf-sec-sub">Site dan aset yang akan dicatat.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="siteSelect">Site<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" name="site_id" id="siteSelect" required>
+            <option value="">-- Pilih Site --</option>
+            {% for site in sites %}
+            <option value="{{ site.id }}"{% if is_edit and schedule.site_id == site.id %} selected{% endif %}>{{ site.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="assetSelect">Target Asset<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" name="asset_id" id="assetSelect" required aria-describedby="assetHint">
+            <option value="">-- Pilih Asset --</option>
+            {% for asset in assets %}
+            <option value="{{ asset.id }}" data-site-id="{{ asset.site_id }}"{% if is_edit and schedule.asset_id == asset.id %} selected{% endif %}>
+              {{ asset.name }} ({{ asset.code }}){% if asset.site %} - {{ asset.site.name }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <p class="cwf-hint lss-hint cwf-span" id="assetHint"><i class="bi bi-info-circle" aria-hidden="true"></i>
+          {%- if is_edit %}Pilih aset untuk melampirkan logsheet.{% else %}Pilih aset untuk melampirkan logsheet. Parameter checklist akan otomatis dimuat dari metering aset.{% endif %}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_general">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_general">General</h2>
+        <p class="cwf-sec-sub">Nama, waktu, dan teknisi bertugas.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field cwf-span">
+          <label class="jt-label" for="schName">Nama Jadwal<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="text" class="form-control" id="schName" name="name" placeholder="Contoh: Daily Chiller Check" value="{{ schedule.name if is_edit else '' }}" required>
+        </div>
+        <div class="lss-when cwf-span">
+          <div class="cwf-field">
+            <label class="jt-label" for="schDate">Tanggal<span class="cwf-req" aria-hidden="true"> *</span></label>
+            {% if is_edit %}
+            <input type="date" class="form-control" id="schDate" name="scheduled_date" value="{{ schedule.scheduled_date.strftime('%Y-%m-%d') if schedule.scheduled_date else '' }}" required>
+            {% else %}
+            <input type="date" class="form-control" id="schDate" name="scheduled_date" value="{{ today.strftime('%Y-%m-%d') }}" required>
+            {% endif %}
+          </div>
+          <div class="cwf-field">
+            <label class="jt-label" for="schTime">Jam Eksekusi</label>
+            {% if is_edit %}
+            <input type="time" class="form-control" id="schTime" name="scheduled_time" value="{{ schedule.scheduled_time.strftime('%H:%M') if schedule.scheduled_time else '' }}">
+            {% else %}
+            <input type="time" class="form-control" id="schTime" name="scheduled_time" value="08:00">
+            {% endif %}
+          </div>
+        </div>
+        <fieldset class="cwf-field cwf-span">
+          <legend class="jt-label">Teknisi Bertugas</legend>
+          <div class="lss-techs" id="techniciansContainer"></div>
+          <button type="button" class="btn btn-outline-primary lss-add" id="lsAddTech"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah Teknisi</button>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_check">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_check">Checklists</h2>
+        <p class="cwf-sec-sub">Muat dari template atau metering aset, lalu sesuaikan.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-field">
+        <label class="jt-label" for="logsheetTemplateSelect">Standard Checklist</label>
+        <select class="form-select" id="logsheetTemplateSelect">
+          <option value="">-- Muat dari Master Template --</option>
+          {% for group in checklists|groupby('project_code_group') %}
+          <optgroup label="{{ group.grouper if group.grouper else 'General (No Project Code)' }}">
+            {% for cl in group.list %}
+            <option value="{{ cl.id }}">{{ cl.name }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="lss-params-head">
+        <h3 class="cwf-sub-title" id="lsParamTitle">Checklist Parameters <span class="jt-count" id="lsParamCount">0</span></h3>
+        <div class="lss-params-tools">
+          <button type="button" class="btn btn-outline-secondary" id="btnLoadMeters"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Dari Metering</button>
+          <button type="button" class="btn btn-outline-primary" id="lsAddParam"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah</button>
+        </div>
+      </div>
+
+      <ol class="lss-params" id="parametersContainer" aria-labelledby="lsParamTitle"></ol>
+
+      <button type="button" class="lss-empty" id="emptyParams">
+        <span class="lss-empty-icon" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
+        <span class="lss-empty-title">Belum ada parameter</span>
+        <span class="lss-empty-sub">Klik untuk menambahkan parameter pengecekan baru</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="cwf-actions">
+    <p class="cwf-actions-note">Kolom bertanda * wajib diisi.</p>
+    <div class="cwf-actions-btns">
+      <a class="btn btn-outline-secondary" href="{{ back_url }}">Batal</a>
+      <button type="button" class="btn btn-primary" id="lsSave">{{ 'Save Changes' if is_edit else 'Save Schedule' }}</button>
+    </div>
+  </div>
+</form>
+
+{# Baris yang digandakan ls-schedule.js; nilainya diisi lewat .value, bukan disisipkan ke HTML #}
+<template id="lsTechTpl">
+  <div class="lss-tech">
+    <select class="form-select technician-select">
+      <option value="">-- Pilih Teknisi --</option>
+      {% for user in users %}
+      <option value="{{ user.id }}" data-site-id="{{ user.site_id }}">{{ user.name }} ({{ user.role }})</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="btn lss-del lss-tech-del"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  </div>
+</template>
+
+<template id="lsParamTpl">
+  <li class="lss-param">
+    <span class="lss-param-num" aria-hidden="true"></span>
+    <input type="text" class="form-control lss-param-name" placeholder="Nama parameter atau instruksi (contoh: Cek Suhu Chiller)" required>
+    <button type="button" class="btn lss-del lss-param-del"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="lss-param-bounds">
+      <div class="lss-bound"><label class="lss-bound-label" data-k="unit">Satuan</label><input type="text" class="form-control" data-k="unit" placeholder="Opsional"></div>
+      <div class="lss-bound"><label class="lss-bound-label" data-k="min">Min</label><input type="number" step="any" class="form-control" data-k="min"></div>
+      <div class="lss-bound"><label class="lss-bound-label" data-k="max">Max</label><input type="number" step="any" class="form-control" data-k="max"></div>
+    </div>
+  </li>
+</template>
+
+{# json.dumps bawaan server tidak aman di dalam <script>: "<" diganti < supaya "</script>" di nama parameter tidak menutup blok #}
+<script type="application/json" id="lsSchedParams">{{ (existing_params_json if is_edit and existing_params_json else '[]')|replace('<', '\\u003c')|safe }}</script>
+<script type="application/json" id="lsSchedData">{{ {'auto_meters': not is_edit, 'techs': (existing_tech_ids or '').split(',')|select|list if is_edit else []}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ls-schedule.js') }}?v=1"></script>
+{% endblock %}

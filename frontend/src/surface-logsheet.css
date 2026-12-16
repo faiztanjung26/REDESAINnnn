@@ -383,6 +383,106 @@
   .ls-log-act { color: var(--color-ink); font-size: 0.875rem; }
   .ls-log-note { margin: 0.25rem 0 0; color: var(--color-ink); font-size: 0.8125rem; white-space: pre-line; overflow-wrap: anywhere; }
 
+  /* ---------- Form jadwal logsheet (logsheet_schedule_form.html), awalan lss- ---------- */
+  /* Tanggal dan Jam tetap berdampingan di ponsel; bertumpuk hanya di layar < 360px */
+  .lss-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+  @media (max-width: 359px) {
+    .lss-when { grid-template-columns: minmax(0, 1fr); }
+  }
+  .lss-hint { display: flex; align-items: flex-start; gap: 0.375rem; margin: 0; color: var(--jt-brand-text); }
+  .lss-techs { display: flex; flex-direction: column; gap: 0.5rem; }
+  .lss-techs:empty { display: none; }
+  .lss-tech { display: flex; align-items: center; gap: 0.5rem; }
+  .lss-tech .form-select { flex: 1 1 auto; min-width: 0; }
+  .lss-add { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; margin-top: 0.75rem; }
+  .lss-del {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-surface);
+    color: var(--color-bad);
+  }
+  .lss-del:hover,
+  .lss-del:active { border-color: var(--color-bad); background: var(--color-bad-bg); color: var(--color-bad-ink); }
+
+  .lss-params-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+  .lss-params-head .cwf-sub-title { display: flex; align-items: center; gap: 0.5rem; }
+  .lss-params-tools { display: flex; gap: 0.5rem; }
+  .lss-params-tools .btn { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; white-space: nowrap; }
+  .lss-params { margin: 0; padding: 0; list-style: none; }
+  .lss-params:empty { display: none; }
+  .lss-param {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) 2.75rem;
+    grid-template-areas: "num name del" ". bounds .";
+    gap: 0.625rem 0.75rem;
+    align-items: center;
+    padding: 1rem 0;
+  }
+  .lss-param:first-child { padding-top: 0.25rem; }
+  .lss-param:last-child { padding-bottom: 0; }
+  .lss-param + .lss-param { border-top: 1px solid var(--color-line); }
+  .lss-param-num {
+    display: grid;
+    grid-area: num;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--jt-brand-soft);
+    color: var(--jt-brand-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .lss-param-name { grid-area: name; }
+  .lss-param-del { grid-area: del; }
+  .lss-param-bounds { display: grid; grid-area: bounds; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .lss-bound { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .lss-bound-label { color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+  /* layar sangat sempit: Satuan/Min/Max memakai lebar penuh baris */
+  @media (max-width: 359px) {
+    .lss-param { grid-template-areas: "num name del" "bounds bounds bounds"; }
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .lss-add,
+    .lss-params-tools .btn { min-height: 2.75rem; }
+  }
+
+  .lss-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 2rem 1.5rem;
+    border: 2px dashed var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-sunken);
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+  .lss-empty[hidden] { display: none; }
+  .lss-empty:hover { border-color: var(--jt-brand-edge); }
+  .lss-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.5rem;
+    border-radius: 999px;
+    background: var(--jt-brand-soft);
+    color: var(--jt-brand-text);
+    font-size: 1.25rem;
+  }
+  .lss-empty-title { color: var(--color-ink); font-size: 0.9375rem; font-weight: 600; }
+
   @media print {
     .ls-tabs,
     .ls-sig-tools,
