@@ -178,7 +178,8 @@
       --wol-areas: "code desc desc status actions" "code asset prio people actions";
     }
     .wol-row { contain-intrinsic-size: auto 5.5rem; }
-    .wol-asset { flex-direction: column; flex-wrap: nowrap; gap: 0.0625rem; }
+    /* stretch: tanpa ini nama aset selebar isinya, sehingga elipsis tidak jalan dan nama menimpa kolom prioritas */
+    .wol-asset { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0.0625rem; }
     .wol-asset-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 
