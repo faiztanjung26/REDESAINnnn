@@ -1,0 +1,223 @@
+/*
+  CSS form tiket Helpdesk (Buat tiket dan Ubah tiket). Memakai kelas cwf-* dari surface-wo-form.css (pola Form);
+  di sini hanya yang khas tiket. Perilaku ada di static/js/hd-form.js. Komponen bersama ada di patterns.css, token di tokens.css.
+*/
+
+@layer components {
+  /* prioritas: empat segmen (Safety, High, Medium, Low). Aturan layar sempit sama seperti is-five di form WO. */
+  @media (max-width: 440px) {
+    .cwf-choice.is-stack .cwf-opt > span { flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; }
+  }
+  @media (max-width: 359.98px) {
+    .cwf-choice.is-stack .cwf-opt > span { padding: 0; font-size: 0.75rem; }
+  }
+
+  /* tombol dan panel tambah yang berada di dalam kolom (kategori aset), bukan di bawah daftar */
+  .cwf-field-toggle { margin-top: 0.5rem; }
+  .cwf-field > .cwf-composer { margin-top: 0.5rem; }
+  @media (max-width: 480px) {
+    .cwf-field-toggle { display: flex; width: 100%; }
+  }
+
+  /* ================= Ubah tiket (templates/helpdesk/edit.html) ================= */
+  .hd-page { display: flex; flex-direction: column; gap: 1rem; max-width: 66rem; }
+  .hd-page > form.cwf { max-width: none; }
+  .hd-title,
+  .hd-subject { overflow-wrap: anywhere; }
+  .hd-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.625rem 0 0; padding: 0; list-style: none; }
+  .hd-fact { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; color: var(--color-ink-muted); font-size: 0.8125rem; line-height: 1.4; }
+  .hd-fact > i { flex: none; font-size: 0.9375rem; line-height: 1; }
+  .hd-fact > span { min-width: 0; overflow-wrap: anywhere; }
+
+  /* judul bagian yang punya tombol aksi di kanan; di HP tombol turun ke baris sendiri */
+  .hd-page .cwf-sec-head { flex-wrap: wrap; }
+  .hd-page .cwf-sec-head > div { flex: 1 1 12rem; min-width: 0; }
+  .hd-sec-action { flex: none; margin-left: auto; }
+  @media (max-width: 640px) {
+    .hd-sec-action { flex: 1 1 100%; margin-left: 0; }
+  }
+  .hd-page :is(.hd-act, .hd-act-row, .hd-chk-form, .hd-compose-foot) .btn,
+  .hd-sec-action,
+  .hd-modal .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+
+  /* status tiket: tiap status adalah tombol; status saat ini hanya penanda (mengirim status yang sama ditolak server) */
+  .hd-life-now { margin: 0; }
+  .hd-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .hd-step { display: flex; margin: 0; }
+  .hd-step-btn {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-ink-soft);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    transition: background-color 0.15s var(--jt-ease-std), box-shadow 0.15s var(--jt-ease-std), color 0.15s var(--jt-ease-std);
+  }
+  button.hd-step-btn { cursor: pointer; }
+  button.hd-step-btn:hover { background: var(--jt-hover); color: var(--color-ink); }
+  button.hd-step-btn:active { background: var(--jt-press); }
+  button.hd-step-btn:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+  button.hd-step-btn[aria-busy="true"] { opacity: 0.6; pointer-events: none; }
+  .hd-step.is-current .hd-step-btn {
+    background: var(--tone-bg);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+    color: var(--tone-ink);
+    font-weight: 600;
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .hd-step-btn { min-height: 2.75rem; }
+  }
+  @media (max-width: 640px) {
+    /* sebelas status di satu kolom terlalu panjang: dua kolom, label boleh membungkus */
+    .hd-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hd-step-btn { border-radius: var(--radius-ctl); padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+  }
+
+  /* baris baca-saja (teknisi, atau status yang sudah mengunci detail) */
+  .cwf-ro { min-width: 0; margin: 0; }
+  .cwf-ro > dt { margin: 0 0 0.25rem; }
+  .cwf-ro-val { margin: 0; color: var(--color-ink); font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .cwf-ro-val.is-pre { white-space: pre-wrap; }
+  .cwf-ro-val.is-none,
+  .cwf-ro-none { color: var(--color-ink-muted); }
+  .hd-block { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+  .hd-block + .hd-block { padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+  .hd-photo { display: inline-flex; flex-direction: column; gap: 0.375rem; max-width: 14rem; margin: 0 0 0.5rem; color: var(--jt-brand-text); font-size: 0.8125rem; text-decoration: none; }
+  .cwf-ro .hd-photo { margin: 0; }
+  .hd-photo img { display: block; width: 100%; max-height: 10rem; object-fit: cover; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); }
+  .hd-photo span { text-decoration: underline; text-underline-offset: 0.2em; }
+  .hd-photo:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; border-radius: var(--radius-ctl); }
+
+  /* tugas dan checklist yang sudah ada di tiket */
+  .hd-tasks,
+  .hd-chks { margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: var(--color-surface); overflow: hidden; }
+  .hd-task,
+  .hd-chk { padding: 0.75rem; border-top: 1px solid var(--color-line); }
+  .hd-task:first-child,
+  .hd-chk:first-child { border-top: 0; }
+  .hd-task-top { display: flex; align-items: flex-start; gap: 0.75rem; }
+  .hd-task-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--color-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-ink-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .hd-task.is-done .hd-task-mark {
+    background: color-mix(in srgb, var(--color-ok) 16%, var(--color-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ok) 45%, transparent);
+    color: var(--color-ok);
+    font-size: 0.875rem;
+  }
+  .hd-task-main { flex: 1 1 auto; min-width: 0; }
+  .hd-task-name { color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+  .hd-task-main .cwf-item-meta { margin-top: 0.375rem; }
+  .hd-act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin: 0.75rem 0 0 2.5rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-ctl);
+    background: var(--color-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .hd-act-field { flex: 1 1 14rem; min-width: 0; }
+  .hd-act-go { flex: none; }
+  .hd-act-done { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.5rem 0 0 2.5rem; }
+  .hd-act-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .hd-act-row > form { margin: 0; }
+  .hd-note { margin: 0; color: var(--color-ink-soft); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+  @media (max-width: 640px) {
+    .hd-act { margin-left: 0; }
+    .hd-act-done { margin-left: 0; }
+    .hd-act-go { flex: 1 1 100%; }
+  }
+  .hd-chk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .hd-chk-param { color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+  .hd-chk-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; }
+  .hd-chk-actual { color: var(--color-ink); font-size: 0.875rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .hd-chk-actual.is-none { color: var(--color-ink-muted); }
+  @media (min-width: 640px) {
+    .hd-chk { grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr); align-items: start; gap: 1rem; }
+    .hd-chk-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+  }
+
+  /* suku cadang memakai .cwf-list; formulir hapus di dalam baris tidak boleh menambah jarak */
+  .hd-parts > li > form { margin: 0; }
+
+  /* progres: umpan percakapan */
+  .hd-feed { display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .hd-post { display: flex; gap: 0.75rem; min-width: 0; }
+  .hd-post-av { flex: none; }
+  .hd-post-main { flex: 1 1 auto; min-width: 0; }
+  .hd-post-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.5rem; }
+  .hd-post-name { color: var(--color-ink); font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+  .hd-post-role,
+  .hd-post-time { color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .hd-post-time { font-variant-numeric: tabular-nums; }
+  .hd-post-text { margin: 0.25rem 0 0; color: var(--color-ink-soft); font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .hd-thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.625rem 0 0; padding: 0; list-style: none; }
+  .hd-thumbs a { display: block; border-radius: var(--radius-ctl); }
+  .hd-thumbs a:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+  .hd-thumbs img { display: block; width: 5rem; height: 5rem; object-fit: cover; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); }
+  .hd-compose { display: flex; flex-direction: column; gap: 1rem; margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+  .hd-compose-foot { display: flex; justify-content: flex-end; }
+  @media (max-width: 480px) {
+    .hd-compose-foot .btn { flex: 1 1 auto; }
+  }
+
+  /* log aktivitas: garis waktu */
+  .hd-log { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .hd-log-item {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.125rem 1rem;
+    margin-left: 0.3125rem;
+    padding: 0.625rem 0 0.625rem 1.25rem;
+    border-left: 2px solid var(--color-line);
+  }
+  .hd-log-item::before {
+    content: "";
+    position: absolute;
+    top: 1.1875rem;
+    left: calc(-0.25rem - 1px);
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-line-strong);
+  }
+  .hd-log-item:first-child::before { background: var(--jt-brand-solid); }
+  .hd-log-text { flex: 1 1 16rem; min-width: 0; color: var(--color-ink-soft); font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .hd-log-text b { color: var(--color-ink); font-weight: 600; }
+  .hd-log-time { flex: none; color: var(--color-ink-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+  /* dialog */
+  .hd-qr { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+  .hd-qr img { display: block; width: 13.5rem; height: 13.5rem; padding: 0.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: #fff; }
+  .hd-qr-code { margin: 0; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .hd-modal-fields { display: flex; flex-direction: column; gap: 1rem; }
+  .cwf-hint.is-warn { color: var(--color-bad-ink); }
+}

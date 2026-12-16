@@ -1,746 +1,425 @@
 {% extends "base.html" %}
 
-{% block head %}
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
-<style>
-    /* Styling for TomSelect to match Bootstrap form-control bg-light */
-    .ts-wrapper.form-select.bg-light {
-        background-color: #f8f9fa !important;
-        border: none !important;
-        padding: 0;
-    }
-    .ts-wrapper.form-select.bg-light .ts-control {
-        background-color: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0.375rem 2.25rem 0.375rem 0.75rem;
-        min-height: calc(1.5em + 0.75rem + 2px);
-    }
+{#
+  Buat tiket Helpdesk (pola Form, sama seperti Buat WO). Nama kolom, isian wajib, dan isi kiriman ke server sama seperti form lama.
+  Perilaku ada di static/js/hd-form.js (dipakai juga oleh Ubah tiket); datanya lewat #hdFormData.
+  Pilihan Modul, Lokasi, Aset, dan Teknisi diisi JS dari /helpdesk/api setelah Site dipilih, seperti sebelumnya.
+#}
+{% set only_site = sites[0].name if (sites | length == 1) else '' %}
+{% set prio_opts = [('Safety', 'bad'), ('High', 'orange'), ('Medium', 'warn'), ('Low', 'info')] %}
+{% set type_opts = ['Material By JTI', 'Material By BM', 'Material By Customer', 'No Material'] %}
+{# json.dumps bawaan server tidak aman di dalam <script>: "<" diganti < supaya "</script>" di nama template tidak menutup blok. #}
+{% set j_tasklists = (tasklists_json or '[]') | string | replace('<', '\\u003c') %}
+{% set j_checklists = (checklists_json or '[]') | string | replace('<', '\\u003c') %}
 
-    
-    /* Premium Input Styling */
-    .form-control.bg-light, .ts-wrapper.form-select.bg-light {
-        background-color: #f1f5f9 !important;
-        border: 2px solid transparent !important;
-        border-radius: 10px;
-        transition: all 0.3s ease;
-    }
-    .form-control.bg-light:focus {
-        background-color: #ffffff !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15) !important;
-    }
-    .ts-wrapper.form-select.bg-light.focus .ts-control {
-        background-color: transparent !important;
-        border-color: transparent !important;
-        box-shadow: none !important;
-    }
-    .ts-wrapper.form-select.bg-light.focus {
-        background-color: #ffffff !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15) !important;
-    }
-    
-    /* Vibrant Button Gradient */
-    .btn-primary {
-        background: linear-gradient(135deg, #3b82f6, #2563eb);
-        border: none;
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-    }
-    
-    /* Cards smooth hover */
-    .card {
-        transition: box-shadow 0.3s ease, border-color 0.3s ease;
-    }
-    .card:hover {
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01) !important;
-        border-color: #e2e8f0 !important;
-    }
-</style>
-{% endblock %}
+{% block title %}Tiket baru · Portal Engineer{% endblock %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('helpdesk.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-sm"><i class="bi bi-arrow-left"></i> Back</a>
-    <h5 class="mb-0 ms-3 d-flex align-items-center fw-bold text-dark">Helpdesk <span class="badge bg-primary ms-2 fs-6 rounded-pill">New Ticket</span></h5>
-    <span class="ms-3 text-muted fw-bold small"><i class="bi bi-ticket-detailed"></i> [Auto Generated]</span>
-    <span class="ms-2 text-muted fw-bold small"><i class="bi bi-qr-code"></i> [QR Code]</span>
-{% endblock %}
-
-{% block toolbar_right %}
-    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm me-2"><i class="bi bi-eye"></i> Preview</button>
-    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm fw-bold" onclick="document.getElementById('hdForm').submit();"><i class="bi bi-save me-1"></i> Submit Ticket</button>
+{% block page_head %}
+<div class="cwf-head">
+  <div class="cwf-head-text">
+    <h1 class="ph-title">Tiket baru</h1>
+    <p class="ph-sub">Isi masalah, lokasi, penugasan, tugas, dan checklist. Kode tiket dibuat otomatis saat disimpan.</p>
+  </div>
+  <div class="cwf-head-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('helpdesk.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Daftar tiket</a>
+  </div>
+</div>
 {% endblock %}
 
 {% block content %}
-<form method="POST" action="" id="hdForm" class="pb-5" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-    
-    <!-- Header Section (Subject & Description) -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-body p-4 bg-white">
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-card-heading text-primary me-1"></i> Subject</label>
-                        <input type="text" name="subject" class="form-control form-control-lg fw-bold border-0 bg-light" placeholder="Subject" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-text-paragraph text-primary me-1"></i> Description of the issue</label>
-                        <textarea class="form-control border-0 bg-light" name="description" placeholder="Description" style="height: 100px; resize: none;" required></textarea>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-camera text-primary me-1"></i> Attachment</label>
-                            <input type="file" name="damage_photo" class="form-control border-0 bg-light" accept="image/*">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-journal-text text-primary me-1"></i> Photo Note / Additional Note</label>
-                            <input type="text" name="damage_note" class="form-control border-0 bg-light" placeholder="Note about damage...">
-                        </div>
-                    </div>
-                </div>
-            </div>
+{# Selama mengisi form di HP, bilah simpan menggantikan navigasi bawah. Dipasang di sini (bukan di JS) supaya tidak berkedip. #}
+<script>document.body.classList.add('jt-task-page');</script>
+
+<form method="POST" action="" id="hdForm" class="cwf" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="cwf-banner tone-bad" id="cwfFatal" role="alert" hidden>
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <div class="cwf-banner-text"><b>Form belum siap.</b><span class="cwf-banner-sub">Skrip form gagal dimuat. Muat ulang halaman ini.</span></div>
+    <div class="cwf-banner-actions"><a class="btn btn-outline-secondary" href="">Muat ulang</a></div>
+  </div>
+
+  <div class="cwf-summary" id="cwfSummary" tabindex="-1" hidden>
+    <p class="cwf-summary-title" id="cwfSummaryTitle"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>Isian wajib belum lengkap</span></p>
+    <ul id="cwfSummaryList"></ul>
+  </div>
+
+  {# ---------- 1. Masalah ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_issue">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-exclamation-octagon"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_issue">Masalah</h2>
+        <p class="cwf-sec-sub">Apa yang rusak atau dikeluhkan. Foto membantu teknisi menyiapkan alat dan suku cadang.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field cwf-span" data-field="subject">
+          <label class="jt-label" for="hd_subject">Subjek<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="text" class="form-control" name="subject" id="hd_subject" autocomplete="off" placeholder="Contoh: AC ruang server tidak dingin" aria-describedby="err_subject">
+          <p class="jt-field-error" id="err_subject" role="alert" hidden></p>
         </div>
+        <div class="cwf-field cwf-span" data-field="description">
+          <label class="jt-label" for="hd_description">Deskripsi masalah<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <textarea class="form-control" name="description" id="hd_description" rows="4" aria-describedby="err_description"></textarea>
+          <p class="jt-field-error" id="err_description" role="alert" hidden></p>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="hd_photo">Foto kerusakan</label>
+          <input type="file" class="form-control" name="damage_photo" id="hd_photo" accept="image/*" aria-describedby="photo_hint">
+          <p class="cwf-hint" id="photo_hint">Opsional. Hanya berkas gambar.</p>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="hd_photo_note">Catatan foto</label>
+          <input type="text" class="form-control" name="damage_note" id="hd_photo_note" autocomplete="off" placeholder="Contoh: rembes di sambungan pipa">
+        </div>
+      </div>
     </div>
+  </section>
 
-    <div class="row g-4">
-        <!-- Left Column -->
-        <div class="col-md-6 d-flex flex-column gap-4">
-            
-            <!-- INFORMATION -->
-            <div class="card border-0 shadow-sm rounded-4 h-100" style="z-index: 10;">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-info-circle-fill text-info me-2"></i> Ticket Information</h6>
-                </div>
-                <div class="card-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label text-muted small fw-bold mb-1">Complain Type</label>
-                            <input type="text" name="complain_type" class="form-control bg-light border-0" placeholder="Complain Type">
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Site</label>
-                            <select name="divisi_tujuan" class="form-select bg-light border-0" id="divisiInput">
-                                <option value="">-- Select Divisi / Site --</option>
-                                {% for site in sites %}
-                                    <option value="{{ site.name }}">{{ site.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Asset Category</label>
-                            <select name="modul" class="form-select bg-light border-0" id="modulInput">
-                                <option value="">-- Select Asset Category --</option>
-                                {% for mod in hd_modules %}
-                                    <option value="{{ mod.name }}">{{ mod.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Location</label>
-                            <select name="location_subject" class="form-select bg-light border-0" id="locInput">
-                                <option value="">-- Select Location --</option>
-                                {% for loc in hd_locations %}
-                                    <option value="{{ loc.name }}">{{ loc.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Asset (Optional)</label>
-                            <select name="asset" class="form-select bg-light border-0" id="assetInput">
-                                <option value="">-- Select Asset --</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Material Type</label>
-                            <select name="ticket_type" class="form-select bg-light border-0" id="typeInput">
-                                <option value="">-- Select Type --</option>
-                                <option value="Material By JTI">Material By JTI</option>
-                                <option value="Material By BM">Material By BM</option>
-                                <option value="Material By Customer">Material By Customer</option>
-                                <option value="No Material">No Material</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Priority Level</label>
-                            <select name="priority" class="form-select bg-light border-0 text-dark fw-bold">
-                                <option value="Safety" class="text-danger">Safety (Critical)</option>
-                                <option value="High" class="text-warning">High</option>
-                                <option value="Medium" selected class="text-info">Medium</option>
-                                <option value="Low" class="text-secondary">Low</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- RESPONSIBLE -->
-            <div class="card border-0 shadow-sm rounded-4 h-100" style="z-index: 9;">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-person-badge-fill text-warning me-2"></i> Assigned Personnel</h6>
-                </div>
-                <div class="card-body p-4">
-                    <div class="row g-3">
-                        <div class="col-12 mb-3">
-                            <label class="form-label text-muted small fw-bold mb-1">Team</label>
-                            <select name="team" class="form-select bg-light border-0">
-                                <option value="">-- Select Team --</option>
-                                {% for team in teams %}
-                                <option value="{{ team.name }}">{{ team.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-12 mb-3">
-                            <label class="form-label text-muted small fw-bold mb-1">Primary Technician</label>
-                            <select name="primary_technician_id" class="form-select bg-light border-0" id="primaryAssigneeSelect">
-                                <option value="">-- Select Primary Technician --</option>
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold mb-1">Technician(s)</label>
-                            <select name="technician_ids" class="form-select bg-light border-0" id="assigneeSelect" multiple>
-                                <!-- Dipopulasi sesuai Site -->
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- PROCEDURES & CHECKLISTS -->
-            <div class="card border-0 shadow-sm rounded-4 h-100 mt-4" style="z-index: 8;">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-list-check text-primary me-2"></i> Procedures & Checklists</h6>
-                </div>
-                <div class="card-body p-4">
-                    <div class="mb-4">
-                        <label class="form-label text-muted small fw-bold text-primary"><i class="bi bi-ui-checks"></i> Standard Tasklist</label>
-                        <select class="form-select border-primary" name="tasklist_id" onchange="fetchTasklistTemplate(this.value)">
-                            <option value="">-- No Tasklist --</option>
-                            {% set grouped_tasklists = tasklists|groupby('project_code_group') %}
-                            {% for group in grouped_tasklists %}
-                                <optgroup label="{{ group.grouper if group.grouper else 'General (No Project Code)' }}">
-                                    {% for tl in group.list %}
-                                    <option value="{{ tl.id }}">{{ tl.name }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endfor %}
-                        </select>
-                        
-                        <div class="mt-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <button class="btn btn-sm btn-light border text-primary fw-bold shadow-sm d-flex align-items-center flex-grow-1 me-2 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseProcContainer" aria-expanded="false" style="justify-content: space-between;">
-                                    <span><i class="bi bi-list-task me-1"></i> Task Procedures</span> 
-                                    <i class="bi bi-chevron-down toggle-icon" style="transition: transform 0.2s;"></i>
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-primary shadow-sm bg-white" style="font-size: 0.70rem;" data-bs-toggle="modal" data-bs-target="#addCustomProcModal"><i class="bi bi-plus-lg text-primary fw-bold"></i> Add</button>
-                            </div>
-                            <div class="collapse" id="collapseProcContainer">
-                                <div class="mb-1" id="procListContainer">
-                                    <div class="text-center py-3 text-muted" style="font-size: 0.75rem;" id="emptyProcMsg">
-                                        Select a template or add custom tasks.
-                                    </div>
-                                </div>
-                            </div>
-                            <input type="hidden" name="custom_procedures_json" id="custom_procedures_json" value="[]">
-                        </div>
-                    </div>
-                    
-                    <div>
-                        <label class="form-label text-muted small fw-bold text-warning"><i class="bi bi-list-check"></i> Standard Checklist</label>
-                        <select class="form-select border-warning" name="checklist_id" onchange="fetchChecklistTemplate(this.value)">
-                            <option value="">-- No Checklist --</option>
-                            {% set grouped_checklists = checklists|groupby('project_code_group') %}
-                            {% for group in grouped_checklists %}
-                                <optgroup label="{{ group.grouper if group.grouper else 'General (No Project Code)' }}">
-                                    {% for cl in group.list %}
-                                    <option value="{{ cl.id }}">{{ cl.name }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endfor %}
-                        </select>
-                        
-                        <div class="mt-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <button class="btn btn-sm btn-light border text-warning text-dark fw-bold shadow-sm d-flex align-items-center flex-grow-1 me-2 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseChkContainer" aria-expanded="false" style="justify-content: space-between;">
-                                    <span><i class="bi bi-ui-checks me-1"></i> Checklist Parameters</span> 
-                                    <i class="bi bi-chevron-down toggle-icon" style="transition: transform 0.2s;"></i>
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-warning text-dark shadow-sm bg-white" style="font-size: 0.70rem;" data-bs-toggle="modal" data-bs-target="#addCustomChkModal"><i class="bi bi-plus-lg text-dark fw-bold"></i> Add</button>
-                            </div>
-                            <div class="collapse" id="collapseChkContainer">
-                                <div class="table-responsive mb-1">
-                                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th style="width: 45%">Parameter</th>
-                                                <th style="width: 35%">Standard</th>
-                                                <th style="width: 20%" class="text-center">Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="chkListContainer">
-                                            <tr id="emptyChkMsg">
-                                                <td colspan="3" class="text-center py-3 text-muted">Select a template or add parameters.</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            <input type="hidden" name="custom_checklists_json" id="custom_checklists_json" value="[]">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+  {# ---------- 2. Klasifikasi ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_class">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_class">Klasifikasi</h2>
+        <p class="cwf-sec-sub">Seberapa mendesak dan jenis keluhannya.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <fieldset class="cwf-field cwf-span">
+          <legend class="jt-label">Prioritas</legend>
+          <div class="cwf-choice is-stack" style="--cols:4">
+            {% for p, tone in prio_opts %}
+            <label class="cwf-opt"><input type="radio" name="priority" value="{{ p }}" {% if p == 'Medium' %}checked{% endif %}><span><i class="jt-dot tone-{{ tone }}" aria-hidden="true"></i>{{ p }}</span></label>
+            {% endfor %}
+          </div>
+          <p class="cwf-hint">Safety artinya kritis (menyangkut keselamatan).</p>
+        </fieldset>
+        <div class="cwf-field">
+          <label class="jt-label" for="hd_complain">Jenis keluhan</label>
+          <input type="text" class="form-control" name="complain_type" id="hd_complain" autocomplete="off">
         </div>
-
-        <div class="col-md-6 d-flex flex-column gap-4">
-            
-            <!-- CUSTOMER -->
-            <div class="card border-0 shadow-sm rounded-4 h-100" style="z-index: 10;">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-people-fill text-success me-2"></i> Customer Details</h6>
-                </div>
-                <div class="card-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-12 mb-2">
-                            <label class="form-label text-muted small fw-bold mb-1">Select from Master Customer</label>
-                            <select id="masterCustomerSelect" class="form-select bg-light border-0">
-                                <option value="">-- Custom / Manual Entry --</option>
-                                {% for customer in customers %}
-                                <option value="{{ customer.id }}" data-org="{{ customer.partner_organization }}" data-contact="{{ customer.point_of_contact or '' }}" data-email="{{ customer.email or '' }}" data-mobile="{{ customer.mobile_number or '' }}">{{ customer.partner_organization }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label text-muted small fw-bold mb-1">Partner Organization</label>
-                            <input type="text" name="partner" id="inputPartnerOrg" class="form-control bg-light border-0" placeholder="Partner Organization">
-                        </div>
-                        
-                        <div class="col-md-12">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-person text-secondary"></i> Point of Contact (Name)</label>
-                            <input type="text" name="person_name" id="inputPartnerContact" class="form-control bg-light border-0" placeholder="Person Name">
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-envelope text-secondary"></i> Email Address</label>
-                            <input type="email" name="email" id="inputPartnerEmail" class="form-control bg-light border-0" placeholder="Email Address">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-telephone text-secondary"></i> Mobile Number</label>
-                            <input type="text" name="mobile" id="inputPartnerMobile" class="form-control bg-light border-0" placeholder="Mobile Number">
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- MISCELLANEOUS -->
-            <div class="card border-0 shadow-sm rounded-4 h-100" style="z-index: 9;">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-calendar-check-fill text-primary me-2"></i> Scheduling & Tags</h6>
-                </div>
-                <div class="card-body p-4">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold mb-1"><i class="bi bi-tags text-secondary"></i> Tags (comma separated)</label>
-                            <input type="text" name="tags" class="form-control bg-light border-0" placeholder="Tags">
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Scheduled Start</label>
-                            <input type="datetime-local" name="scheduled_start_date" class="form-control bg-light border-0">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold mb-1">Scheduled End</label>
-                            <input type="datetime-local" name="scheduled_end_date" class="form-control bg-light border-0">
-                        </div>
-                        
-                        <div class="col-12 mt-4">
-                            <label class="form-label text-muted small fw-bold mb-1">Actual End Date (Auto-filled on completion)</label>
-                            <input type="datetime-local" name="actual_end_date" class="form-control bg-light border-0 text-muted" readonly disabled>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+        <div class="cwf-field">
+          <label class="jt-label" for="typeInput">Jenis material</label>
+          <select class="form-select" name="ticket_type" id="typeInput">
+            <option value="">Belum dipilih</option>
+            {% for t in type_opts %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
         </div>
+      </div>
     </div>
+  </section>
+
+  {# ---------- 3. Lokasi dan aset ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_where">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_where">Lokasi dan aset</h2>
+        <p class="cwf-sec-sub">Pilih site dulu. Kategori, lokasi, aset, dan teknisi mengikuti site.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-banner tone-bad" id="hdLoadErr" role="alert" hidden>
+        <i class="bi bi-wifi-off" aria-hidden="true"></i>
+        <div class="cwf-banner-text"><b>Data site gagal dimuat.</b><span class="cwf-banner-sub">Periksa koneksi, lalu coba lagi.</span></div>
+        <div class="cwf-banner-actions"><button type="button" class="btn btn-outline-secondary" id="hdLoadRetry">Coba lagi</button></div>
+      </div>
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="divisiInput">Site tujuan</label>
+          <select class="form-select" name="divisi_tujuan" id="divisiInput" aria-describedby="site_hint">
+            <option value="">Pilih site</option>
+            {% for site in sites | sort(attribute='name') %}
+            <option value="{{ site.name }}" {% if only_site and site.name == only_site %}selected{% endif %}>{{ site.name }}</option>
+            {% endfor %}
+          </select>
+          <p class="cwf-hint" id="site_hint" role="status">Isian di bawah aktif setelah site dipilih.</p>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="modulInput">Kategori aset</label>
+          <select class="form-select" name="modul" id="modulInput" disabled>
+            <option value="">Pilih site dulu</option>
+          </select>
+          <button type="button" class="btn btn-outline-secondary cwf-add-toggle cwf-field-toggle" id="modulToggle" aria-expanded="false" aria-controls="modulPanel" disabled><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah kategori baru</button>
+          <div class="cwf-composer" id="modulPanel" role="group" aria-label="Tambah kategori aset" hidden>
+            <div>
+              <label class="jt-label" for="modulName">Nama kategori<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" class="form-control" id="modulName" autocomplete="off" placeholder="Contoh: Chiller">
+            </div>
+            <p class="jt-field-error" id="modulErr" role="alert" hidden></p>
+            <div class="cwf-composer-foot">
+              <button type="button" class="btn btn-outline-secondary" id="modulDone">Selesai</button>
+              <button type="button" class="btn btn-primary" id="modulAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah</button>
+            </div>
+          </div>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="locInput">Lokasi</label>
+          <select class="form-select" name="location_subject" id="locInput" disabled>
+            <option value="">Pilih site dulu</option>
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="assetInput">Aset</label>
+          <select class="form-select" name="asset" id="assetInput" aria-describedby="asset_hint" disabled>
+            <option value="">Pilih site dulu</option>
+          </select>
+          <p class="cwf-hint" id="asset_hint">Opsional. Daftar mengikuti site dan lokasi.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 4. Penugasan ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_team">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_team">Penugasan</h2>
+        <p class="cwf-sec-sub">Minimal satu teknisi: teknisi utama atau teknisi lain.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="team_select">Tim</label>
+          <select class="form-select" name="team" id="team_select">
+            <option value="">Tanpa tim</option>
+            {% for team in teams %}
+            <option value="{{ team.name }}">{{ team.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field" data-field="tech">
+          <label class="jt-label" for="primaryAssigneeSelect">Teknisi utama</label>
+          <select class="form-select" name="primary_technician_id" id="primaryAssigneeSelect" aria-describedby="err_tech" disabled>
+            <option value="">Pilih site dulu</option>
+          </select>
+          <p class="jt-field-error" id="err_tech" role="alert" hidden></p>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="assigneePick">Teknisi lain</label>
+          <select class="form-select" id="assigneePick" aria-describedby="picker_hint" disabled>
+            <option value="">Pilih site dulu</option>
+          </select>
+          <p class="cwf-hint" id="picker_hint">Yang dipilih tampil sebagai label di bawah. Ketuk x untuk menghapus.</p>
+        </div>
+        <ul class="cwf-chips cwf-span" id="assigneeChips" role="list" aria-label="Teknisi lain yang ditugaskan" hidden></ul>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 5. Tugas dan checklist ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_tasks">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_tasks">Tugas dan checklist</h2>
+        <p class="cwf-sec-sub">Pilih template atau tambah sendiri. Tasklist dan checklist masing-masing wajib ada isinya.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-pair">
+
+        <div class="cwf-sub">
+          <div class="cwf-sub-head">
+            <h3 class="cwf-sub-title">Tugas</h3>
+            <span class="jt-badge tone-mute" id="procCount">0 tugas</span>
+          </div>
+          <div class="cwf-field" data-field="tasklist">
+            <label class="jt-label" for="tasklist_select">Tasklist<span class="cwf-req" aria-hidden="true"> *</span></label>
+            <select class="form-select" name="tasklist_id" id="tasklist_select" aria-describedby="tasklist_hint err_tasklist">
+              <option value="">Tanpa template</option>
+              {% set grouped_tasklists = tasklists | groupby('project_code_group') %}
+              {% for group in grouped_tasklists %}
+              <optgroup label="{{ group.grouper if group.grouper else 'General (No Project Code)' }}">
+                {% for tl in group.list %}
+                <option value="{{ tl.id }}">{{ tl.name }}</option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            <p class="cwf-hint" id="tasklist_hint">Memilih template mengisi daftar tugas di bawah. Daftarnya masih bisa diubah.</p>
+            <p class="jt-field-error" id="err_tasklist" role="alert" hidden></p>
+          </div>
+          <ul class="cwf-list" id="procList" role="list" aria-label="Daftar tugas" hidden></ul>
+          <p class="cwf-empty" id="procEmpty">Belum ada tugas. Pilih template atau tambah sendiri.</p>
+          <button type="button" class="btn btn-outline-secondary cwf-add-toggle" id="procToggle" aria-expanded="false" aria-controls="procPanel"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah tugas sendiri</button>
+          <div class="cwf-composer" id="procPanel" role="group" aria-label="Tambah tugas" hidden>
+            <div>
+              <label class="jt-label" for="procName">Nama tugas<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" class="form-control" id="procName" autocomplete="off" placeholder="Contoh: Bersihkan filter udara">
+            </div>
+            <div class="cwf-composer-row is-two">
+              <div>
+                <label class="jt-label" for="procMin">Durasi (menit)</label>
+                <input type="number" class="form-control" id="procMin" inputmode="numeric" min="0" step="1" placeholder="0">
+              </div>
+              <div class="form-check form-switch cwf-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="procPhoto">
+                <label class="form-check-label" for="procPhoto">Wajib foto</label>
+              </div>
+            </div>
+            <p class="jt-field-error" id="procErr" role="alert" hidden></p>
+            <div class="cwf-composer-foot">
+              <button type="button" class="btn btn-outline-secondary" id="procDone">Selesai</button>
+              <button type="button" class="btn btn-primary" id="procAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah</button>
+            </div>
+          </div>
+          <input type="hidden" name="custom_procedures_json" id="custom_procedures_json" value="[]">
+        </div>
+
+        <div class="cwf-sub">
+          <div class="cwf-sub-head">
+            <h3 class="cwf-sub-title">Checklist</h3>
+            <span class="jt-badge tone-mute" id="chkCount">0 parameter</span>
+          </div>
+          <div class="cwf-field" data-field="checklist">
+            <label class="jt-label" for="checklist_select">Checklist<span class="cwf-req" aria-hidden="true"> *</span></label>
+            <select class="form-select" name="checklist_id" id="checklist_select" aria-describedby="checklist_hint err_checklist">
+              <option value="">Tanpa template</option>
+              {% set grouped_checklists = checklists | groupby('project_code_group') %}
+              {% for group in grouped_checklists %}
+              <optgroup label="{{ group.grouper if group.grouper else 'General (No Project Code)' }}">
+                {% for cl in group.list %}
+                <option value="{{ cl.id }}">{{ cl.name }}</option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            <p class="cwf-hint" id="checklist_hint">Memilih template mengisi daftar parameter di bawah. Daftarnya masih bisa diubah.</p>
+            <p class="jt-field-error" id="err_checklist" role="alert" hidden></p>
+          </div>
+          <ul class="cwf-list" id="chkList" role="list" aria-label="Daftar parameter checklist" hidden></ul>
+          <p class="cwf-empty" id="chkEmpty">Belum ada parameter. Pilih template atau tambah sendiri.</p>
+          <button type="button" class="btn btn-outline-secondary cwf-add-toggle" id="chkToggle" aria-expanded="false" aria-controls="chkPanel"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah parameter sendiri</button>
+          <div class="cwf-composer" id="chkPanel" role="group" aria-label="Tambah parameter" hidden>
+            <div>
+              <label class="jt-label" for="chkParam">Parameter<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" class="form-control" id="chkParam" autocomplete="off" placeholder="Contoh: Tekanan oli">
+            </div>
+            <div>
+              <label class="jt-label" for="chkStd">Standar atau nilai yang diharapkan<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" class="form-control" id="chkStd" autocomplete="off" placeholder="Contoh: 40-60 psi atau OK">
+            </div>
+            <p class="jt-field-error" id="chkErr" role="alert" hidden></p>
+            <div class="cwf-composer-foot">
+              <button type="button" class="btn btn-outline-secondary" id="chkDone">Selesai</button>
+              <button type="button" class="btn btn-primary" id="chkAdd"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah</button>
+            </div>
+          </div>
+          <input type="hidden" name="custom_checklists_json" id="custom_checklists_json" value="[]">
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 6. Pelanggan ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_customer">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_customer">Pelanggan</h2>
+        <p class="cwf-sec-sub">Opsional. Pilih dari master pelanggan atau isi sendiri.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field cwf-span">
+          <label class="jt-label" for="masterCustomerSelect">Master pelanggan</label>
+          <select class="form-select" id="masterCustomerSelect" aria-describedby="customer_hint">
+            <option value="">Isi manual</option>
+            {% for customer in customers | sort(attribute='partner_organization') %}
+            <option value="{{ customer.id }}" data-org="{{ customer.partner_organization }}" data-contact="{{ customer.point_of_contact or '' }}" data-email="{{ customer.email or '' }}" data-mobile="{{ customer.mobile_number or '' }}">{{ customer.partner_organization }}</option>
+            {% endfor %}
+          </select>
+          <p class="cwf-hint" id="customer_hint">Memilih pelanggan mengisi empat kolom di bawah. Memilih Isi manual mengosongkannya.</p>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="inputPartnerOrg">Organisasi mitra</label>
+          <input type="text" class="form-control" name="partner" id="inputPartnerOrg" autocomplete="off">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="inputPartnerContact">Kontak (nama)</label>
+          <input type="text" class="form-control" name="person_name" id="inputPartnerContact" autocomplete="off">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="inputPartnerEmail">Email</label>
+          <input type="email" class="form-control" name="email" id="inputPartnerEmail" autocomplete="off" inputmode="email">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="inputPartnerMobile">Nomor telepon</label>
+          <input type="text" class="form-control" name="mobile" id="inputPartnerMobile" autocomplete="off" inputmode="tel">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 7. Jadwal dan tag ---------- #}
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_time">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
+      <div>
+        <h2 class="cwf-sec-title" id="sec_time">Jadwal dan tag</h2>
+        <p class="cwf-sec-sub">Opsional. Waktu selesai aktual terisi otomatis saat status tiket menjadi Closed.</p>
+      </div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="hd_start">Jadwal mulai</label>
+          <input type="datetime-local" class="form-control" name="scheduled_start_date" id="hd_start">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="hd_end">Jadwal selesai</label>
+          <input type="datetime-local" class="form-control" name="scheduled_end_date" id="hd_end">
+        </div>
+        <div class="cwf-field cwf-span">
+          <label class="jt-label" for="hd_tags">Tag</label>
+          <input type="text" class="form-control" name="tags" id="hd_tags" autocomplete="off" aria-describedby="tags_hint">
+          <p class="cwf-hint" id="tags_hint">Pisahkan dengan koma.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cwf-actions">
+    <p class="cwf-actions-note">Kode tiket dibuat otomatis saat disimpan.</p>
+    <div class="cwf-actions-btns">
+      <a class="btn btn-outline-secondary" href="{{ url_for('helpdesk.index') }}">Batal</a>
+      <button type="submit" class="btn btn-primary" id="cwfSave"><i class="bi bi-check2 cwf-save-icon" aria-hidden="true"></i><span class="cwf-save-label">Buat tiket</span></button>
+    </div>
+  </div>
 </form>
-
-    <!-- Add Custom Procedure Modal -->
-    <div class="modal fade" id="addCustomProcModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content border-0 shadow-lg rounded-4 form-glass">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Add Custom Task</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-start">
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold">Task Name / Step *</label>
-                        <input type="text" class="form-control" id="custom_proc_name" placeholder="Ex: Clean the filter">
-                    </div>
-                    <div class="row">
-                        <div class="col-4 mb-3">
-                            <label class="form-label text-muted small fw-bold">Duration (Min)</label>
-                            <input type="number" step="1" min="0" class="form-control" id="custom_proc_duration" placeholder="0">
-                        </div>
-                        <div class="col-4 mb-3">
-                            <label class="form-label text-muted small fw-bold">Min Photos</label>
-                            <input type="number" step="1" min="0" class="form-control" id="custom_proc_min_photos" placeholder="0" title="0 = opsional / mengikuti checkbox">
-                        </div>
-                        <div class="col-4 mb-3 d-flex align-items-end pb-2">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="custom_proc_req_photo">
-                                <label class="form-check-label text-muted small fw-bold ms-1" for="custom_proc_req_photo">Req. Photo</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light border-0">
-                    <button type="button" class="btn btn-primary fw-bold px-4" onclick="pushCustomProcedure()">Add Task</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Custom Checklist Modal -->
-    <div class="modal fade" id="addCustomChkModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content border-0 shadow-lg rounded-4 form-glass">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Add Custom Parameter</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-start">
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold">Parameter Name (Unit check) *</label>
-                        <input type="text" class="form-control" id="custom_chk_parameter" placeholder="Ex: Oil Pressure">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold">Standard Range / Expected Value *</label>
-                        <input type="text" class="form-control" id="custom_chk_standard" placeholder="Ex: 40-60 psi / OK">
-                    </div>
-                </div>
-                <div class="modal-footer bg-light border-0">
-                    <button type="button" class="btn btn-warning fw-bold px-4 text-dark" onclick="pushCustomChecklist()">Add Parameter</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const tsConfig = {
-            create: false,
-            sortField: { field: "text", direction: "asc" }
-        };
-        
-        const divisiTs = new TomSelect("#divisiInput", tsConfig);
-        const assigneeTs = new TomSelect("#assigneeSelect", {
-            plugins: ['remove_button'],
-            maxItems: null,
-            sortField: { field: "text", direction: "asc" }
-        });
-        const primaryAssigneeTs = new TomSelect("#primaryAssigneeSelect", {
-            create: false,
-            sortField: { field: "text", direction: "asc" }
-        });
-
-        const modulTs = new TomSelect("#modulInput", {
-            create: function(input, callback) {
-                const siteName = divisiTs.getValue();
-                if (!siteName) {
-                    alert("Please select a Site first!");
-                    return callback(false);
-                }
-                fetch('/helpdesk/api/create_module', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ name: input, site_name: siteName })
-                })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) callback({value: data.name, text: data.name});
-                    else callback(false);
-                })
-                .catch(() => callback(false));
-            },
-            sortField: { field: "text", direction: "asc" }
-        });
-
-        const locTs = new TomSelect("#locInput", {
-            create: false,
-            sortField: { field: "text", direction: "asc" }
-        });
-        const assetTs = new TomSelect("#assetInput", {
-            create: false,
-            sortField: { field: "text", direction: "asc" }
-        });
-        new TomSelect("#typeInput", {create: false});
-
-        function updateAssets(siteName, locName) {
-            if (!siteName && !locName) {
-                assetTs.clearOptions();
-                return;
-            }
-            let url = `/helpdesk/api/assets?site_name=${encodeURIComponent(siteName||'')}`;
-            if(locName) url += `&location_name=${encodeURIComponent(locName)}`;
-            
-            fetch(url)
-                .then(r => r.json())
-                .then(data => {
-                    assetTs.clear();
-                    assetTs.clearOptions();
-                    data.assets.forEach(a => {
-                        assetTs.addOption({value: a.name, text: `${a.code} - ${a.name}`});
-                    });
-                })
-                .catch(err => console.error(err));
-        }
-
-        locTs.on('change', function(value) {
-            updateAssets(divisiTs.getValue(), value);
-        });
-
-        function updateMasterData(siteName) {
-            if (!siteName) {
-                modulTs.clearOptions();
-                locTs.clearOptions();
-                assigneeTs.clearOptions();
-                return;
-            }
-
-            fetch(`/helpdesk/api/master_data?site_name=${encodeURIComponent(siteName)}`)
-                .then(response => response.json())
-                .then(data => {
-                    modulTs.clear();
-                    modulTs.clearOptions();
-                    data.modules.forEach(m => {
-                        modulTs.addOption({value: m.name, text: m.name});
-                    });
-
-                    locTs.clear();
-                    locTs.clearOptions();
-                    data.locations.forEach(l => {
-                        locTs.addOption({value: l.name, text: l.name});
-                    });
-
-                    // Update Users for Technicians
-                    assigneeTs.clearOptions();
-                    primaryAssigneeTs.clearOptions();
-                    
-                    data.technicians.forEach(u => {
-                        assigneeTs.addOption({value: String(u.id), text: `${u.name} (${u.role})`});
-                        primaryAssigneeTs.addOption({value: String(u.id), text: `${u.name} (${u.role})`});
-                    });
-                })
-                .catch(err => {
-                    console.error('Error fetching master data:', err);
-                    alert("Failed to fetch master data. Check console for details.");
-                });
-        }
-
-        divisiTs.on('change', function(value) {
-            updateMasterData(value);
-            updateAssets(value, locTs.getValue());
-        });
-        
-        // Initial load if site is already selected
-        if (divisiTs.getValue()) {
-            updateMasterData(divisiTs.getValue());
-            updateAssets(divisiTs.getValue(), locTs.getValue());
-        }
-        
-        // Customer Select Logic
-        document.getElementById('masterCustomerSelect').addEventListener('change', function() {
-            var selectedOption = this.options[this.selectedIndex];
-            if (this.value) {
-                document.getElementById('inputPartnerOrg').value = selectedOption.getAttribute('data-org') || "";
-                document.getElementById('inputPartnerContact').value = selectedOption.getAttribute('data-contact') || "";
-                document.getElementById('inputPartnerEmail').value = selectedOption.getAttribute('data-email') || "";
-                document.getElementById('inputPartnerMobile').value = selectedOption.getAttribute('data-mobile') || "";
-            } else {
-                document.getElementById('inputPartnerOrg').value = "";
-                document.getElementById('inputPartnerContact').value = "";
-                document.getElementById('inputPartnerEmail').value = "";
-                document.getElementById('inputPartnerMobile').value = "";
-            }
-        });
-    });
-
-    const allTasklists = {{ tasklists_json|safe }};
-    const allChecklists = {{ checklists_json|safe }};
-    let customProcedures = [];
-    let customChecklists = [];
-    
-    function fetchTasklistTemplate(id) {
-        if (!id) {
-            customProcedures = [];
-            renderCustomProcedures();
-            return;
-        }
-        let tasklist = allTasklists.find(t => t.id == id);
-        if (tasklist) {
-            customProcedures = tasklist.procedures;
-            renderCustomProcedures();
-            let collapseEl = document.getElementById('collapseProcContainer');
-            let bsCollapse = bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl, {toggle: false});
-            bsCollapse.show();
-        }
-    }
-
-    function fetchChecklistTemplate(id) {
-        if (!id) {
-            customChecklists = [];
-            renderCustomChecklists();
-            return;
-        }
-        let checklist = allChecklists.find(c => c.id == id);
-        if (checklist) {
-            customChecklists = checklist.parameters;
-            renderCustomChecklists();
-            let collapseEl = document.getElementById('collapseChkContainer');
-            let bsCollapse = bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl, {toggle: false});
-            bsCollapse.show();
-        }
-    }
-
-    function renderCustomProcedures() {
-        const container = document.getElementById('procListContainer');
-        const jsonInput = document.getElementById('custom_procedures_json');
-        
-        jsonInput.value = JSON.stringify(customProcedures);
-        
-        if (customProcedures.length === 0) {
-            container.innerHTML = '<div class="text-center py-4 text-muted small" id="emptyProcMsg">No custom tasks added yet. Standard templates will still applying automatically.</div>';
-            return;
-        }
-        
-        container.innerHTML = '';
-        customProcedures.forEach((proc, index) => {
-            const reqLabel = proc.requires_attachment ? '<span class="badge bg-info text-dark ms-2" style="font-size:0.65rem;"><i class="bi bi-camera"></i> Photo Required</span>' : '';
-            const minPhotoLabel = proc.min_photos > 0 ? `<span class="badge bg-primary ms-1" style="font-size:0.65rem;"><i class="bi bi-images"></i> Min ${proc.min_photos} Photo(s)</span>` : '';
-            const minLabel = proc.estimated_minutes > 0 ? `<span class="badge bg-light text-dark border ms-1" style="font-size:0.65rem;"><i class="bi bi-clock"></i> ${proc.estimated_minutes} m</span>` : '';
-            
-            let html = `
-                <div class="d-flex align-items-center justify-content-between p-2 border-bottom hover-bg-light">
-                    <div>
-                        <div class="fw-bold text-dark" style="font-size:0.85rem;">${index + 1}. ${proc.name}</div>
-                        <div class="mt-1">${reqLabel}${minPhotoLabel}${minLabel}</div>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeCustomProcedure(${index})"><i class="bi bi-x-circle-fill"></i></button>
-                </div>
-            `;
-            container.insertAdjacentHTML('beforeend', html);
-        });
-    }
-
-    function renderCustomChecklists() {
-        const container = document.getElementById('chkListContainer');
-        const jsonInput = document.getElementById('custom_checklists_json');
-        
-        jsonInput.value = JSON.stringify(customChecklists);
-        
-        if (customChecklists.length === 0) {
-            container.innerHTML = '<tr id="emptyChkMsg"><td colspan="3" class="text-center py-4 text-muted small">No custom parameters added yet.</td></tr>';
-            return;
-        }
-        
-        container.innerHTML = '';
-        customChecklists.forEach((chk, index) => {
-            let html = `
-                <tr>
-                    <td class="fw-bold text-dark">${chk.parameter}</td>
-                    <td class="text-muted">${chk.standard}</td>
-                    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeCustomChecklist(${index})"><i class="bi bi-trash-fill"></i></button></td>
-                </tr>
-            `;
-            container.insertAdjacentHTML('beforeend', html);
-        });
-    }
-
-    function pushCustomProcedure() {
-        const name = document.getElementById('custom_proc_name').value;
-        const duration = document.getElementById('custom_proc_duration').value;
-        const reqPhoto = document.getElementById('custom_proc_req_photo').checked;
-        
-        if (!name) {
-            alert('Task name is required.');
-            return;
-        }
-        
-        customProcedures.push({
-            name: name,
-            estimated_minutes: parseInt(duration) || 0,
-            requires_attachment: reqPhoto,
-            min_photos: reqPhoto ? 1 : 0
-        });
-        
-        renderCustomProcedures();
-        
-        // Reset and close
-        document.getElementById('custom_proc_name').value = '';
-        document.getElementById('custom_proc_duration').value = '';
-        document.getElementById('custom_proc_req_photo').checked = false;
-        
-        let modal = bootstrap.Modal.getInstance(document.getElementById('addCustomProcModal'));
-        modal.hide();
-        
-        // Auto-open accordion if it's closed
-        let collapseEl = document.getElementById('collapseProcContainer');
-        let bsCollapse = bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl, {toggle: false});
-        bsCollapse.show();
-    }
-
-    function pushCustomChecklist() {
-        const param = document.getElementById('custom_chk_parameter').value;
-        const std = document.getElementById('custom_chk_standard').value;
-        
-        if (!param || !std) {
-            alert('Parameter and Standard are required.');
-            return;
-        }
-        
-        customChecklists.push({
-            parameter: param,
-            standard: std
-        });
-        
-        renderCustomChecklists();
-        
-        // Reset and close
-        document.getElementById('custom_chk_parameter').value = '';
-        document.getElementById('custom_chk_standard').value = '';
-        
-        let modal = bootstrap.Modal.getInstance(document.getElementById('addCustomChkModal'));
-        modal.hide();
-        
-        let collapseEl = document.getElementById('collapseChkContainer');
-        let bsCollapse = bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl, {toggle: false});
-        bsCollapse.show();
-    }
-
-    function removeCustomProcedure(index) {
-        customProcedures.splice(index, 1);
-        renderCustomProcedures();
-    }
-
-    function removeCustomChecklist(index) {
-        customChecklists.splice(index, 1);
-        renderCustomChecklists();
-    }
+<script type="application/json" id="hdFormData">
+{
+  "mode": "create",
+  "tasklists": {{ j_tasklists | safe }},
+  "checklists": {{ j_checklists | safe }},
+  "procs": [],
+  "chks": [],
+  "techs": [],
+  "primary": null,
+  "keep": {"modul": "", "loc": "", "asset": ""},
+  "hasProcs": false,
+  "hasChks": false,
+  "urls": {
+    "master": {{ url_for('helpdesk.get_master_data') | tojson }},
+    "assets": {{ url_for('helpdesk.get_assets_by_location') | tojson }},
+    "createModule": {{ url_for('helpdesk.create_module_ajax') | tojson }}
+  }
+}
 </script>
+<script src="{{ url_for('static', filename='js/hd-form.js') }}?v=2"></script>
+<script>if (!window.__hdFormReady) { var cwfFatal = document.getElementById('cwfFatal'); if (cwfFatal) { cwfFatal.hidden = false; } }</script>
 {% endblock %}
