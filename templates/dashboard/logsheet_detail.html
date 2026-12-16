@@ -11,6 +11,7 @@
 #}
 
 {% set can_approve = logsheet.status == 'Submitted' and current_user.role in ['Admin', 'Supervisor'] %}
+{% set can_sign = logsheet.filled_by_id == current_user.id or current_user.role in ['Admin', 'Supervisor'] %}
 {% set n_entries = logsheet.entries.count() %}
 
 {% block title %}{{ logsheet.code }} · Logsheet · Portal Engineer{% endblock %}
@@ -40,7 +41,7 @@
       <span class="ls-meta"><span class="jt-code">{{ logsheet.asset.code }}</span> · {{ logsheet.site.name if logsheet.site else 'Unknown Location' }}</span>
     </div>
     <figure class="ls-asset-qr-wrap">
-      <img class="ls-asset-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ logsheet.asset.code|urlencode }}"
+      <img class="ls-asset-qr" src="{{ url_for('assets.qr_code', code=logsheet.asset.code) }}"
            alt="QR aset {{ logsheet.asset.name }}" width="128" height="128" loading="lazy">
       <figcaption class="ls-qr-cap">QR aset</figcaption>
     </figure>
@@ -166,7 +167,11 @@
           </div>
           <div class="ls-sig-foot">
             <p class="ls-sig-doc">Dokumen Resmi PT Jaya Teknik Indonesia · Generated: {{ now.strftime('%d %b %Y %H:%M') if now else '-' }}</p>
+            {% if can_sign %}
             <button type="submit" class="btn btn-primary"><i class="bi bi-save" aria-hidden="true"></i>Save Signatures</button>
+            {% else %}
+            <p class="cwf-hint">Tanda tangan hanya bisa disimpan oleh pengisi logsheet, Supervisor, atau Admin.</p>
+            {% endif %}
           </div>
         </form>
       </div>

@@ -1608,12 +1608,12 @@ Pedoman Menjawab:
         
         if not asset_id:
             flash('Aset belum dipilih', 'warning')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_management'))
             
         asset = Asset.query.get(asset_id)
         if not asset:
             flash('Aset tidak ditemukan', 'danger')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_management'))
             
         today = date.today()
         date_str = today.strftime('%Y%m%d')
@@ -1683,7 +1683,7 @@ Pedoman Menjawab:
             
         db.session.commit()
         flash(f'Tugas {asset.name} berhasil ditambahkan ke Shift {shift_val}', 'success')
-        return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+        return redirect(url_for('logsheet_management', site_id=schedule.site_id))
 
     @app.route('/dashboard/logsheet/api/asset/<int:asset_id>/meters')
     @login_required
@@ -1788,7 +1788,7 @@ Pedoman Menjawab:
 
             db.session.commit()
             flash(f'Jadwal {code} berhasil dibuat', 'success')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_management', site_id=schedule.site_id, date_from=schedule.scheduled_date.isoformat(), date_to=schedule.scheduled_date.isoformat()))
 
         # GET: Show create form
         from datetime import date
@@ -1826,7 +1826,7 @@ Pedoman Menjawab:
         """Edit an existing logsheet schedule"""
         if current_user.role not in ['Admin', 'Supervisor']:
             flash('Unauthorized', 'danger')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_my_tasks'))
             
         from models import LogsheetSchedule, LogsheetScheduleParameter, User, Site
         from datetime import date, time
@@ -1888,7 +1888,7 @@ Pedoman Menjawab:
 
             db.session.commit()
             flash(f'Jadwal {schedule.code} berhasil diperbarui', 'success')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_management', site_id=schedule.site_id, date_from=schedule.scheduled_date.isoformat(), date_to=schedule.scheduled_date.isoformat()))
 
         if current_user.site_id:
             assets = Asset.query.filter_by(status='Online', site_id=current_user.site_id).all()
@@ -1950,7 +1950,7 @@ Pedoman Menjawab:
         # Check if user is assigned
         if current_user not in schedule.assigned_technicians and current_user.role not in ['Admin', 'Supervisor']:
             flash('Anda tidak ditugaskan untuk jadwal ini', 'danger')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_my_tasks'))
 
         # Check if logsheet already exists
         if schedule.logsheet:
@@ -2153,14 +2153,15 @@ Pedoman Menjawab:
         """Delete a schedule"""
         if current_user.role not in ['Admin', 'Supervisor']:
             flash('Unauthorized', 'danger')
-            return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+            return redirect(url_for('logsheet_my_tasks'))
             
         from models import LogsheetSchedule
         schedule = LogsheetSchedule.query.get_or_404(id)
+        site_id = schedule.site_id
         db.session.delete(schedule)
         db.session.commit()
         flash('Jadwal berhasil dihapus', 'success')
-        return redirect(url_for('logsheet_schedule_execute', id=sch.id))
+        return redirect(url_for('logsheet_management', site_id=site_id))
 
     @app.route('/dashboard/logsheet/<int:id>/delete', methods=['POST'])
     @login_required
@@ -2226,7 +2227,7 @@ Pedoman Menjawab:
         # Check permission
         if logsheet.filled_by_id != current_user.id and current_user.role not in ['Admin', 'Supervisor']:
             flash('Anda tidak memiliki akses ke logsheet ini', 'danger')
-            return redirect(url_for('logsheet_list'))
+            return redirect(url_for('logsheet_my_tasks'))
 
         if request.method == 'POST':
             logsheet.notes = request.form.get('notes', '')
@@ -2758,7 +2759,12 @@ Pedoman Menjawab:
         from models import Logsheet, LogsheetSignature
         from datetime import datetime
         logsheet = Logsheet.query.get_or_404(id)
-        
+
+        # Aturan sama dengan logsheet_fill: pengisi logsheet, Admin, atau Supervisor
+        if logsheet.filled_by_id != current_user.id and current_user.role not in ['Admin', 'Supervisor']:
+            flash('Anda tidak memiliki akses untuk menyimpan tanda tangan logsheet ini', 'danger')
+            return redirect(url_for('logsheet_detail', id=id) + '#signature')
+
         # Save Operator Signature
         op_sig = request.form.get('operator_signature')
         op_name = request.form.get('operator_name')
@@ -2797,6 +2803,12 @@ Pedoman Menjawab:
         from datetime import datetime
 
         logsheet = Logsheet.query.get_or_404(id)
+
+        # Sama dengan syarat tombol Approve di logsheet_detail.html
+        if current_user.role not in ['Admin', 'Supervisor'] or logsheet.status != 'Submitted':
+            flash('Logsheet ini tidak dapat diapprove oleh Anda', 'danger')
+            return redirect(url_for('logsheet_detail', id=id))
+
         logsheet.status = 'Approved'
         logsheet.approved_at = datetime.utcnow()
         

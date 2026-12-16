@@ -45,7 +45,9 @@ def api_by_site(site_id):
 
 @assets_bp.before_request
 def restrict_technicians():
-
+    # Gambar QR hanya menyandikan teks kode; dipakai juga di Logsheet/WO yang dibuka teknisi
+    if request.endpoint == 'assets.qr_code' and current_user.is_authenticated:
+        return
     if not current_user.is_authenticated or current_user.role not in ['Admin', 'Supervisor']:
         flash('Access denied. Technicians cannot access the Assets module.', 'danger')
         return redirect(url_for('dashboard'))
