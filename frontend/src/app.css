@@ -21,6 +21,7 @@
 @import "./surface-logsheet.css";
 @import "./surface-assets.css";
 @import "./surface-warehouse.css";
+@import "./surface-ppm.css";
 
 @source "../../templates";
 @source "../../static/js";

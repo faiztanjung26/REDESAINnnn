@@ -1,505 +1,219 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('ppm.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-        <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar PPM
-    </a>
+{#
+  Form Buat PPM (rute ppm.create, POST ke rute yang sama). Konteks: sites, selected_site, initial_ppm_no, today_str.
+  Nama field, isian wajib, dan alur skrip sama seperti form lama: is_draft + requester_signature diisi submitForm(),
+  nomor PPM dibuat ulang lewat ppm.generate_no_api, baris material (name="...[]") ditambah dari <template id="ppmRowTpl">.
+  Kanvas tanda tangan selalu putih (kertas) agar goresan gelap terlihat di mode gelap dan PNG-nya sama seperti dulu.
+  Pola Form (kit cwf-*), gaya khusus ppm-* di frontend/src/surface-ppm.css.
+#}
+
+{% block title %}Buat PPM · Warehouse · Portal Engineer{% endblock %}
+
+{% macro item_row(n=1) -%}
+<tr class="item-row"{% if n == 1 %} data-row-index="0"{% endif %}>
+  <td class="ppm-c-no"><span class="ppm-rownum row-number">{{ n }}</span></td>
+  <td class="ppm-c-name" data-label="Nama Material *">
+    <input type="text" name="item_name[]" class="form-control item-name-input" placeholder="Ketik nama material..." required aria-label="Nama Material">
+    <input type="hidden" name="part_id[]" class="item-part-id" value="">
+  </td>
+  <td class="ppm-c-size" data-label="Ukuran / Kapasitas"><input type="text" name="size_capacity[]" class="form-control" placeholder="Contoh: 14'' S2, 2''/4''" aria-label="Ukuran / Kapasitas"></td>
+  <td class="ppm-c-spec" data-label="Spesifikasi &amp; Merk"><input type="text" name="spec_brand[]" class="form-control" placeholder="Contoh: TEKIRO / Krisbow" aria-label="Spesifikasi &amp; Merk"></td>
+  <td class="ppm-c-qty" data-label="Qty *"><input type="number" step="any" min="0.1" name="quantity[]" class="form-control ppm-num" value="1" required aria-label="Qty"></td>
+  <td class="ppm-c-unit" data-label="Satuan"><input type="text" name="unit[]" list="commonUnitsList" class="form-control ppm-num item-unit-input" value="Pcs" placeholder="Pcs" aria-label="Satuan"></td>
+  <td class="ppm-c-date" data-label="Target Datang"><input type="date" name="target_date[]" class="form-control" aria-label="Target Datang"></td>
+  <td class="ppm-c-stock" data-label="Stok Gudang"><span class="jt-badge tone-mute stock-badge"><i class="bi bi-box-seam" aria-hidden="true"></i><span class="stock-val">0</span></span></td>
+  <td class="ppm-c-notes" data-label="Keterangan"><input type="text" name="notes[]" class="form-control" placeholder="Catatan/peruntukan" aria-label="Keterangan"></td>
+  <td class="ppm-c-del"><button type="button" class="icon-btn is-danger" onclick="removeRow(this)" title="Hapus Baris" aria-label="Hapus Baris"><i class="bi bi-trash3-fill" aria-hidden="true"></i></button></td>
+</tr>
+{%- endmacro %}
+
+{% block page_head %}
+{% call page_head('Formulir Permintaan Material (PPM)', 'Standar Dokumen RP - JT - 115 • Mohon melengkapi rincian spesifikasi & menandatangani form pengajuan.', keep_title=True, back_url=url_for('ppm.index'), back_label='Kembali ke Daftar PPM') %}
+  <span class="jt-badge tone-mute ppm-std"><i class="bi bi-shield-check" aria-hidden="true"></i>RP - JT - 115 (Rev. 01)</span>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<style>
-:root {
-    --ppm-primary: #4f46e5;
-    --ppm-primary-hover: #4338ca;
-    --ppm-border: #e2e8f0;
-    --ppm-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
-}
+<script>document.body.classList.add('jt-task-page');</script>
+<form method="POST" action="{{ url_for('ppm.create') }}" id="ppmForm" class="cwf ppm-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <input type="hidden" name="is_draft" id="is_draft_input" value="0"/>
+  <input type="hidden" name="requester_signature" id="requester_signature_input" value=""/>
 
-body {
-    background-color: #f8fafc;
-    font-family: 'Inter', sans-serif;
-}
-
-.form-card {
-    background: #ffffff;
-    border-radius: 16px;
-    box-shadow: var(--ppm-shadow);
-    border: 1px solid var(--ppm-border);
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-}
-
-.section-header {
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #0f172a;
-    border-bottom: 2px solid #f1f5f9;
-    padding-bottom: 0.75rem;
-    margin-bottom: 1.25rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-/* Dynamic Items Table Styles */
-.items-card-table {
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.table-items {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    margin-bottom: 0;
-}
-
-.table-items thead th {
-    background-color: #f8fafc;
-    color: #475569;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 0.85rem 0.65rem;
-    border-bottom: 1px solid #e2e8f0;
-    border-top: none;
-    vertical-align: middle;
-    white-space: nowrap;
-}
-
-.table-items tbody td {
-    padding: 0.55rem 0.5rem;
-    vertical-align: middle;
-    border-bottom: 1px solid #f1f5f9;
-    transition: background-color 0.15s ease;
-}
-
-.table-items tbody tr:hover td {
-    background-color: #fafbfc;
-}
-
-.table-items tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.row-number-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    background-color: #f1f5f9;
-    color: #64748b;
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.form-control-table {
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.825rem;
-    padding: 0.45rem 0.65rem;
-    background-color: #ffffff;
-    transition: all 0.15s ease-in-out;
-    height: 38px;
-}
-
-.form-control-table:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-    background-color: #ffffff;
-}
-
-.btn-delete-row {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid transparent;
-    background-color: transparent;
-    color: #94a3b8;
-    transition: all 0.15s ease;
-    cursor: pointer;
-}
-
-.btn-delete-row:hover {
-    background-color: #fee2e2;
-    border-color: #fecaca;
-    color: #ef4444;
-    transform: scale(1.05);
-}
-
-.btn-add-dashed {
-    background-color: #f8fafc;
-    border: 1.5px dashed #cbd5e1;
-    color: #4f46e5;
-    transition: all 0.2s ease;
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-weight: 600;
-}
-
-.btn-add-dashed:hover {
-    background-color: #eef2ff;
-    border-color: #818cf8;
-    color: #4338ca;
-}
-
-/* Delivery Route Selector */
-.delivery-radio-card {
-    border: 2px solid var(--ppm-border);
-    border-radius: 14px;
-    padding: 1.25rem;
-    cursor: pointer;
-    background-color: #ffffff;
-    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
-    height: 100%;
-}
-.delivery-radio-card:hover {
-    border-color: #a5b4fc;
-    background-color: #f8fafc;
-    transform: translateY(-2px);
-}
-.delivery-radio-card.active {
-    border-color: #4f46e5;
-    background-color: #f5f3ff;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.1);
-}
-
-/* Signature Pad */
-.signature-pad-container {
-    border: 2px dashed #cbd5e1;
-    border-radius: 14px;
-    background-color: #ffffff;
-    position: relative;
-    touch-action: none;
-    cursor: crosshair;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
-}
-.signature-pad-canvas {
-    width: 100%;
-    height: 170px;
-    display: block;
-    border-radius: 12px;
-}
-
-.btn-primary-gradient {
-    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-    color: #ffffff;
-    border: none;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-    transition: all 0.2s ease;
-}
-.btn-primary-gradient:hover {
-    background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
-    color: #ffffff;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-}
-</style>
-
-<div class="container-fluid px-0" style="max-width: 1300px;">
-    <!-- Top Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <h3 class="fw-bold text-dark mb-0">
-                    <i class="bi bi-file-earmark-plus text-primary me-2"></i>Formulir Permintaan Material (PPM)
-                </h3>
-            </div>
-            <p class="text-muted mb-0" style="font-size: 0.9rem;">
-                Standar Dokumen <strong>RP - JT - 115</strong> • Mohon melengkapi rincian spesifikasi & menandatangani form pengajuan.
-            </p>
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_doc">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-info-circle-fill"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_doc">1. Data Proyek &amp; Nomor Permintaan</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="requisition_no">Nomor PPM<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <div class="ppm-no">
+            <input type="text" class="form-control jt-code" name="requisition_no" id="requisition_no" value="{{ initial_ppm_no }}" required placeholder="001/MRT/OT/IX/2026" aria-describedby="ppmNoHint">
+            <button class="btn btn-outline-secondary ppm-icon-btn" type="button" onclick="regeneratePpmNo()" title="Generate Ulang Format" aria-label="Generate Ulang Format"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+          </div>
+          <p class="cwf-hint" id="ppmNoHint">Format: [No]/[Site]/[Divisi]/[Bulan]/[Tahun]</p>
         </div>
-        <div>
-            <span class="badge px-3 py-2 rounded-pill font-monospace" style="background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; font-size: 0.8rem;">
-                <i class="bi bi-shield-check me-1"></i>RP - JT - 115 (Rev. 01)
-            </span>
+        <div class="cwf-field">
+          <label class="jt-label" for="request_date">Tanggal Pengajuan<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="date" class="form-control" name="request_date" id="request_date" value="{{ today_str }}" required onchange="regeneratePpmNo()">
         </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="site_id">Proyek / Site Tujuan<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" name="site_id" id="site_id" required onchange="onSiteChange()">
+            {% for s in sites %}
+            <option value="{{ s.id }}" data-project-code="{{ s.project_code or '' }}" data-name="{{ s.name }}" {% if selected_site and selected_site.id == s.id %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="project_code">Kode Proyek</label>
+          <input type="text" class="form-control jt-code" name="project_code" id="project_code" value="{{ selected_site.project_code if selected_site else '' }}" placeholder="I26.0204.0001">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="category_division">Kategori / Divisi<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" name="category_division" id="category_division" required onchange="regeneratePpmNo()">
+            <option value="OT" selected>OT - Operasional / Other</option>
+            <option value="Cons">Cons - Consumables</option>
+            <option value="FA">FA - Fire Alarm</option>
+            <option value="ME">ME - Mechanical Electrical</option>
+            <option value="EL">EL - Electrical</option>
+            <option value="HVAC">HVAC - Chiller / Pendingin</option>
+          </select>
+        </div>
+      </div>
     </div>
+  </section>
 
-    <form method="POST" action="{{ url_for('ppm.create') }}" id="ppmForm">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <input type="hidden" name="is_draft" id="is_draft_input" value="0"/>
-        <input type="hidden" name="requester_signature" id="requester_signature_input" value=""/>
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_route">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-truck"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_route">2. Jalur Distribusi &amp; Pengiriman Material</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="ppm-routes" role="radiogroup" aria-labelledby="sec_route">
+        <label class="ppm-route-opt">
+          <input type="radio" name="delivery_type" value="DIRECT_SITE" class="visually-hidden" checked onchange="updateDeliveryUI()">
+          <span class="ppm-route active" id="card_direct">
+            <span class="ppm-route-icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+            <span class="ppm-route-text">
+              <span class="ppm-route-title">Langsung ke Site Proyek</span>
+              <span class="jt-badge tone-brand">Direct</span>
+              <span class="ppm-route-desc">Material dari vendor langsung dikirimkan ke lokasi site tujuan tanpa mampir ke gudang pusat.</span>
+            </span>
+          </span>
+        </label>
+        <label class="ppm-route-opt">
+          <input type="radio" name="delivery_type" value="VIA_JTI" class="visually-hidden" onchange="updateDeliveryUI()">
+          <span class="ppm-route" id="card_jti">
+            <span class="ppm-route-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+            <span class="ppm-route-text">
+              <span class="ppm-route-title">Masuk Gudang / Workshop JTI Dulu</span>
+              <span class="jt-badge tone-brand">QC &amp; Staging</span>
+              <span class="ppm-route-desc">Barang masuk ke Kantor/Workshop JTI Pusat terlebih dahulu untuk pemeriksaan QC sebelum dikirim ke Site.</span>
+            </span>
+          </span>
+        </label>
+      </div>
+    </div>
+  </section>
 
-        <!-- 1. Header Information -->
-        <div class="form-card p-4">
-            <div class="section-header">
-                <span class="p-1 rounded-2" style="background-color: #eef2ff; color: #4f46e5;">
-                    <i class="bi bi-info-circle-fill"></i>
-                </span>
-                <span>1. Data Proyek & Nomor Permintaan</span>
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_items">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-box-seam-fill"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_items">3. Rincian Material yang Diajukan</h2></div>
+    </header>
+    <div class="cwf-sec-body ppm-items-body">
+      <div class="ppm-items-tools">
+        <span class="jt-count" id="itemCountBadge" aria-live="polite">1 Baris Material</span>
+        <button type="button" class="btn btn-primary" onclick="addNewRow()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah Baris</button>
+      </div>
+
+      <datalist id="commonUnitsList">
+        <option value="Pcs">
+        <option value="Set">
+        <option value="Box">
+        <option value="Roll">
+        <option value="Meter">
+        <option value="Batang">
+        <option value="Lembar">
+        <option value="Liter">
+        <option value="Unit">
+        <option value="Kg">
+        <option value="Can">
+        <option value="Pack">
+      </datalist>
+
+      <div class="ppm-items-wrap">
+        <table class="ppm-items" id="itemsTable">
+          <thead>
+            <tr>
+              <th scope="col" class="ppm-c-no">No</th>
+              <th scope="col" class="ppm-c-name">Nama Material<span class="cwf-req" aria-hidden="true"> *</span></th>
+              <th scope="col" class="ppm-c-size">Ukuran / Kapasitas</th>
+              <th scope="col" class="ppm-c-spec">Spesifikasi &amp; Merk</th>
+              <th scope="col" class="ppm-c-qty">Qty<span class="cwf-req" aria-hidden="true"> *</span></th>
+              <th scope="col" class="ppm-c-unit">Satuan</th>
+              <th scope="col" class="ppm-c-date">Target Datang</th>
+              <th scope="col" class="ppm-c-stock">Stok Gudang</th>
+              <th scope="col" class="ppm-c-notes">Keterangan</th>
+              <th scope="col" class="ppm-c-del"><span class="visually-hidden">Hapus</span>#</th>
+            </tr>
+          </thead>
+          <tbody id="itemsTableBody">
+            {{ item_row(1) }}
+          </tbody>
+        </table>
+      </div>
+      <template id="ppmRowTpl">{{ item_row(0) }}</template>
+
+      <button type="button" class="ppm-add-dashed" onclick="addNewRow()"><i class="bi bi-plus-circle-fill" aria-hidden="true"></i>Tambah Baris Material Lainnya</button>
+    </div>
+  </section>
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_sign">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-pen-fill"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_sign">4. Pertanggungjawaban &amp; Tanda Tangan Digital Pemohon (Wajib)</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="ppm-sign">
+        <div class="ppm-sign-info">
+          <div class="ppm-person">
+            <span class="ppm-avatar" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+            <div class="ppm-person-text">
+              <strong class="ppm-person-name">{{ current_user.name }}</strong>
+              <span class="ppm-person-meta">NRP: <span class="jt-code">{{ current_user.nrp }}</span> • Role: <span class="jt-badge tone-mute">{{ current_user.role }}</span></span>
+              <span class="ppm-person-oath"><i class="bi bi-shield-check" aria-hidden="true"></i>Bertanggung jawab penuh atas kebenaran spesifikasi &amp; kuantitas material yang diajukan.</span>
             </div>
-            
-            <div class="row g-3 mb-3">
-                <div class="col-md-3">
-                    <label class="form-label text-dark small fw-bold mb-1">Nomor PPM *</label>
-                    <div class="input-group input-group-sm">
-                        <input type="text" class="form-control fw-bold font-monospace bg-light border" name="requisition_no" id="requisition_no" value="{{ initial_ppm_no }}" required placeholder="001/MRT/OT/IX/2026">
-                        <button class="btn btn-outline-secondary" type="button" onclick="regeneratePpmNo()" title="Generate Ulang Format"><i class="bi bi-arrow-clockwise"></i></button>
-                    </div>
-                    <small class="text-muted" style="font-size: 0.72rem;">Format: [No]/[Site]/[Divisi]/[Bulan]/[Tahun]</small>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label text-dark small fw-bold mb-1">Tanggal Pengajuan *</label>
-                    <input type="date" class="form-control form-control-sm" name="request_date" id="request_date" value="{{ today_str }}" required onchange="regeneratePpmNo()">
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label text-dark small fw-bold mb-1">Proyek / Site Tujuan *</label>
-                    <select class="form-select form-select-sm" name="site_id" id="site_id" required onchange="onSiteChange()">
-                        {% for s in sites %}
-                        <option value="{{ s.id }}" data-project-code="{{ s.project_code or '' }}" data-name="{{ s.name }}" {% if selected_site and selected_site.id == s.id %}selected{% endif %}>
-                            {{ s.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label text-dark small fw-bold mb-1">Kode Proyek</label>
-                    <input type="text" class="form-control form-control-sm bg-light font-monospace" name="project_code" id="project_code" value="{{ selected_site.project_code if selected_site else '' }}" placeholder="I26.0204.0001">
-                </div>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label text-dark small fw-bold mb-1">Kategori / Divisi *</label>
-                    <select class="form-select form-select-sm" name="category_division" id="category_division" required onchange="regeneratePpmNo()">
-                        <option value="OT" selected>OT - Operasional / Other</option>
-                        <option value="Cons">Cons - Consumables</option>
-                        <option value="FA">FA - Fire Alarm</option>
-                        <option value="ME">ME - Mechanical Electrical</option>
-                        <option value="EL">EL - Electrical</option>
-                        <option value="HVAC">HVAC - Chiller / Pendingin</option>
-                    </select>
-                </div>
-            </div>
+          </div>
+          <p class="ppm-sign-help"><i class="bi bi-info-circle" aria-hidden="true"></i>Goreskan tanda tangan Anda pada kanvas di samping menggunakan jari/stylus (layar sentuh) atau mouse. Tanda tangan ini akan dicetak otomatis pada dokumen resmi <strong>RP - JT - 115</strong>.</p>
         </div>
-
-        <!-- 2. Delivery Route / Jalur Pengiriman -->
-        <div class="form-card p-4">
-            <div class="section-header">
-                <span class="p-1 rounded-2" style="background-color: #eef2ff; color: #4f46e5;">
-                    <i class="bi bi-truck"></i>
-                </span>
-                <span>2. Jalur Distribusi & Pengiriman Material</span>
-            </div>
-            
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="d-block h-100">
-                        <input type="radio" name="delivery_type" value="DIRECT_SITE" class="d-none" checked onchange="updateDeliveryUI()">
-                        <div class="delivery-radio-card active" id="card_direct">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="bg-primary-subtle text-primary p-3 rounded-circle fs-4 flex-shrink-0">
-                                    <i class="bi bi-geo-alt-fill"></i>
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <h6 class="fw-bold mb-0 text-dark">Langsung ke Site Proyek</h6>
-                                        <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">Direct</span>
-                                    </div>
-                                    <p class="small text-muted mb-0">Material dari vendor langsung dikirimkan ke lokasi site tujuan tanpa mampir ke gudang pusat.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </label>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="d-block h-100">
-                        <input type="radio" name="delivery_type" value="VIA_JTI" class="d-none" onchange="updateDeliveryUI()">
-                        <div class="delivery-radio-card" id="card_jti">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="bg-light text-secondary border p-3 rounded-circle fs-4 flex-shrink-0">
-                                    <i class="bi bi-building"></i>
-                                </div>
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <h6 class="fw-bold mb-0 text-dark">Masuk Gudang / Workshop JTI Dulu</h6>
-                                        <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">QC & Staging</span>
-                                    </div>
-                                    <p class="small text-muted mb-0">Barang masuk ke Kantor/Workshop JTI Pusat terlebih dahulu untuk pemeriksaan QC sebelum dikirim ke Site.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </label>
-                </div>
-            </div>
+        <div class="ppm-sign-pad">
+          <div class="ppm-sign-head">
+            <span class="jt-label" id="sigLabel">Goreskan Tanda Tangan di Sini<span class="cwf-req" aria-hidden="true"> *</span></span>
+            <button type="button" class="btn btn-outline-danger ppm-sign-clear" onclick="clearSignature()"><i class="bi bi-eraser" aria-hidden="true"></i>Hapus / Ulangi</button>
+          </div>
+          <div class="ppm-pad" id="signatureContainer">
+            <canvas id="signaturePad" class="ppm-pad-canvas" role="img" aria-labelledby="sigLabel"></canvas>
+          </div>
+          <small id="signatureWarning" class="ppm-sign-warn d-none" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>Tanda tangan digital belum diisi!</small>
         </div>
+      </div>
+    </div>
+  </section>
 
-        <!-- 3. Dynamic Material Items Table -->
-        <div class="form-card p-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="p-1 rounded-2" style="background-color: #eef2ff; color: #4f46e5;">
-                        <i class="bi bi-box-seam-fill"></i>
-                    </span>
-                    <h6 class="fw-bold text-dark mb-0">3. Rincian Material yang Diajukan</h6>
-                    <span class="badge px-2.5 py-1 rounded-pill" style="background-color: #eef2ff; color: #4f46e5; font-size: 0.75rem;" id="itemCountBadge">1 Baris Material</span>
-                </div>
-                <button type="button" class="btn btn-sm btn-primary-gradient rounded-pill px-3 shadow-sm" onclick="addNewRow()">
-                    <i class="bi bi-plus-lg me-1"></i> Tambah Baris
-                </button>
-            </div>
-
-            <!-- Common Units Datalist -->
-            <datalist id="commonUnitsList">
-                <option value="Pcs">
-                <option value="Set">
-                <option value="Box">
-                <option value="Roll">
-                <option value="Meter">
-                <option value="Batang">
-                <option value="Lembar">
-                <option value="Liter">
-                <option value="Unit">
-                <option value="Kg">
-                <option value="Can">
-                <option value="Pack">
-            </datalist>
-
-            <div class="items-card-table mb-3">
-                <div class="table-responsive">
-                    <table class="table-items" id="itemsTable">
-                        <thead>
-                            <tr>
-                                <th style="width: 45px;" class="text-center">No</th>
-                                <th style="min-width: 220px;">Nama Material <span class="text-danger">*</span></th>
-                                <th style="min-width: 140px;">Ukuran / Kapasitas</th>
-                                <th style="min-width: 200px;">Spesifikasi & Merk</th>
-                                <th style="width: 85px;" class="text-center">Qty <span class="text-danger">*</span></th>
-                                <th style="width: 95px;" class="text-center">Satuan</th>
-                                <th style="width: 135px;">Target Datang</th>
-                                <th style="width: 105px;" class="text-center">Stok Gudang</th>
-                                <th style="min-width: 160px;">Keterangan</th>
-                                <th style="width: 45px;" class="text-center">#</th>
-                            </tr>
-                        </thead>
-                        <tbody id="itemsTableBody">
-                            <!-- Initial Row 1 -->
-                            <tr class="item-row" data-row-index="0">
-                                <td class="text-center">
-                                    <span class="row-number-badge row-number">1</span>
-                                </td>
-                                <td>
-                                    <input type="text" name="item_name[]" class="form-control form-control-table item-name-input" placeholder="Ketik nama material..." required>
-                                    <input type="hidden" name="part_id[]" class="item-part-id" value="">
-                                </td>
-                                <td>
-                                    <input type="text" name="size_capacity[]" class="form-control form-control-table" placeholder="Contoh: 14'' S2, 2''/4''">
-                                </td>
-                                <td>
-                                    <input type="text" name="spec_brand[]" class="form-control form-control-table" placeholder="Contoh: TEKIRO / Krisbow">
-                                </td>
-                                <td>
-                                    <input type="number" step="any" min="0.1" name="quantity[]" class="form-control form-control-table text-center fw-bold" value="1" required>
-                                </td>
-                                <td>
-                                    <input type="text" name="unit[]" list="commonUnitsList" class="form-control form-control-table text-center item-unit-input" value="Pcs" placeholder="Pcs">
-                                </td>
-                                <td>
-                                    <input type="date" name="target_date[]" class="form-control form-control-table">
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-light text-secondary border stock-badge px-2 py-1.5 rounded-pill" style="font-size: 0.75rem;">
-                                        <i class="bi bi-box-seam me-1"></i><span class="stock-val">0</span>
-                                    </span>
-                                </td>
-                                <td>
-                                    <input type="text" name="notes[]" class="form-control form-control-table" placeholder="Catatan/peruntukan">
-                                </td>
-                                <td class="text-center">
-                                    <button type="button" class="btn-delete-row" onclick="removeRow(this)" title="Hapus Baris">
-                                        <i class="bi bi-trash3-fill"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <button type="button" class="btn-add-dashed w-100 py-2.5 rounded-3 d-flex align-items-center justify-content-center gap-2" onclick="addNewRow()">
-                <i class="bi bi-plus-circle-fill"></i>
-                <span>Tambah Baris Material Lainnya</span>
-            </button>
-        </div>
-
-        <!-- 4. Mandatory Digital Signature / Pertanggungjawaban -->
-        <div class="form-card p-4">
-            <div class="section-header">
-                <span class="p-1 rounded-2" style="background-color: #eef2ff; color: #4f46e5;">
-                    <i class="bi bi-pen-fill"></i>
-                </span>
-                <span>4. Pertanggungjawaban & Tanda Tangan Digital Pemohon (Wajib)</span>
-            </div>
-
-            <div class="row align-items-center g-4">
-                <div class="col-lg-7">
-                    <div class="p-3 bg-light rounded-4 border mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="text-white p-3 rounded-circle fs-4 flex-shrink-0" style="background: linear-gradient(135deg, #4f46e5, #4338ca);">
-                                <i class="bi bi-person-badge"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-1 text-dark">{{ current_user.name }}</h6>
-                                <div class="text-muted small">NRP: <span class="font-monospace fw-bold">{{ current_user.nrp }}</span> • Role: <span class="badge bg-secondary rounded-pill">{{ current_user.role }}</span></div>
-                                <div class="text-success small mt-1 fw-semibold"><i class="bi bi-shield-check me-1"></i>Bertanggung jawab penuh atas kebenaran spesifikasi & kuantitas material yang diajukan.</div>
-                            </div>
-                        </div>
-                    </div>
-                    <p class="text-muted small mb-0">
-                        <i class="bi bi-info-circle me-1"></i>Goreskan tanda tangan Anda pada kanvas di samping menggunakan jari/stylus (layar sentuh) atau mouse. Tanda tangan ini akan dicetak otomatis pada dokumen resmi <strong>RP - JT - 115</strong>.
-                    </p>
-                </div>
-
-                <div class="col-lg-5">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label text-dark small fw-bold mb-0">Goreskan Tanda Tangan di Sini *</label>
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 rounded-pill" onclick="clearSignature()" style="font-size: 0.75rem;">
-                            <i class="bi bi-eraser me-1"></i> Hapus / Ulangi
-                        </button>
-                    </div>
-
-                    <div class="signature-pad-container" id="signatureContainer">
-                        <canvas id="signaturePad" class="signature-pad-canvas"></canvas>
-                    </div>
-                    <small id="signatureWarning" class="text-danger d-none mt-1" style="font-size: 0.75rem;">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Tanda tangan digital belum diisi!
-                    </small>
-                </div>
-            </div>
-        </div>
-
-        <!-- 5. Submit Controls -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
-            <a href="{{ url_for('ppm.index') }}" class="btn btn-light border rounded-pill px-4">
-                <i class="bi bi-x me-1"></i> Batal
-            </a>
-            
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold text-secondary" onclick="submitForm(true)">
-                    <i class="bi bi-save me-1"></i> Simpan sebagai Draft
-                </button>
-                <button type="button" class="btn btn-primary-gradient rounded-pill px-5 fw-bold" onclick="submitForm(false)">
-                    <i class="bi bi-send-check me-1"></i> Ajukan PPM (Submit)
-                </button>
-            </div>
-        </div>
-    </form>
-</div>
+  <div class="cwf-actions ppm-create-bar">
+    <a href="{{ url_for('ppm.index') }}" class="btn btn-outline-secondary ppm-bar-cancel" title="Batal"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="ppm-bar-text">Batal</span></a>
+    <div class="cwf-actions-btns">
+      <button type="button" class="btn btn-outline-secondary ppm-bar-draft" onclick="submitForm(true)"><i class="bi bi-save" aria-hidden="true"></i>Simpan sebagai Draft</button>
+      <button type="button" class="btn btn-primary ppm-bar-submit" onclick="submitForm(false)"><i class="bi bi-send-check" aria-hidden="true"></i>Ajukan PPM (Submit)</button>
+    </div>
+  </div>
+</form>
 
 <script>
 let rowCount = 1;
@@ -513,7 +227,7 @@ document.addEventListener("DOMContentLoaded", function() {
 function initSignatureCanvas() {
     canvas = document.getElementById('signaturePad');
     ctx = canvas.getContext('2d');
-    
+
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
         canvas.width = rect.width;
@@ -534,7 +248,7 @@ function initSignatureCanvas() {
         ctx.beginPath();
         ctx.moveTo(pos.x, pos.y);
     });
-    
+
     canvas.addEventListener('mousemove', (e) => {
         if (!isDrawing) return;
         const pos = getPos(e);
@@ -629,47 +343,9 @@ function regeneratePpmNo() {
 function addNewRow() {
     rowCount++;
     const tbody = document.getElementById('itemsTableBody');
-    const newTr = document.createElement('tr');
-    newTr.className = 'item-row';
+    // baris baru disalin dari <template id="ppmRowTpl"> (markup sama dengan baris pertama)
+    const newTr = document.getElementById('ppmRowTpl').content.firstElementChild.cloneNode(true);
     newTr.dataset.rowIndex = rowCount - 1;
-
-    newTr.innerHTML = `
-        <td class="text-center">
-            <span class="row-number-badge row-number">${rowCount}</span>
-        </td>
-        <td>
-            <input type="text" name="item_name[]" class="form-control form-control-table item-name-input" placeholder="Ketik nama material..." required>
-            <input type="hidden" name="part_id[]" class="item-part-id" value="">
-        </td>
-        <td>
-            <input type="text" name="size_capacity[]" class="form-control form-control-table" placeholder="Contoh: 14'' S2, 2''/4''">
-        </td>
-        <td>
-            <input type="text" name="spec_brand[]" class="form-control form-control-table" placeholder="Contoh: TEKIRO / Krisbow">
-        </td>
-        <td>
-            <input type="number" step="any" min="0.1" name="quantity[]" class="form-control form-control-table text-center fw-bold" value="1" required>
-        </td>
-        <td>
-            <input type="text" name="unit[]" list="commonUnitsList" class="form-control form-control-table text-center item-unit-input" value="Pcs" placeholder="Pcs">
-        </td>
-        <td>
-            <input type="date" name="target_date[]" class="form-control form-control-table">
-        </td>
-        <td class="text-center">
-            <span class="badge bg-light text-secondary border stock-badge px-2 py-1.5 rounded-pill" style="font-size: 0.75rem;">
-                <i class="bi bi-box-seam me-1"></i><span class="stock-val">0</span>
-            </span>
-        </td>
-        <td>
-            <input type="text" name="notes[]" class="form-control form-control-table" placeholder="Catatan/peruntukan">
-        </td>
-        <td class="text-center">
-            <button type="button" class="btn-delete-row" onclick="removeRow(this)" title="Hapus Baris">
-                <i class="bi bi-trash3-fill"></i>
-            </button>
-        </td>
-    `;
     tbody.appendChild(newTr);
     renumberRows();
 
@@ -711,7 +387,7 @@ function submitForm(isDraft) {
             alert("Tanda tangan digital pemohon wajib diisi sebagai bukti pertanggungjawaban!");
             return;
         }
-        
+
         const sigData = canvas.toDataURL('image/png');
         document.getElementById('requester_signature_input').value = sigData;
     } else {

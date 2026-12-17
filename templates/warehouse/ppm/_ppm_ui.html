@@ -1,0 +1,30 @@
+{#- Potongan tampilan bersama halaman PPM (daftar dan detail). Gaya: ppm-* di frontend/src/surface-ppm.css. -#}
+
+{#- Lencana status lifecycle. Label sama dengan template lama: daftar (bawaan) dan detail (detail=True) memang beda kata. -#}
+{% macro ppm_status(status, detail=False) -%}
+{%- set m = {
+  'Draft': ('mute', 'lock-fill', 'Draft (Privat)'),
+  'Submitted': ('info', None, 'Menunggu SPV'),
+  'Approved': ('warn', None, 'Disetujui SPV'),
+  'Purchasing': ('violet', None, 'Proses PO'),
+  'Arrived_JTI': ('orange', None, 'Tiba di JTI (QC)'),
+  'Shipped_to_Site': ('orange', None, 'Kirim ke Site'),
+  'Received_Site': ('ok', None, 'Diterima di Site'),
+  'On_Hold': ('warn', 'pause-circle-fill', 'On Hold'),
+  'Rejected': ('bad', None, 'Ditolak'),
+} -%}
+{%- if detail -%}
+{%- set m = dict(m, Purchasing=('violet', None, 'Proses Purchasing'), Shipped_to_Site=('orange', None, 'Dalam Pengiriman'), Received_Site=('ok', 'check2-all', 'Diterima di Site'), On_Hold=('warn', 'pause-circle-fill', 'On Hold (Ditahan)')) -%}
+{%- endif -%}
+{%- set tone, icon, label = m.get(status, ('mute', None, status)) -%}
+<span class="jt-badge tone-{{ tone }}">{% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i>{% else %}<span class="jt-dot" aria-hidden="true"></span>{% endif %}{{ label }}</span>
+{%- endmacro %}
+
+{#- Lencana jalur pengiriman. -#}
+{% macro ppm_route(delivery_type) -%}
+{%- if delivery_type == 'DIRECT_SITE' -%}
+<span class="jt-badge tone-ok"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Langsung ke Site</span>
+{%- else -%}
+<span class="jt-badge tone-warn"><i class="bi bi-building" aria-hidden="true"></i>Transit Gudang JTI</span>
+{%- endif -%}
+{%- endmacro %}
