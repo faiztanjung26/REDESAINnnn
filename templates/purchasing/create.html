@@ -1,48 +1,61 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('purchasing.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to POs</a>
+{#
+  Buat Purchase Order (rute purchasing.create_po). Konteks: vendors, sites.
+  Field POST: po_number, vendor_id (wajib), site_id (wajib), csrf_token. Form cwf sempit (cwf--narrow) + bilah simpan menempel.
+  Gaya: cwf-* (surface-wo-form.css), pur-* (surface-purchasing.css).
+#}
+
+{% block title %}Create Purchase Order · Purchasing · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{{ page_head('Create Purchase Order', keep_title=True, back_url=url_for('purchasing.index'), back_label='Back to POs') }}
 {% endblock %}
 
 {% block content %}
-<div class="card shadow-sm border-0 mx-auto" style="max-width: 600px;">
-    <div class="card-header bg-white">
-        <h4 class="mb-0">Create Purchase Order</h4>
+<script>document.body.classList.add('jt-task-page');</script>
+<form action="{{ url_for('purchasing.create_po') }}" method="POST" class="cwf cwf--narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_po">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-cart"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_po">Purchase Order</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-field">
+        <label class="jt-label" for="po_number">PO Number</label>
+        <input type="text" class="form-control" id="po_number" name="po_number" placeholder="e.g. PO-12345" aria-describedby="po_number_hint">
+        <p class="cwf-hint" id="po_number_hint">Auto-generated if empty</p>
+      </div>
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="vendor_id">Vendor<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" id="vendor_id" name="vendor_id" required>
+            <option value="">-- Select Vendor --</option>
+            {% for vendor in vendors %}
+            <option value="{{ vendor.id }}">{{ vendor.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="site_id">Ship To Site<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <select class="form-select" id="site_id" name="site_id" required>
+            <option value="">-- Select Site --</option>
+            {% for site in sites %}
+            <option value="{{ site.id }}">{{ site.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
     </div>
-    <div class="card-body">
-        <form action="{{ url_for('purchasing.create_po') }}" method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">PO Number (Auto-generated if empty)</label>
-                <input type="text" class="form-control" name="po_number" placeholder="e.g. PO-12345">
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">Vendor *</label>
-                <select class="form-select" name="vendor_id" required>
-                    <option value="">-- Select Vendor --</option>
-                    {% for vendor in vendors %}
-                        <option value="{{ vendor.id }}">{{ vendor.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            
-            <div class="mb-4">
-                <label class="form-label small fw-bold text-muted">Ship To Site *</label>
-                <select class="form-select" name="site_id" required>
-                    <option value="">-- Select Site --</option>
-                    {% for site in sites %}
-                        <option value="{{ site.id }}">{{ site.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            
-            <hr>
-            <div class="text-end">
-                <a href="{{ url_for('purchasing.index') }}" class="btn btn-light me-2">Cancel</a>
-                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-cart"></i> Create PO</button>
-            </div>
-        </form>
+  </section>
+
+  <div class="cwf-actions">
+    <div class="cwf-actions-btns">
+      <a href="{{ url_for('purchasing.index') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-cart" aria-hidden="true"></i>Create PO</button>
     </div>
-</div>
+  </div>
+</form>
 {% endblock %}

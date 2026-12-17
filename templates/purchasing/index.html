@@ -1,69 +1,58 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head, empty_state %}
+{% from "purchasing/_pur_ui.html" import po_status %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('purchasing.create_po') }}" class="btn btn-sm btn-primary ms-1"><i class="bi bi-plus"></i> New Purchase Order</a>
-    <a href="{{ url_for('purchasing.vendors') }}" class="btn btn-sm btn-outline-secondary ms-1"><i class="bi bi-shop"></i> Vendors</a>
+{#
+  Daftar Purchase Order (rute purchasing.index). Konteks: pos.
+  Tabel jadi kartu di wadah sempit (container pur-list). Gaya: pur-* (frontend/src/surface-purchasing.css).
+#}
+
+{% block title %}Purchase Orders · Purchasing · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{% call page_head('Purchase Orders', keep_title=True) %}
+  <a href="{{ url_for('purchasing.create_po') }}" class="btn btn-primary ph-btn-main"><i class="bi bi-plus-lg" aria-hidden="true"></i>New Purchase Order</a>
+  <a href="{{ url_for('purchasing.vendors') }}" class="btn btn-outline-secondary" title="Vendors"><i class="bi bi-shop" aria-hidden="true"></i><span class="ph-btn-text">Vendors</span></a>
+{% endcall %}
 {% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="mb-0">Purchase Orders</h3>
-</div>
-
-<div class="card shadow-sm border-0">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped align-middle mb-0 text-nowrap">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 40px;"><input class="form-check-input" type="checkbox"></th>
-                        <th>PO Number</th>
-                        <th>Vendor</th>
-                        <th>Site</th>
-                        <th>Total Cost</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for po in pos %}
-                    <tr>
-                        <td><input class="form-check-input" type="checkbox"></td>
-                        <td>
-                            <a href="{{ url_for('purchasing.view_po', id=po.id) }}" class="fw-bold">{{ po.po_number }}</a>
-                            <br><small class="text-muted">{{ po.date_created.strftime('%b %d, %Y') }}</small>
-                        </td>
-                        <td>{{ po.vendor.name }}</td>
-                        <td><i class="bi bi-geo-alt text-muted small"></i> {{ po.site.name }}</td>
-                        <td class="fw-bold">${{ "%.2f"|format(po.total_cost) }}</td>
-                        <td>
-                            {% if po.status == 'Draft' %}
-                                <span class="badge bg-secondary">Draft</span>
-                            {% elif po.status == 'Submitted' %}
-                                <span class="badge bg-primary">Submitted</span>
-                            {% elif po.status == 'Receiving' %}
-                                <span class="badge bg-info text-dark">Receiving</span>
-                            {% elif po.status == 'Closed' %}
-                                <span class="badge bg-success">Closed</span>
-                            {% else %}
-                                <span class="badge bg-dark">{{ po.status }}</span>
-                            {% endif %}
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ url_for('purchasing.view_po', id=po.id) }}" class="btn btn-sm btn-outline-primary border-0"><i class="bi bi-eye"></i> View</a>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">No Purchase Orders found. Click "New Purchase Order" to start.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
-        <small class="text-muted">{{ pos|length }} POs found.</small>
-    </div>
-</div>
+<section class="jt-panel jt-panel--clip pur-wrap" aria-label="Purchase Orders">
+  <table class="ls-table pur-table">
+    <thead>
+      <tr>
+        <th scope="col" class="pur-td-check"><input class="form-check-input" type="checkbox" aria-label="Pilih semua PO"></th>
+        <th scope="col">PO Number</th>
+        <th scope="col">Vendor</th>
+        <th scope="col">Site</th>
+        <th scope="col" class="pur-num">Total Cost</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="pur-td-act">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for po in pos %}
+      <tr>
+        <td class="pur-td-check"><input class="form-check-input" type="checkbox" aria-label="Pilih {{ po.po_number }}"></td>
+        <th scope="row" class="pur-td-no">
+          <a href="{{ url_for('purchasing.view_po', id=po.id) }}" class="pur-no">{{ po.po_number }}</a>
+          <span class="pur-meta">{{ po.date_created.strftime('%b %d, %Y') }}</span>
+        </th>
+        <td class="pur-td-vendor" data-label="Vendor">{{ po.vendor.name }}</td>
+        <td class="pur-td-site" data-label="Site"><span class="pur-site"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ po.site.name }}</span></td>
+        <td class="pur-num pur-td-cost" data-label="Total Cost">${{ "%.2f"|format(po.total_cost) }}</td>
+        <td class="pur-td-status">{{ po_status(po.status) }}</td>
+        <td class="pur-td-act">
+          <a href="{{ url_for('purchasing.view_po', id=po.id) }}" class="btn btn-outline-primary pur-view"><i class="bi bi-eye" aria-hidden="true"></i>View</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr class="pur-row-empty">
+        <td colspan="7">{{ empty_state('cart', 'No Purchase Orders found.', 'Click "New Purchase Order" to start.') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="jt-panel-foot pur-foot">{{ pos|length }} POs found.</div>
+</section>
 {% endblock %}

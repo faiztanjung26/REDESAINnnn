@@ -22,6 +22,7 @@
 @import "./surface-assets.css";
 @import "./surface-warehouse.css";
 @import "./surface-ppm.css";
+@import "./surface-purchasing.css";
 
 @source "../../templates";
 @source "../../static/js";

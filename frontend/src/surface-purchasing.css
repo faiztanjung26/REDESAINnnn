@@ -1,0 +1,137 @@
+/* Purchasing (templates/purchasing/*): daftar PO, buat PO, detail PO, vendor.
+   Memakai pola bersama: page_head, jt-panel, ls-table, jt-badge, jt-empty, icon-btn, cwf-* (form). */
+@layer components {
+  /* ---------- bersama ---------- */
+  .pur-tile {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-ctl);
+    background: var(--tone-bg);
+    color: var(--tone-ink);
+    font-size: 1.125rem;
+  }
+  .pur-tile.is-sm { width: 2rem; height: 2rem; margin-right: 0.25rem; font-size: 0.9375rem; }
+  .pur-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pur-meta { display: block; margin-top: 0.125rem; color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 400; }
+  .pur-row-empty td { padding: 0 !important; }
+  .pur-empty { margin: 0; padding: 1.5rem 1.25rem; color: var(--color-ink-muted); text-align: center; }
+  .pur-table tbody th,
+  .pur-items tbody th,
+  .pur-vendors tbody th { font-weight: 400; }
+  .pur-td-act { width: 1%; text-align: right !important; white-space: nowrap; }
+  .jt-panel-title:has(.pur-tile) { display: flex; align-items: center; }
+
+  /* ---------- daftar PO ---------- */
+  .pur-wrap { container: pur-list / inline-size; }
+  .pur-table .pur-td-check { width: 1%; padding-right: 0; }
+  .pur-table .form-check-input { margin: 0; }
+  .pur-no { color: var(--jt-brand-text); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .pur-no:hover { text-decoration: underline; }
+  .pur-site { display: inline-flex; align-items: baseline; gap: 0.375rem; }
+  .pur-site i { color: var(--color-ink-muted); font-size: 0.75rem; }
+  .pur-td-cost { color: var(--color-ink); font-weight: 700; }
+  .pur-td-status { padding-left: 1.75rem !important; }
+  .pur-table .jt-badge { white-space: nowrap; }
+  .pur-view { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; white-space: nowrap; }
+  /* wadah sempit: tiap PO jadi kartu (centang disembunyikan, tidak punya fungsi di kartu) */
+  @container pur-list (max-width: 48rem) {
+    .pur-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .pur-table tbody tr:not(.pur-row-empty) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "no status" "vendor cost" "site site" "act act";
+      gap: 0.75rem 1rem;
+      padding: 1rem 1.25rem;
+    }
+    .pur-table tbody tr > :is(th, td) { padding: 0 !important; border: 0; }
+    .pur-table .pur-td-check { display: none; }
+    .pur-td-no { grid-area: no; }
+    .pur-td-no .pur-no { font-size: 0.9375rem; }
+    .pur-td-status { grid-area: status; justify-self: end; }
+    .pur-td-vendor { grid-area: vendor; }
+    .pur-td-cost { grid-area: cost; text-align: left !important; font-size: 0.9375rem; }
+    .pur-td-site { grid-area: site; }
+    .pur-table td.pur-td-act { grid-area: act; width: auto; }
+    .pur-view { justify-content: center; width: 100%; min-height: 2.75rem; }
+    .pur-table [data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.125rem; color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 400; }
+  }
+
+  /* ---------- buat PO ---------- */
+  .cwf.cwf--narrow { max-width: 45rem; }
+
+  /* ---------- detail PO ---------- */
+  .ph-title .jt-badge { margin-left: 0.625rem; font-size: 0.75rem; vertical-align: 0.35em; }
+  .pur-status-form { display: flex; align-items: center; gap: 0.625rem; margin: 0; }
+  .pur-status-label { color: var(--color-ink-muted); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+  .pur-status-form .form-select { width: auto; min-width: 9.5rem; min-height: 2.5rem; }
+  .pur-facts { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); margin: 0 0 1rem; }
+  .pur-fact {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .pur-fact-text { min-width: 0; }
+  .pur-fact dt { color: var(--color-ink-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.3; text-transform: uppercase; }
+  .pur-fact dd { margin: 0.125rem 0 0; color: var(--color-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .pur-fact.is-total dd { color: var(--color-ok-ink); font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  @media (min-width: 640px) { .pur-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .pur-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .pur-items-wrap { container: pur-items / inline-size; }
+  .pur-add { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; white-space: nowrap; }
+  .pur-part { display: inline-flex; align-items: baseline; gap: 0.5rem; color: var(--color-ink); font-weight: 600; }
+  .pur-part i { color: var(--color-ink-muted); }
+  .pur-it-part .pur-meta { margin-left: 1.5rem; }
+  .pur-it-total { color: var(--color-ink); font-weight: 700; }
+  .pur-items thead th:not(:first-child) { width: 8.5rem; }
+  @container pur-items (max-width: 36rem) {
+    .pur-items thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .pur-items tbody tr:not(.pur-row-empty) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem 1rem; padding: 0.875rem 1.25rem; }
+    .pur-items tbody tr > :is(th, td) { padding: 0 !important; border: 0; text-align: left !important; }
+    .pur-it-part { grid-column: 1 / -1; }
+    .pur-items [data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.125rem; color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 400; }
+  }
+  .pur-modal-body { display: flex; flex-direction: column; gap: 1rem; }
+  .pur-modal-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 576px) { .pur-modal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ---------- vendor ---------- */
+  .pur-vendor-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 992px) { .pur-vendor-layout { grid-template-columns: minmax(0, 1fr) 22.5rem; } }
+  .pur-vendors-wrap { container: pur-vendors / inline-size; }
+  .pur-v-name { color: var(--color-ink); font-weight: 600 !important; overflow-wrap: anywhere; }
+  .pur-v-name i { margin-right: 0.5rem; color: var(--color-ink-muted); }
+  .pur-v-contact { overflow-wrap: anywhere; white-space: pre-line; }
+  .pur-vendors .icon-btn.is-danger { color: var(--color-bad-ink); }
+  .pur-vendor-submit { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; }
+  @container pur-vendors (max-width: 36rem) {
+    .pur-vendors thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .pur-vendors tbody tr:not(.pur-row-empty) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      grid-template-areas: "name name act" "trade contact contact";
+      gap: 0.5rem 1rem;
+      padding: 0.875rem 1.25rem;
+    }
+    .pur-vendors tbody tr > :is(th, td) { padding: 0 !important; border: 0; }
+    .pur-v-name { grid-area: name; align-self: center; }
+    .pur-v-trade { grid-area: trade; }
+    .pur-v-contact { grid-area: contact; }
+    .pur-vendors td.pur-td-act { grid-area: act; width: auto; }
+    .pur-vendors [data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.125rem; color: var(--color-ink-muted); font-size: 0.75rem; }
+  }
+
+  @media (max-width: 768px) {
+    .pur-status-form { flex: 1 1 auto; }
+    .pur-status-form .form-select { flex: 1 1 auto; min-height: 2.75rem; font-size: 1rem; }
+    .pur-add { min-height: 2.75rem; }
+  }
+}

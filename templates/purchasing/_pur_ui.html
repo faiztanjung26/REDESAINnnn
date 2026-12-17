@@ -1,0 +1,13 @@
+{#-
+  Potongan UI Purchasing. Impor: {% from "purchasing/_pur_ui.html" import po_status %}
+  po_status(status, other=True): lencana status PO (Draft, Submitted, Receiving, Closed).
+  other=False: status di luar empat itu tidak ditampilkan (perilaku halaman detail lama).
+-#}
+{% macro po_status(status, other=True) -%}
+{%- set tones = {'Draft': 'mute', 'Submitted': 'brand', 'Receiving': 'info', 'Closed': 'ok'} -%}
+{%- if status in tones -%}
+<span class="jt-badge tone-{{ tones[status] }}">{{ status }}</span>
+{%- elif other -%}
+<span class="jt-badge tone-mute">{{ status }}</span>
+{%- endif -%}
+{%- endmacro %}

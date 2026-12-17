@@ -1,74 +1,76 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('purchasing.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to POs</a>
+{#
+  Vendor (rute purchasing.vendors). Konteks: vendors.
+  Tambah vendor: POST ke purchasing.vendors (name wajib, trade, contact_info). Hapus: POST ke purchasing.delete_vendor dengan confirm().
+  Tabel jadi kartu di wadah sempit (container pur-vendors). Gaya: pur-* (frontend/src/surface-purchasing.css).
+#}
+
+{% block title %}Vendors · Purchasing · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{{ page_head('Vendors', keep_title=True, back_url=url_for('purchasing.index'), back_label='Back to POs') }}
 {% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">Vendors</h4>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Name</th>
-                                <th>Trade</th>
-                                <th>Contact Info</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for vendor in vendors %}
-                            <tr>
-                                <td class="fw-bold"><i class="bi bi-shop text-muted me-2"></i>{{ vendor.name }}</td>
-                                <td>{{ vendor.trade or '-' }}</td>
-                                <td>{{ vendor.contact_info or '-' }}</td>
-                                <td class="text-end">
-                                    <form action="{{ url_for('purchasing.delete_vendor', id=vendor.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete vendor?');">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="4" class="text-center py-3 text-muted">No vendors added yet.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+<div class="pur-vendor-layout">
+  <section class="jt-panel jt-panel--clip pur-vendors-wrap" aria-labelledby="vendorListTitle">
+    <div class="jt-panel-head">
+      <h2 class="jt-panel-title" id="vendorListTitle"><span class="pur-tile tone-brand is-sm" aria-hidden="true"><i class="bi bi-shop"></i></span>Vendors <span class="jt-count">{{ vendors|length }}</span></h2>
     </div>
-    
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 bg-light">
-            <div class="card-body">
-                <h5 class="card-title mb-3">Add New Vendor</h5>
-                <form action="{{ url_for('purchasing.vendors') }}" method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Vendor Name *</label>
-                        <input type="text" class="form-control bg-white" name="name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Trade / Specialty</label>
-                        <input type="text" class="form-control bg-white" name="trade" placeholder="e.g. Electrical, Plumbing">
-                    </div>
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-muted">Contact Info</label>
-                        <textarea class="form-control bg-white" name="contact_info" rows="2"></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus"></i> Add Vendor</button>
-                </form>
-            </div>
-        </div>
-    </div>
+    <table class="ls-table pur-vendors">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Trade</th>
+          <th scope="col">Contact Info</th>
+          <th scope="col" class="pur-td-act">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vendor in vendors %}
+        <tr>
+          <th scope="row" class="pur-v-name"><i class="bi bi-shop" aria-hidden="true"></i>{{ vendor.name }}</th>
+          <td class="pur-v-trade" data-label="Trade">{{ vendor.trade or '-' }}</td>
+          <td class="pur-v-contact" data-label="Contact Info">{{ vendor.contact_info or '-' }}</td>
+          <td class="pur-td-act">
+            <form action="{{ url_for('purchasing.delete_vendor', id=vendor.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete vendor?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="icon-btn is-danger" title="Delete vendor" aria-label="Delete vendor {{ vendor.name }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr class="pur-row-empty">
+          <td colspan="4"><p class="pur-empty">No vendors added yet.</p></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="jt-panel cwf-sec pur-vendor-form" aria-labelledby="sec_vendor">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-plus-circle"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_vendor">Add New Vendor</h2></div>
+    </header>
+    <form action="{{ url_for('purchasing.vendors') }}" method="POST" class="cwf-sec-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="cwf-field">
+        <label class="jt-label" for="vendor_name">Vendor Name<span class="cwf-req" aria-hidden="true"> *</span></label>
+        <input type="text" class="form-control" id="vendor_name" name="name" required>
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="vendor_trade">Trade / Specialty</label>
+        <input type="text" class="form-control" id="vendor_trade" name="trade" placeholder="e.g. Electrical, Plumbing">
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="vendor_contact">Contact Info</label>
+        <textarea class="form-control" id="vendor_contact" name="contact_info" rows="2"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary pur-vendor-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Vendor</button>
+    </form>
+  </section>
 </div>
 {% endblock %}
