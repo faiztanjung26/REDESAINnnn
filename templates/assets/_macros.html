@@ -1,0 +1,45 @@
+{#
+  Makro tampilan halaman Assets. Impor: {% from "assets/_macros.html" import asset_status, asset_item, pager %}
+  Gaya: frontend/src/surface-assets.css (as-*).
+#}
+
+{#- Lencana status aset: Online hijau, Offline merah, Standby abu, selain itu (In Repair, dll.) kuning. -#}
+{% macro asset_status(s) -%}
+{%- if s -%}
+<span class="jt-badge tone-{{ {'Online': 'ok', 'Offline': 'bad', 'Standby': 'mute'}.get(s, 'warn') }}"><span class="jt-dot" aria-hidden="true"></span>{{ s }}</span>
+{%- else -%}
+<span class="text-muted">&mdash;</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- Satu baris aset di Tree Explorer: seluruh baris menuju halaman detail. -#}
+{% macro asset_item(asset) -%}
+<li>
+  <a class="as-item" href="{{ url_for('assets.view', id=asset.id) }}">
+    <span class="as-item-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+    <span class="as-item-text">
+      <span class="as-item-name">{{ asset.name }}</span>
+      <span class="as-item-meta"><span class="jt-code">{{ asset.code }}</span>{% if asset.category %}<span aria-hidden="true">&middot;</span>{{ asset.category.name }}{% endif %}</span>
+    </span>
+    {{ asset_status(asset.status) }}
+    <i class="bi bi-chevron-right as-item-go" aria-hidden="true"></i>
+  </a>
+</li>
+{%- endmacro %}
+
+{#- Penomoran halaman Flask-SQLAlchemy; args = argumen url_for selain page. -#}
+{% macro pager(p, args) -%}
+<nav class="as-pager" aria-label="Page navigation">
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item{% if not p.has_prev %} disabled{% endif %}"><a class="page-link" href="{{ url_for('assets.index', page=p.prev_num if p.has_prev else 1, **args) }}">Previous</a></li>
+    {%- for page_num in p.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {%- if page_num %}
+    <li class="page-item{% if page_num == p.page %} active{% endif %}"><a class="page-link" href="{{ url_for('assets.index', page=page_num, **args) }}"{% if page_num == p.page %} aria-current="page"{% endif %}>{{ page_num }}</a></li>
+    {%- else %}
+    <li class="page-item disabled"><span class="page-link">...</span></li>
+    {%- endif %}
+    {%- endfor %}
+    <li class="page-item{% if not p.has_next %} disabled{% endif %}"><a class="page-link" href="{{ url_for('assets.index', page=p.next_num if p.has_next else 1, **args) }}">Next</a></li>
+  </ul>
+</nav>
+{%- endmacro %}

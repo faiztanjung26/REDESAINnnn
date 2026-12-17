@@ -1,15 +1,13 @@
-<div class="row">
-    <div class="col-md-5">
-        <h5 class="fw-bold text-primary mb-4 border-bottom pb-2">Valuation</h5>
-        <div class="card shadow-sm border-0 bg-light">
-            <div class="card-body">
-                <h6 class="text-muted text-uppercase mb-2">Estimated Replacement Value</h6>
-                <h2 class="fw-bold text-success mb-3">${{ "%.2f"|format(asset.replacement_value|float) }}</h2>
-                <button class="btn btn-sm btn-outline-secondary w-100" data-bs-toggle="modal" data-bs-target="#updateValueModal"><i class="bi bi-currency-dollar"></i> Update Value</button>
-            </div>
-        </div>
-        
-        <!-- Modal Update Value -->
+{# Tab Purchasing: nilai penggantian (modal #updateValueModal) dan riwayat PO. #}
+<div class="as-purch">
+  <section class="as-purch-val" aria-labelledby="valTitle">
+    <h2 class="as-sec-title" id="valTitle">Valuation</h2>
+    <div class="as-card as-value">
+      <span class="as-value-label">Estimated Replacement Value</span>
+      <strong class="as-value-num">${{ "%.2f"|format(asset.replacement_value|float) }}</strong>
+      <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#updateValueModal"><i class="bi bi-currency-dollar" aria-hidden="true"></i>Update Value</button>
+    </div>
+    <!-- Modal Update Value -->
         <div class="modal fade" id="updateValueModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-sm">
                 <div class="modal-content">
@@ -30,27 +28,19 @@
                 </div>
             </div>
         </div>
+  </section>
+  <section aria-labelledby="poTitle">
+    <h2 class="as-sec-title" id="poTitle">Purchase Receipts &amp; History</h2>
+    <p class="as-note">Purchase Orders tracking this asset or containing components for this asset.</p>
+    <div class="as-scroll as-card as-card--flush">
+      <table class="ls-table as-ptable">
+        <thead>
+          <tr><th scope="col">PO #</th><th scope="col">Vendor</th><th scope="col">Date</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" class="as-td-empty">Purchasing integration is module-dependent.</td></tr>
+        </tbody>
+      </table>
     </div>
-    
-    <div class="col-md-7">
-        <h5 class="fw-bold text-primary mb-4 border-bottom pb-2">Purchase Receipts & History</h5>
-        <p class="text-muted small">Purchase Orders tracking this asset or containing components for this asset.</p>
-        
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <!-- Using placeholder for now since Purchase Orders are mostly linked via parts or direct project assignment -->
-                <thead class="table-light">
-                    <tr>
-                        <th>PO #</th>
-                        <th>Vendor</th>
-                        <th>Date</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td colspan="4" class="text-center text-muted py-4 fst-italic">Purchasing integration is module-dependent.</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+  </section>
 </div>

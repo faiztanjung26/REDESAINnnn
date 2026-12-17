@@ -1,49 +1,44 @@
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-    <h5 class="fw-bold text-primary mb-0">Associated Businesses & Vendors</h5>
-    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addBusinessModal"><i class="bi bi-building-add"></i> Link Vendor</button>
+{% from "_ui/macros.html" import empty_state %}
+{% set biz_rows = asset.businesses.all() %}
+<div class="as-pane-head">
+  <h2 class="as-sec-title">Associated Businesses &amp; Vendors</h2>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBusinessModal"><i class="bi bi-building-add" aria-hidden="true"></i>Link Vendor</button>
 </div>
-
-<div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Vendor</th>
-                <th>Supplier Part #</th>
-                <th>Catalog Ref</th>
-                <th>Price</th>
-                <th>Preferred</th>
-                <th class="text-end">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for b in asset.businesses %}
-            <tr>
-                <td class="fw-bold">{{ b.vendor.name }}</td>
-                <td>{{ b.supplier_part_number or '-' }}</td>
-                <td>{{ b.catalog or '-' }}</td>
-                <td>${{ b.price }}</td>
-                <td>
-                    {% if b.is_preferred %}
-                    <span class="badge bg-success"><i class="bi bi-star-fill"></i> Preferred</span>
-                    {% else %}
-                    <span class="text-muted">-</span>
-                    {% endif %}
-                </td>
-                <td class="text-end">
-                    <form action="{{ url_for('assets.remove_business', id=b.id) }}" method="POST" class="d-inline">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Unlink this vendor?');"><i class="bi bi-trash"></i></button>
-                    </form>
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="6" class="text-center text-muted py-4">No vendors associated with this asset yet.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+{% if biz_rows %}
+<div class="as-scroll">
+  <table class="ls-table as-ptable">
+    <thead>
+      <tr>
+        <th scope="col">Vendor</th>
+        <th scope="col">Supplier Part #</th>
+        <th scope="col">Catalog Ref</th>
+        <th scope="col">Price</th>
+        <th scope="col">Preferred</th>
+        <th scope="col" class="as-col-act">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in biz_rows %}
+      <tr>
+        <th scope="row" class="ls-td-name">{{ b.vendor.name }}</th>
+        <td>{{ b.supplier_part_number or '-' }}</td>
+        <td>{{ b.catalog or '-' }}</td>
+        <td class="as-num">${{ b.price }}</td>
+        <td>{% if b.is_preferred %}<span class="jt-badge tone-ok"><i class="bi bi-star-fill" aria-hidden="true"></i>Preferred</span>{% else %}<span class="as-dim">-</span>{% endif %}</td>
+        <td class="as-td-act">
+          <form action="{{ url_for('assets.remove_business', id=b.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-outline-danger as-icon-btn" onclick="return confirm('Unlink this vendor?');" title="Unlink" aria-label="Unlink {{ b.vendor.name }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+{{ empty_state('building', 'No vendors associated with this asset yet.') }}
+{% endif %}
 
 <!-- Modal Business -->
 <div class="modal fade" id="addBusinessModal" tabindex="-1" aria-hidden="true">

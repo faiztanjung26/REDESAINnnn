@@ -1,45 +1,30 @@
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-    <h5 class="fw-bold text-primary mb-0">Documents & Files</h5>
-    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addFileModal"><i class="bi bi-cloud-arrow-up"></i> Add File / URL</button>
+{% from "_ui/macros.html" import empty_state %}
+{% set f_rows = asset.files.all() %}
+<div class="as-pane-head">
+  <h2 class="as-sec-title">Documents &amp; Files</h2>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFileModal"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>Add File / URL</button>
 </div>
-
-<div class="row g-3">
-    {% for file in asset.files %}
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between mb-2">
-                    <div class="text-truncate ps-1">
-                        {% if file.is_url %}
-                        <i class="bi bi-link-45deg fs-4 text-primary"></i>
-                        {% else %}
-                        <i class="bi bi-file-earmark-text fs-4 text-success"></i>
-                        {% endif %}
-                    </div>
-                    <form action="{{ url_for('assets.remove_file', id=file.id) }}" method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                        <button type="submit" class="btn btn-sm btn-light text-danger p-1 border-0" onclick="return confirm('Delete file record?');"><i class="bi bi-x"></i></button>
-                    </form>
-                </div>
-                <h6 class="fw-bold text-truncate mb-1" title="{{ file.file_name }}">{{ file.file_name }}</h6>
-                <p class="small text-muted mb-2 line-clamp-2">{{ file.notes or 'No description' }}</p>
-                
-                <a href="{{ file.file_path }}" {% if file.is_url %}target="_blank"{% else %}download{% endif %} class="btn btn-sm btn-outline-primary w-100">
-                    {% if file.is_url %}Open Link{% else %}Download{% endif %}
-                </a>
-            </div>
-            <div class="card-footer bg-light border-0 text-center py-1">
-                <small class="text-muted" style="font-size: 0.7rem;">Added: {{ file.upload_date.strftime('%b %d, %Y') }}</small>
-            </div>
-        </div>
+{% if f_rows %}
+<ul class="as-cards">
+  {% for file in f_rows %}
+  <li class="as-card as-file">
+    <div class="as-card-row">
+      <span class="as-file-icon{% if not file.is_url %} is-doc{% endif %}" aria-hidden="true"><i class="bi bi-{{ 'link-45deg' if file.is_url else 'file-earmark-text' }}"></i></span>
+      <strong class="as-card-title" title="{{ file.file_name }}">{{ file.file_name }}</strong>
+      <form action="{{ url_for('assets.remove_file', id=file.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-outline-danger as-icon-btn" onclick="return confirm('Delete file record?');" title="Delete" aria-label="Delete {{ file.file_name }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </form>
     </div>
-    {% else %}
-    <div class="col-12 py-5 text-center text-muted">
-        <i class="bi bi-folder2-open display-4 text-light"></i>
-        <p class="mt-2">No documents, schematics, or photos attached.</p>
-    </div>
-    {% endfor %}
-</div>
+    <p class="as-card-note">{{ file.notes or 'No description' }}</p>
+    <span class="as-card-meta">Added: {{ file.upload_date.strftime('%b %d, %Y') }}</span>
+    <a href="{{ file.file_path }}" {% if file.is_url %}target="_blank" rel="noopener"{% else %}download{% endif %} class="btn btn-outline-primary">{% if file.is_url %}Open Link{% else %}Download{% endif %}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+{{ empty_state('folder2-open', 'No documents, schematics, or photos attached.') }}
+{% endif %}
 
 <!-- Modal File -->
 <div class="modal fade" id="addFileModal" tabindex="-1" aria-hidden="true">

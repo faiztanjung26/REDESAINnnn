@@ -1,41 +1,42 @@
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-    <h5 class="fw-bold text-primary mb-0">Bill of Materials (BOM)</h5>
-    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addBOMModal"><i class="bi bi-plus"></i> Add Part</button>
+{% from "_ui/macros.html" import empty_state %}
+{% set bom_rows = asset.bom_parts.all() %}
+<div class="as-pane-head">
+  <h2 class="as-sec-title">Bill of Materials (BOM)</h2>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBOMModal"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Part</button>
 </div>
-
-<div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Part Name</th>
-                <th>Part Code</th>
-                <th>Default Quantity</th>
-                <th>Notes</th>
-                <th class="text-end">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for bom in asset.bom_parts %}
-            <tr>
-                <td class="fw-bold">{{ bom.part.name }}</td>
-                <td>{{ bom.part.code }}</td>
-                <td>{{ bom.quantity }}</td>
-                <td>{{ bom.note or '-' }}</td>
-                <td class="text-end">
-                    <form action="{{ url_for('assets.remove_bom', id=bom.id) }}" method="POST" class="d-inline">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove part from BOM?');"><i class="bi bi-trash"></i></button>
-                    </form>
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="5" class="text-center text-muted py-4">No parts are currently linked to this asset's BOM.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+{% if bom_rows %}
+<div class="as-scroll">
+  <table class="ls-table as-ptable">
+    <thead>
+      <tr>
+        <th scope="col">Part Name</th>
+        <th scope="col">Part Code</th>
+        <th scope="col">Default Quantity</th>
+        <th scope="col">Notes</th>
+        <th scope="col" class="as-col-act">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for bom in bom_rows %}
+      <tr>
+        <th scope="row" class="ls-td-name">{{ bom.part.name }}</th>
+        <td><span class="jt-code">{{ bom.part.code }}</span></td>
+        <td>{{ bom.quantity }}</td>
+        <td>{{ bom.note or '-' }}</td>
+        <td class="as-td-act">
+          <form action="{{ url_for('assets.remove_bom', id=bom.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-outline-danger as-icon-btn" onclick="return confirm('Remove part from BOM?');" title="Remove" aria-label="Remove {{ bom.part.name }} from BOM"><i class="bi bi-trash" aria-hidden="true"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+{{ empty_state('nut', "No parts are currently linked to this asset's BOM.") }}
+{% endif %}
 
 <!-- Modal -->
 <div class="modal fade" id="addBOMModal" tabindex="-1" aria-hidden="true">

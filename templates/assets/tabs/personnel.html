@@ -1,41 +1,34 @@
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-people text-primary me-2"></i>Assigned Personnel</h5>
-    <button class="btn btn-primary rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#addPersonnelModal"><i class="bi bi-person-plus me-1"></i> Assign User</button>
+{% from "_ui/macros.html" import empty_state %}
+{% set ps_rows = asset.personnel.all() %}
+<div class="as-pane-head">
+  <h2 class="as-sec-title"><i class="bi bi-people" aria-hidden="true"></i>Assigned Personnel</h2>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPersonnelModal"><i class="bi bi-person-plus" aria-hidden="true"></i>Assign User</button>
 </div>
-
-<div class="row">
-    {% for p in asset.personnel %}
-    <div class="col-md-6 mb-4">
-        <div class="profile-card p-4">
-            <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-4">
-                    <div class="avatar-circle">
-                        {{ p.user.name[0]|upper if p.user and p.user.name else '?' }}
-                    </div>
-                    <div>
-                        <h5 class="fw-bold mb-1 text-dark">{{ p.user.name if p.user else 'Deleted User' }}</h5>
-                        <small class="text-muted d-block mb-3 fs-6">{{ p.user.role if p.user else '' }} <span class="mx-2 text-light">&bull;</span> <i class="bi bi-person-vcard text-secondary me-1"></i>{{ p.user.nrp if p.user else '' }}</small>
-                        <div class="d-flex flex-wrap gap-2">
-                            {% if p.notify_on_status_change %}
-                            <span class="notif-badge active"><i class="bi bi-bell-fill"></i> Status Alerts</span>
-                            {% endif %}
-                            {% if p.notify_on_wo %}
-                            <span class="notif-badge wo"><i class="bi bi-tools"></i> New WO Alerts</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                <form action="{{ url_for('assets.remove_personnel', id=p.id) }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <button type="submit" class="btn btn-light text-danger rounded-circle shadow-sm" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;" title="Remove Personnel" onclick="return confirm('Remove personnel?');"><i class="bi bi-trash fs-5"></i></button>
-                </form>
-            </div>
-        </div>
+{% if ps_rows %}
+<ul class="as-cards">
+  {% for p in ps_rows %}
+  <li class="as-card as-person">
+    <span class="as-avatar" aria-hidden="true">{{ p.user.name[0]|upper if p.user and p.user.name else '?' }}</span>
+    <div class="as-card-text">
+      <strong class="as-card-title">{{ p.user.name if p.user else 'Deleted User' }}</strong>
+      <span class="as-card-meta">{{ p.user.role if p.user else '' }}{% if p.user %} <span aria-hidden="true">&middot;</span> <i class="bi bi-person-vcard" aria-hidden="true"></i>{{ p.user.nrp }}{% endif %}</span>
+      {% if p.notify_on_status_change or p.notify_on_wo %}
+      <span class="as-card-tags">
+        {% if p.notify_on_status_change %}<span class="jt-badge tone-warn"><i class="bi bi-bell-fill" aria-hidden="true"></i>Status Alerts</span>{% endif %}
+        {% if p.notify_on_wo %}<span class="jt-badge tone-ok"><i class="bi bi-tools" aria-hidden="true"></i>New WO Alerts</span>{% endif %}
+      </span>
+      {% endif %}
     </div>
-    {% else %}
-    <div class="col-12 text-center py-5 text-muted">No specific personnel are assigned responsibility for this asset.</div>
-    {% endfor %}
-</div>
+    <form action="{{ url_for('assets.remove_personnel', id=p.id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-outline-danger as-icon-btn" title="Remove Personnel" aria-label="Remove {{ p.user.name if p.user else 'personnel' }}" onclick="return confirm('Remove personnel?');"><i class="bi bi-trash" aria-hidden="true"></i></button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+{{ empty_state('people', 'No specific personnel are assigned responsibility for this asset.') }}
+{% endif %}
 
 <!-- Modal Personnel -->
 <div class="modal fade" id="addPersonnelModal" tabindex="-1" aria-hidden="true">

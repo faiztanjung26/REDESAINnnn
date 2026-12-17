@@ -140,27 +140,27 @@
 }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
-    <div class="d-flex align-items-center">
-        <h5 class="fw-bold text-primary mb-0 me-3">Metering &amp; Events</h5>
+<div class="as-pane-head as-meter-head">
+    <div class="as-meter-title">
+        <h2 class="as-sec-title">Metering &amp; Events</h2>
         {% if iot_api_cf and iot_api_cf.field_value and asset.meters %}
-        <select id="meteringViewToggle" class="form-select form-select-sm border-primary text-primary" style="width: auto; border-radius: 20px; font-weight: 500;" onchange="toggleMeteringView()">
+        <select id="meteringViewToggle" class="form-select form-select-sm" style="width: auto;" aria-label="Sumber data meter" onchange="toggleMeteringView()">
             <option value="iot">Live IoT Data</option>
             <option value="logsheet">Logsheet History</option>
         </select>
         {% endif %}
     </div>
-    <div>
+    <div class="as-pane-acts">
         {% if asset.meters %}
-        <button class="btn btn-sm btn-outline-secondary me-2" id="btnEditLayout">
-            <i class="bi bi-arrows-move"></i> Edit Layout
+        <button type="button" class="btn btn-outline-secondary" id="btnEditLayout">
+            <i class="bi bi-arrows-move" aria-hidden="true"></i> Edit Layout
         </button>
-        <button class="btn btn-sm btn-danger me-2" data-bs-toggle="modal" data-bs-target="#deleteAllMeterModal"><i class="bi bi-trash"></i> Hapus Semua</button>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteAllMeterModal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus Semua</button>
         {% endif %}
-        <button class="btn btn-sm btn-success me-2" data-bs-toggle="modal" data-bs-target="#importMeterModal"><i class="bi bi-box-arrow-in-down"></i> Import Parameter</button>
-        <button class="btn btn-sm btn-info text-white me-2" data-bs-toggle="modal" data-bs-target="#syncIotModal"><i class="bi bi-link-45deg"></i> Link IoT Device</button>
-        <button class="btn btn-sm btn-warning text-dark fw-bold me-2" data-bs-toggle="modal" data-bs-target="#aiAnalysisModal"><i class="bi bi-stars"></i> Analisis AI</button>
-        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addMeterModal"><i class="bi bi-plus"></i> New Meter</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importMeterModal"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Import Parameter</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#syncIotModal"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link IoT Device</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#aiAnalysisModal"><i class="bi bi-stars" aria-hidden="true"></i> Analisis AI</button>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMeterModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> New Meter</button>
     </div>
 </div>
 
