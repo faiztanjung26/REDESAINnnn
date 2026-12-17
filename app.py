@@ -2831,6 +2831,9 @@ Pedoman Menjawab:
         from models import LogsheetEntry
 
         entry = LogsheetEntry.query.get_or_404(id)
+        # Aturan sama dengan logsheet_fill: pengisi logsheet, Admin, atau Supervisor
+        if entry.logsheet.filled_by_id != current_user.id and current_user.role not in ['Admin', 'Supervisor']:
+            return jsonify({'success': False, 'message': 'Anda tidak memiliki akses ke logsheet ini'}), 403
         data = request.get_json()
 
         if 'value' in data:
@@ -2851,6 +2854,9 @@ Pedoman Menjawab:
         from models import Logsheet, LogsheetEntry
 
         logsheet = Logsheet.query.get_or_404(id)
+        # Aturan sama dengan logsheet_fill: pengisi logsheet, Admin, atau Supervisor
+        if logsheet.filled_by_id != current_user.id and current_user.role not in ['Admin', 'Supervisor']:
+            return jsonify({'success': False, 'message': 'Anda tidak memiliki akses ke logsheet ini'}), 403
         data = request.get_json()
 
         entry = LogsheetEntry(
