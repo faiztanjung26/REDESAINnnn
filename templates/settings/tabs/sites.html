@@ -1,174 +1,135 @@
-<div class="row align-items-start">
-    <div class="{% if not current_user.site_id %}col-md-8{% else %}col-md-12{% endif %}">
-        <div class="card shadow-sm border-0 rounded-4 mb-4">
-            <div class="card-header bg-white pb-0 border-0 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
-                <h5 class="fw-bold mb-0">Sites Management</h5>
-                <div class="d-flex flex-wrap gap-1 w-100 w-md-auto">
-                    <a href="{{ url_for('settings.download_site_template') }}" class="btn btn-sm btn-outline-info flex-grow-1 flex-md-grow-0 text-nowrap"><i class="bi bi-file-earmark-spreadsheet"></i> Download Template</a>
-                    <a href="{{ url_for('settings.export_sites') }}" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0 text-nowrap"><i class="bi bi-download"></i> Export Excel</a>
-                    <button class="btn btn-sm btn-outline-primary flex-grow-1 flex-md-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#importSitesModal"><i class="bi bi-upload"></i> Import Excel</button>
-                </div>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover table-premium mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>#</th>
-                                <th>Name</th>
-                                <th>Address</th>
-                                <th>Timezone</th>
-                                <th>Project Code</th>
-                                <th>API Site ID</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for site in sites %}
-                            <tr>
-                                <td>{{ site.id }}</td>
-                                <td class="fw-bold">{{ site.name }}</td>
-                                <td>{{ site.address or '-' }}</td>
-                                <td>{{ site.timezone }}</td>
-                                <td><span class="badge bg-secondary">{{ site.project_code or 'General' }}</span></td>
-                                <td><span class="badge bg-info text-dark">{{ site.api_site_id or 'Unmapped' }}</span></td>
-                                <td class="text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="openSafeRangesModal({{ site.id }}, '{{ site.name|replace("'", "\\'") }}', '{{ site.api_site_id or "" }}')" title="Configure Safe Ranges"><i class="bi bi-sliders"></i></button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick='openEditSiteModal({{ site.id }}, {{ site.name|tojson }}, {{ site.address|tojson if site.address else "null" }}, {{ site.timezone|tojson }}, {{ site.api_site_id|tojson if site.api_site_id else "null" }}, {{ site.project_code|tojson if site.project_code else "null" }})'><i class="bi bi-pencil"></i></button>
-                                    {% if not current_user.site_id %}
-                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteSite({{ site.id }})"><i class="bi bi-trash"></i></button>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="7" class="text-muted text-center py-3">No sites configured.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+{% from "settings/_st_ui.html" import st_tools, st_sec_head, st_import_modal %}
+{% from "_ui/macros.html" import empty_state %}
+{#- Tab Sites. Konteks: sites (dengan safe_ranges), project_codes. -#}
+{% set project_options %}
+<option value="">-- No Project Code (General) --</option>
+{% for proj in project_codes %}
+<option value="{{ proj.code }}">{{ proj.code }} - {{ proj.description or 'No desc' }}</option>
+{% endfor %}
+{% endset %}
+<div{% if not current_user.site_id %} class="st-split"{% endif %}>
+  <section class="jt-panel jt-panel--clip st-list" aria-labelledby="siteListTitle">
+    <div class="st-head">
+      <h2 class="jt-panel-title" id="siteListTitle"><span class="st-tile tone-brand" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>Sites Management</h2>
+      {{ st_tools(url_for('settings.download_site_template'), url_for('settings.export_sites'), 'importSitesModal') }}
     </div>
-    {% if not current_user.site_id %}
-    <div class="col-md-4">
-        <div class="settings-form-card">
-            <div class="card-body">
-                <h5>Add New Site</h5>
-                <form action="{{ url_for('settings.add_site') }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold">Site Name *</label>
-                        <input type="text" name="name" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold">Address</label>
-                        <input type="text" name="address" class="form-control form-control-sm">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold">Timezone</label>
-                        <input type="text" name="timezone" class="form-control form-control-sm" value="UTC">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold">Project Code</label>
-                        <select name="project_code" class="form-select form-select-sm">
-                            <option value="">-- No Project Code (General) --</option>
-                            {% for proj in project_codes %}
-                            <option value="{{ proj.code }}">{{ proj.code }} - {{ proj.description or 'No desc' }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">API Site ID <small class="text-muted fw-normal">(Optional, for IoT Chiller Monitor)</small></label>
-                        <input type="text" name="api_site_id" class="form-control form-control-sm" placeholder="e.g. btpn">
-                    </div>
-                    <button class="btn btn-sm btn-primary w-100"><i class="bi bi-plus"></i> Add Site</button>
-                </form>
+    <table class="ls-table st-table st-sites">
+      <thead>
+        <tr>
+          <th scope="col" class="st-td-id">#</th>
+          <th scope="col">Name</th>
+          <th scope="col">Address</th>
+          <th scope="col">Timezone</th>
+          <th scope="col">Project Code</th>
+          <th scope="col">API Site ID</th>
+          <th scope="col" class="st-td-act">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for site in sites %}
+        <tr>
+          <td class="st-td-id">{{ site.id }}</td>
+          <th scope="row" class="st-td-name">{{ site.name }}</th>
+          <td class="st-td-sub st-td-full" data-label="Address">{{ site.address or '-' }}</td>
+          <td data-label="Timezone">{{ site.timezone }}</td>
+          <td data-label="Project Code"><span class="jt-badge tone-mute">{{ site.project_code or 'General' }}</span></td>
+          <td data-label="API Site ID"><span class="jt-badge {{ 'tone-info' if site.api_site_id else 'tone-mute' }}">{{ site.api_site_id or 'Unmapped' }}</span></td>
+          <td class="st-td-act">
+            <div class="st-act-group">
+              <button type="button" class="icon-btn" title="Configure Safe Ranges" aria-label="Configure Safe Ranges {{ site.name }}" onclick="openSafeRangesModal({{ site.id }}, '{{ site.name|replace("'", "\\'") }}', '{{ site.api_site_id or "" }}')"><i class="bi bi-sliders" aria-hidden="true"></i></button>
+              <button type="button" class="icon-btn is-brand" title="Edit site" aria-label="Edit site {{ site.name }}" onclick='openEditSiteModal({{ site.id }}, {{ site.name|tojson }}, {{ site.address|tojson if site.address else "null" }}, {{ site.timezone|tojson }}, {{ site.api_site_id|tojson if site.api_site_id else "null" }}, {{ site.project_code|tojson if site.project_code else "null" }})'><i class="bi bi-pencil" aria-hidden="true"></i></button>
+              {% if not current_user.site_id %}
+              <button type="button" class="icon-btn is-danger" title="Delete site" aria-label="Delete site {{ site.name }}" onclick="deleteSite({{ site.id }})"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              {% endif %}
             </div>
-        </div>
-    </div>
-    {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr class="st-row-empty">
+          <td colspan="7">{{ empty_state('geo-alt', 'No sites configured.') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if not current_user.site_id %}
+  <section class="jt-panel cwf-sec st-form" aria-labelledby="sec_add_site">
+    {{ st_sec_head('plus-circle', 'Add New Site', 'sec_add_site') }}
+    <form action="{{ url_for('settings.add_site') }}" method="POST" class="cwf-sec-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="cwf-field">
+        <label class="jt-label" for="site_name">Site Name<span class="cwf-req" aria-hidden="true"> *</span></label>
+        <input type="text" name="name" id="site_name" class="form-control" required>
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="site_address">Address</label>
+        <input type="text" name="address" id="site_address" class="form-control">
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="site_timezone">Timezone</label>
+        <input type="text" name="timezone" id="site_timezone" class="form-control" value="UTC">
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="site_project">Project Code</label>
+        <select name="project_code" id="site_project" class="form-select">{{ project_options }}</select>
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="site_api">API Site ID <span class="st-opt">(Optional, for IoT Chiller Monitor)</span></label>
+        <input type="text" name="api_site_id" id="site_api" class="form-control" placeholder="e.g. btpn">
+      </div>
+      <button class="btn btn-primary st-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Site</button>
+    </form>
+  </section>
+  {% endif %}
 </div>
 
 <!-- Global Hidden Delete Form -->
-<form id="globalDeleteSiteForm" method="POST" style="display:none;">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+<form id="globalDeleteSiteForm" method="POST" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 </form>
 
-<!-- Import Sites Modal -->
-<div class="modal fade" id="importSitesModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Import Sites</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <form action="{{ url_for('settings.import_sites') }}" method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <p class="small text-muted mb-0">Upload an Excel (.xlsx / .xls) file containing site records.</p>
-            <a href="{{ url_for('settings.download_site_template') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-excel"></i> Template</a>
-          </div>
-          <p class="small text-muted">Required headers:</p>
-          <pre class="bg-light p-2 small border">Site Name, Address, Timezone, Project Code, API Site ID</pre>
-          <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
-          <div class="form-text mt-2" style="font-size: 0.75rem;">
-            <strong>Site Name:</strong> Required.<br>
-            <strong>Timezone:</strong> e.g. Asia/Jakarta, Asia/Makassar, Asia/Jayapura (default: Asia/Jakarta)<br>
-            <strong>Project Code:</strong> Must match an existing Project Code or leave empty for General.<br>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Import Excel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
+{% call st_import_modal('importSitesModal', 'Import Sites', url_for('settings.import_sites'), url_for('settings.download_site_template'), 'Upload an Excel (.xlsx / .xls) file containing site records.', 'Site Name, Address, Timezone, Project Code, API Site ID') %}
+<strong>Site Name:</strong> Required.<br>
+<strong>Timezone:</strong> e.g. Asia/Jakarta, Asia/Makassar, Asia/Jayapura (default: Asia/Jakarta)<br>
+<strong>Project Code:</strong> Must match an existing Project Code or leave empty for General.
+{% endcall %}
 
 <!-- Edit Site Modal -->
-<div class="modal fade" id="editSiteModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="editSiteModal" tabindex="-1" aria-labelledby="editSiteModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Edit Site</h5>
+        <h5 class="modal-title" id="editSiteModalLabel">Edit Site</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form id="editSiteForm" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-          <div class="mb-2">
-              <label class="form-label small fw-bold">Site Name *</label>
-              <input type="text" name="name" id="editSiteName" class="form-control form-control-sm" required>
+        <div class="modal-body st-modal-body">
+          <div class="cwf-field">
+            <label class="jt-label" for="editSiteName">Site Name<span class="cwf-req" aria-hidden="true"> *</span></label>
+            <input type="text" name="name" id="editSiteName" class="form-control" required>
           </div>
-          <div class="mb-2">
-              <label class="form-label small fw-bold">Address</label>
-              <input type="text" name="address" id="editSiteAddress" class="form-control form-control-sm">
+          <div class="cwf-field">
+            <label class="jt-label" for="editSiteAddress">Address</label>
+            <input type="text" name="address" id="editSiteAddress" class="form-control">
           </div>
-          <div class="mb-2">
-              <label class="form-label small fw-bold">Timezone</label>
-              <input type="text" name="timezone" id="editSiteTimezone" class="form-control form-control-sm">
+          <div class="cwf-field">
+            <label class="jt-label" for="editSiteTimezone">Timezone</label>
+            <input type="text" name="timezone" id="editSiteTimezone" class="form-control">
           </div>
-          <div class="mb-2">
-              <label class="form-label small fw-bold">Project Code</label>
-              <select name="project_code" id="editSiteProjectCode" class="form-select form-select-sm">
-                  <option value="">-- No Project Code (General) --</option>
-                  {% for proj in project_codes %}
-                  <option value="{{ proj.code }}">{{ proj.code }} - {{ proj.description or 'No desc' }}</option>
-                  {% endfor %}
-              </select>
+          <div class="cwf-field">
+            <label class="jt-label" for="editSiteProjectCode">Project Code</label>
+            <select name="project_code" id="editSiteProjectCode" class="form-select">{{ project_options }}</select>
           </div>
-          <div class="mb-3">
-              <label class="form-label small fw-bold">API Site ID</label>
-              <input type="text" name="api_site_id" id="editSiteApiId" class="form-control form-control-sm">
-              <div class="form-text" style="font-size: 0.7rem;">Optional mapping ID for IoT Monitoring dashboards to pull data for this site (e.g. 'btpn').</div>
+          <div class="cwf-field">
+            <label class="jt-label" for="editSiteApiId">API Site ID</label>
+            <input type="text" name="api_site_id" id="editSiteApiId" class="form-control" aria-describedby="editSiteApiHelp">
+            <p class="cwf-hint" id="editSiteApiHelp">Optional mapping ID for IoT Monitoring dashboards to pull data for this site (e.g. 'btpn').</p>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
@@ -177,40 +138,39 @@
 </div>
 
 <!-- Safe Ranges Modal -->
-<div class="modal fade" id="safeRangesModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="safeRangesModal" tabindex="-1" aria-labelledby="safeRangesModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Configure Safe Ranges - <span id="srSiteName"></span></h5>
+        <h5 class="modal-title" id="safeRangesModalLabel">Configure Safe Ranges - <span id="srSiteName"></span></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form id="safeRangesForm" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-            <p class="small text-muted mb-2">Define minimum and maximum acceptable values for specific telemetry parameters. Values outside this range will turn RED on the dashboard.</p>
-            
-            <datalist id="telemetryKeysList"></datalist>
-            <div id="srLoadingMsg" class="small text-info mb-3" style="display:none;"><i class="bi bi-arrow-repeat spin"></i> Auto-fetching parameter keys from active chiller...</div>
-            
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered">
-                    <thead class="bg-light">
-                        <tr>
-                            <th>Parameter Key (e.g. chilled_water_leaving_temp)</th>
-                            <th style="width:120px">Min Value</th>
-                            <th style="width:120px">Max Value</th>
-                        </tr>
-                    </thead>
-                    <tbody id="srTableBody">
-                        <!-- Rows injected by JS -->
-                    </tbody>
-                </table>
-            </div>
+        <div class="modal-body st-modal-body">
+          <p class="st-import-text">Define minimum and maximum acceptable values for specific telemetry parameters. Values outside this range will turn RED on the dashboard.</p>
+          <div id="srLoadingMsg" class="st-note" role="status" style="display:none;"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Auto-fetching parameter keys from active chiller...</div>
+          <div class="st-ranges-wrap">
+            <table class="ls-table st-ranges">
+              <thead>
+                <tr>
+                  <th scope="col">Parameter Key (e.g. chilled_water_leaving_temp)</th>
+                  <th scope="col">Min Value</th>
+                  <th scope="col">Max Value</th>
+                </tr>
+              </thead>
+              <tbody id="srTableBody">
+                <!-- Rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="modal-footer">
-          <a href="#" id="exportSafeRangesBtn" class="btn btn-outline-info btn-sm me-auto"><i class="bi bi-file-earmark-excel"></i> Export CSV</a>
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-save"></i> Save Ranges</button>
+        <div class="modal-footer st-modal-foot-split">
+          <a href="#" id="exportSafeRangesBtn" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>Export CSV</a>
+          <div class="st-act-group">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Ranges</button>
+          </div>
         </div>
       </form>
     </div>
@@ -244,13 +204,13 @@ async function openSafeRangesModal(id, name, apiSiteId) {
     document.getElementById('srSiteName').innerText = name;
     document.getElementById('safeRangesForm').action = "/settings/site/" + id + "/safe_ranges/save";
     document.getElementById('exportSafeRangesBtn').href = "/settings/site/" + id + "/safe_ranges/export";
-    
+
     let tbody = document.getElementById('srTableBody');
     tbody.innerHTML = '';
     globalDynamicKeys = [];
-    
+
     let ranges = siteSafeRanges[id] || [];
-    
+
     if (apiSiteId) {
         document.getElementById('srLoadingMsg').style.display = 'block';
         try {
@@ -274,39 +234,39 @@ async function openSafeRangesModal(id, name, apiSiteId) {
     } else {
         document.getElementById('srLoadingMsg').style.display = 'none';
     }
-    
+
     let combinedKeys = new Set([...globalDynamicKeys]);
     ranges.forEach(r => combinedKeys.add(r.key));
-    
+
     if (combinedKeys.size === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4"><i class="bi bi-exclamation-triangle mt-3 d-block text-warning fs-3"></i>Data tidak ditemukan. Pastikan API Site ID sudah dikonfigurasi.</td></tr>';
+        tbody.innerHTML = '<tr class="st-row-empty"><td colspan="3">' + {{ empty_state('exclamation-triangle', 'Data tidak ditemukan.', 'Pastikan API Site ID sudah dikonfigurasi.')|tojson }} + '</td></tr>';
     } else {
         Array.from(combinedKeys).sort().forEach(key => {
             let existing = ranges.find(r => r.key === key);
             addSafeRangeRow(key, existing ? existing.min : '', existing ? existing.max : '');
         });
     }
-    
+
     new bootstrap.Modal(document.getElementById('safeRangesModal')).show();
 }
 
 function addSafeRangeRow(key, min, max) {
     let tbody = document.getElementById('srTableBody');
     let tr = document.createElement('tr');
-    
     tr.innerHTML = `
-        <td class="align-middle text-dark fw-semibold font-monospace" style="font-size:0.85rem;">
+        <th scope="row" class="st-range-key">
             <input type="hidden" name="param_key[]" value="${key}">
             ${key}
-        </td>
-        <td><input type="number" step="0.01" name="min_val[]" class="form-control form-control-sm" value="${min}" placeholder="Limit Bawah"></td>
-        <td><input type="number" step="0.01" name="max_val[]" class="form-control form-control-sm" value="${max}" placeholder="Limit Atas"></td>
+        </th>
+        <td data-label="Min Value"><input type="number" step="0.01" name="min_val[]" class="form-control" value="${min}" placeholder="Limit Bawah" aria-label="Min Value ${key}"></td>
+        <td data-label="Max Value"><input type="number" step="0.01" name="max_val[]" class="form-control" value="${max}" placeholder="Limit Atas" aria-label="Max Value ${key}"></td>
     `;
     tbody.appendChild(tr);
 }
 
 function deleteSite(id) {
-    if (confirm('Delete this site?')) {
+    // server ikut menghapus semua aset dan lokasi di site ini (settings.delete_site)
+    if (confirm('Delete this site? All assets and locations in it will also be permanently deleted.')) {
         const form = document.getElementById('globalDeleteSiteForm');
         form.action = "{{ url_for('settings.index') }}site/" + id + "/delete";
         form.submit();

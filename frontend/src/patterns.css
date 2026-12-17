@@ -636,6 +636,12 @@
   .stat-note.is-warn { color: var(--color-warn-ink); }
 
   /* ---------- keadaan kosong: mengajarkan langkah berikutnya ---------- */
+  /* lembar modal di ponsel: legacy-skin membatasi tinggi 92vh tanpa gulir, sehingga latar modal panjang terputus
+     sebelum kaki. Lepas batasnya (kecuali modal-dialog-scrollable); .modal sendiri yang menggulir. */
+  @media screen and (max-width: 768px) {
+    .modal:not(.modal-fullscreen) .modal-dialog:not(.modal-dialog-scrollable) .modal-content { max-height: none; }
+  }
+
   .jt-empty { padding: 3rem 1.5rem; color: var(--color-ink-muted); font-size: 0.875rem; line-height: 1.5; text-align: center; }
   .jt-empty > i {
     display: grid;
