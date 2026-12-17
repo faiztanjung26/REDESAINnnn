@@ -1,147 +1,113 @@
-                <div class="row align-items-start">
-                    <div class="col-md-8">
-                        <div class="card shadow-sm border-0 rounded-4 mb-4">
-                            <div class="card-header bg-white pb-0 border-0 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
-                                <h5 class="fw-bold mb-0">Customers Management</h5>
-                                <div class="d-flex flex-wrap gap-1 w-100 w-md-auto">
-                                    <a href="{{ url_for('settings.download_customer_template') }}" class="btn btn-sm btn-outline-info flex-grow-1 flex-md-grow-0 text-nowrap"><i class="bi bi-file-earmark-spreadsheet"></i> Download Template</a>
-                                    <a href="{{ url_for('settings.export_customers') }}" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0 text-nowrap"><i class="bi bi-download"></i> Export Excel</a>
-                                    <button class="btn btn-sm btn-outline-primary flex-grow-1 flex-md-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#importCustomersModal"><i class="bi bi-upload"></i> Import Excel</button>
-                                </div>
-                            </div>
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover table-premium mb-0">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>#</th>
-                                                <th>Partner Organization</th>
-                                                <th>Point of Contact</th>
-                                                <th>Email Address</th>
-                                                <th>Mobile Number</th>
-                                                <th class="text-end">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for customer in customers %}
-                                            <tr>
-                                                <td>{{ customer.id }}</td>
-                                                <td class="fw-bold">{{ customer.partner_organization }}</td>
-                                                <td>{{ customer.point_of_contact or '-' }}</td>
-                                                <td>{{ customer.email or '-' }}</td>
-                                                <td>{{ customer.mobile_number or '-' }}</td>
-                                                <td class="text-end">
-                                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditCustomerModal({{ customer.id }}, '{{ customer.partner_organization|replace('\'', '\\\'') }}', '{{ customer.point_of_contact|replace('\'', '\\\'') if customer.point_of_contact else '' }}', '{{ customer.email|replace('\'', '\\\'') if customer.email else '' }}', '{{ customer.mobile_number|replace('\'', '\\\'') if customer.mobile_number else '' }}')"><i class="bi bi-pencil"></i></button>
-                                                    <form action="{{ url_for('settings.delete_customer', id=customer.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this customer?');">
-                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                                                    </form>
-                                                </td>
-                                            </tr>
-                                            {% else %}
-                                            <tr>
-                                                <td colspan="6" class="text-muted text-center py-3">No customers configured.</td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="settings-form-card">
-                            <div class="card-body">
-                                <h5>Add New Customer</h5>
-                                <form action="{{ url_for('settings.add_customer') }}" method="POST">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-bold">Partner Organization *</label>
-                                        <input type="text" name="partner_organization" class="form-control form-control-sm" required>
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-bold">Point of Contact</label>
-                                        <input type="text" name="point_of_contact" class="form-control form-control-sm">
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-bold">Email Address</label>
-                                        <input type="email" name="email" class="form-control form-control-sm">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label small fw-bold">Mobile Number</label>
-                                        <input type="text" name="mobile_number" class="form-control form-control-sm">
-                                    </div>
-                                    <button class="btn btn-sm btn-primary w-100"><i class="bi bi-plus"></i> Add Customer</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-<!-- Edit Customer Modal -->
-<div class="modal fade" id="editCustomerModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form id="editCustomerForm" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <div class="modal-header">
-                    <h5 class="modal-title">Edit Customer</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Partner Organization</label>
-                        <input type="text" name="partner_organization" id="editCustomerPartnerOrg" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Point of Contact</label>
-                        <input type="text" name="point_of_contact" id="editCustomerContact" class="form-control">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email Address</label>
-                        <input type="email" name="email" id="editCustomerEmail" class="form-control">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Mobile Number</label>
-                        <input type="text" name="mobile_number" id="editCustomerMobile" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                </div>
-            </form>
-        </div>
+{% from "settings/_st_ui.html" import st_tools, st_sec_head, st_import_modal %}
+{% from "_ui/macros.html" import empty_state %}
+{#- Tab Customers. Konteks: customers. -#}
+<div class="st-split">
+  <section class="jt-panel jt-panel--clip st-list" aria-labelledby="custListTitle">
+    <div class="st-head">
+      <h2 class="jt-panel-title" id="custListTitle"><span class="st-tile tone-brand" aria-hidden="true"><i class="bi bi-building"></i></span>Customers Management</h2>
+      {{ st_tools(url_for('settings.download_customer_template'), url_for('settings.export_customers'), 'importCustomersModal') }}
     </div>
+    <table class="ls-table st-table st-customers">
+      <thead>
+        <tr>
+          <th scope="col" class="st-td-id">#</th>
+          <th scope="col">Partner Organization</th>
+          <th scope="col">Point of Contact</th>
+          <th scope="col">Email Address</th>
+          <th scope="col">Mobile Number</th>
+          <th scope="col" class="st-td-act">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+        <tr>
+          <td class="st-td-id">{{ customer.id }}</td>
+          <th scope="row" class="st-td-name">{{ customer.partner_organization }}</th>
+          <td data-label="Point of Contact">{{ customer.point_of_contact or '-' }}</td>
+          <td class="st-td-wrap" data-label="Email Address">{{ customer.email or '-' }}</td>
+          <td data-label="Mobile Number">{{ customer.mobile_number or '-' }}</td>
+          <td class="st-td-act">
+            <div class="st-act-group">
+              <button type="button" class="icon-btn is-brand" title="Edit customer" aria-label="Edit customer {{ customer.partner_organization }}" onclick="openEditCustomerModal({{ customer.id }}, '{{ customer.partner_organization|replace('\'', '\\\'') }}', '{{ customer.point_of_contact|replace('\'', '\\\'') if customer.point_of_contact else '' }}', '{{ customer.email|replace('\'', '\\\'') if customer.email else '' }}', '{{ customer.mobile_number|replace('\'', '\\\'') if customer.mobile_number else '' }}')"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+              <form action="{{ url_for('settings.delete_customer', id=customer.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this customer?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="icon-btn is-danger" title="Delete customer" aria-label="Delete customer {{ customer.partner_organization }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr class="st-row-empty">
+          <td colspan="6">{{ empty_state('building', 'No customers configured.') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="jt-panel cwf-sec st-form" aria-labelledby="sec_add_customer">
+    {{ st_sec_head('plus-circle', 'Add New Customer', 'sec_add_customer') }}
+    <form action="{{ url_for('settings.add_customer') }}" method="POST" class="cwf-sec-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="cwf-field">
+        <label class="jt-label" for="cust_org">Partner Organization<span class="cwf-req" aria-hidden="true"> *</span></label>
+        <input type="text" name="partner_organization" id="cust_org" class="form-control" required>
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="cust_contact">Point of Contact</label>
+        <input type="text" name="point_of_contact" id="cust_contact" class="form-control">
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="cust_email">Email Address</label>
+        <input type="email" name="email" id="cust_email" class="form-control">
+      </div>
+      <div class="cwf-field">
+        <label class="jt-label" for="cust_mobile">Mobile Number</label>
+        <input type="text" name="mobile_number" id="cust_mobile" class="form-control">
+      </div>
+      <button class="btn btn-primary st-submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Customer</button>
+    </form>
+  </section>
 </div>
 
-<!-- Import Customers Modal -->
-<div class="modal fade" id="importCustomersModal" tabindex="-1" aria-hidden="true">
+<!-- Edit Customer Modal -->
+<div class="modal fade" id="editCustomerModal" tabindex="-1" aria-labelledby="editCustomerModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Import Customers</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <form action="{{ url_for('settings.import_customers') }}" method="POST" enctype="multipart/form-data">
+      <form id="editCustomerForm" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <p class="small text-muted mb-0">Upload an Excel (.xlsx / .xls) file containing customer data.</p>
-            <a href="{{ url_for('settings.download_customer_template') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-excel"></i> Template</a>
+        <div class="modal-header">
+          <h5 class="modal-title" id="editCustomerModalLabel">Edit Customer</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body st-modal-body">
+          <div class="cwf-field">
+            <label class="jt-label" for="editCustomerPartnerOrg">Partner Organization</label>
+            <input type="text" name="partner_organization" id="editCustomerPartnerOrg" class="form-control" required>
           </div>
-          <p class="small text-muted">Required headers:</p>
-          <pre class="bg-light p-2 small border">Partner Organization, Point of Contact, Email, Mobile Number</pre>
-          <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+          <div class="cwf-field">
+            <label class="jt-label" for="editCustomerContact">Point of Contact</label>
+            <input type="text" name="point_of_contact" id="editCustomerContact" class="form-control">
+          </div>
+          <div class="cwf-field">
+            <label class="jt-label" for="editCustomerEmail">Email Address</label>
+            <input type="email" name="email" id="editCustomerEmail" class="form-control">
+          </div>
+          <div class="cwf-field">
+            <label class="jt-label" for="editCustomerMobile">Mobile Number</label>
+            <input type="text" name="mobile_number" id="editCustomerMobile" class="form-control">
+          </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Import Excel</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 </div>
+
+{{ st_import_modal('importCustomersModal', 'Import Customers', url_for('settings.import_customers'), url_for('settings.download_customer_template'), 'Upload an Excel (.xlsx / .xls) file containing customer data.', 'Partner Organization, Point of Contact, Email, Mobile Number') }}
 
 <script>
 function openEditCustomerModal(id, partner_org, contact, email, mobile) {

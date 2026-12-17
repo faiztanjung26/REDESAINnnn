@@ -1,0 +1,65 @@
+{#-
+  Potongan UI bersama untuk tab Settings (templates/settings/tabs/*). Gaya: st-* di frontend/src/surface-settings.css.
+  Impor: {% from "settings/_st_ui.html" import st_tools, st_sec_head, st_import_modal %}
+-#}
+
+{#- Baris alat panel: Download Template, Export Excel, Import Excel (membuka modal import_target).
+    Isi blok {% call %} ditambahkan di ujung (mis. tombol Add Part). Di wadah sempit label dipendekkan. -#}
+{% macro st_tools(template_url=None, export_url=None, import_target=None) -%}
+<div class="st-tools">
+  {%- if template_url %}
+  <a href="{{ template_url }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span><span class="st-long">Download </span>Template</span></a>
+  {%- endif %}
+  {%- if export_url %}
+  <a href="{{ export_url }}" class="btn btn-outline-secondary"><i class="bi bi-download" aria-hidden="true"></i><span>Export<span class="st-long"> Excel</span></span></a>
+  {%- endif %}
+  {%- if import_target %}
+  <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#{{ import_target }}"><i class="bi bi-upload" aria-hidden="true"></i><span>Import<span class="st-long"> Excel</span></span></button>
+  {%- endif %}
+  {%- if caller %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{#- Kepala kartu form samping (pola cwf-sec). -#}
+{% macro st_sec_head(icon, title, id) -%}
+<header class="cwf-sec-head">
+  <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+  <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="{{ id }}">{{ title }}</h2></div>
+</header>
+{%- endmacro %}
+
+{#- Modal impor Excel: form POST multipart ke action, field file (.xlsx/.xls, wajib).
+    Isi blok {% call %} menjadi catatan kolom di bawah field file. -#}
+{% macro st_import_modal(id, title, action, template_url, desc, headers) -%}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}Label" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="{{ id }}Label">{{ title }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="{{ action }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="modal-body st-import">
+          <div class="st-import-row">
+            <p class="st-import-text">{{ desc }}</p>
+            <a href="{{ template_url }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>Template</a>
+          </div>
+          <div class="cwf-field">
+            <span class="jt-label">Required headers:</span>
+            <pre class="st-pre">{{ headers }}</pre>
+          </div>
+          <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required aria-label="Excel file">
+          {%- if caller %}
+          <div class="st-import-notes">{{ caller() }}</div>
+          {%- endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Import Excel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
