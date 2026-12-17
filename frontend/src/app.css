@@ -20,6 +20,7 @@
 @import "./surface-helpdesk-form.css";
 @import "./surface-logsheet.css";
 @import "./surface-assets.css";
+@import "./surface-warehouse.css";
 
 @source "../../templates";
 @source "../../static/js";

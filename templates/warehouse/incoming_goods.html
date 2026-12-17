@@ -1,116 +1,114 @@
 {% extends "base.html" %}
 
-{% block toolbar_left %}
-    <a href="{{ url_for('warehouse.site_inventory', site_id=site.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to Inventory</a>
-{% endblock %}
+{#
+  Form Masuk Barang Baru (rute warehouse.incoming_goods): daftarkan master part baru sekaligus stok awalnya di site ini.
+  Pola Form (kit cwf-* di frontend/src/surface-wo-form.css). Nama kolom, isian wajib, dan isi kiriman sama seperti form lama;
+  pilihan vendor memakai Select2 (CDN) dengan tags, seperti sebelumnya.
+#}
+
+{% block title %}Masuk Barang · {{ site.name }} · Portal Engineer{% endblock %}
 
 {% block head %}
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<style>
-/* Select2 Bootstrap 5 Theme overrides */
-.select2-container .select2-selection--single {
-    height: 38px;
-    border: 1px solid #ced4da;
-    border-radius: 0.375rem;
-}
-.select2-container--default .select2-selection--single .select2-selection__rendered {
-    line-height: 36px;
-    padding-left: 12px;
-}
-.select2-container--default .select2-selection--single .select2-selection__arrow {
-    height: 36px;
-}
-</style>
+{% endblock %}
+
+{% block page_head %}
+<div class="cwf-head">
+  <div class="cwf-head-text">
+    <h1 class="ph-title">Form Masuk Barang Baru - {{ site.name }}</h1>
+    <p class="ph-sub">Gunakan form ini untuk mendaftarkan barang baru (Master Part) sekaligus menambahkan stok awalnya ke gudang ini.</p>
+  </div>
+  <div class="cwf-head-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('warehouse.site_inventory', site_id=site.id) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Back to Inventory</a>
+  </div>
+</div>
 {% endblock %}
 
 {% block content %}
-<div class="card shadow-sm border-0 mx-auto" style="max-width: 800px;">
-    <div class="card-header bg-success text-white">
-        <h4 class="mb-0"><i class="bi bi-box-arrow-in-down me-2"></i> Form Masuk Barang Baru - {{ site.name }}</h4>
+<script>document.body.classList.add('jt-task-page');</script>
+
+<form method="POST" action="" enctype="multipart/form-data" class="cwf">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_item">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_item">Informasi Barang (Asset)</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_name">Nama Asset / Barang<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="text" class="form-control" id="wh_name" name="part_name" required placeholder="Contoh: Lampu LED 18W">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_code">Product Code<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="text" class="form-control" id="wh_code" name="part_code" required placeholder="Contoh: L-LED-18W-01">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_cat">Category</label>
+          <select class="form-select" id="wh_cat" name="category_id">
+            <option value="">-- Pilih Kategori --</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_unit">Unit (Satuan)</label>
+          <input type="text" class="form-control" id="wh_unit" name="unit" placeholder="Pcs, Box, Liter, dll">
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_price">Price (Harga / Unit)</label>
+          <input type="number" step="0.01" class="form-control" id="wh_price" name="price" value="0">
+        </div>
+      </div>
     </div>
-    <div class="card-body">
-        
-        <p class="text-muted mb-4">Gunakan form ini untuk mendaftarkan barang baru (Master Part) sekaligus menambahkan stok awalnya ke gudang ini.</p>
-        
-        <form method="POST" action="" enctype="multipart/form-data">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            
-            <h6 class="mb-3 border-bottom pb-2 text-success">Informasi Barang (Asset)</h6>
-            
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label text-muted small fw-bold">Nama Asset / Barang *</label>
-                    <input type="text" class="form-control" name="part_name" required placeholder="Contoh: Lampu LED 18W">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label text-muted small fw-bold">Product Code *</label>
-                    <input type="text" class="form-control" name="part_code" required placeholder="Contoh: L-LED-18W-01">
-                </div>
-            </div>
-            
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <label class="form-label text-muted small fw-bold">Category</label>
-                    <select class="form-select" name="category_id">
-                        <option value="">-- Pilih Kategori --</option>
-                        {% for cat in categories %}
-                        <option value="{{ cat.id }}">{{ cat.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label text-muted small fw-bold">Unit (Satuan)</label>
-                    <input type="text" class="form-control" name="unit" placeholder="Pcs, Box, Liter, dll">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label text-muted small fw-bold">Price (Harga / Unit)</label>
-                    <input type="number" step="0.01" class="form-control" name="price" value="0">
-                </div>
-            </div>
-            
-            <h6 class="mb-3 border-bottom pb-2 text-success">Informasi Penerimaan & Stok</h6>
-            
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label text-muted small fw-bold">Tanggal Masuk *</label>
-                    <input type="date" class="form-control" name="last_restock_date" value="{{ today_date }}" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label text-muted small fw-bold">Penanggung Jawab (PIC)</label>
-                    <input type="text" class="form-control bg-light" value="{{ current_user.name }}" readonly>
-                </div>
-            </div>
-            
-            <div class="row g-3 mb-3">
-                <div class="col-md-8">
-                    <label class="form-label text-muted small fw-bold">Dari (Vendor / Sumber)</label>
-                    <select class="form-select select2-tags" name="source_from">
-                        <option value=""></option>
-                        {% for src in source_list %}
-                        <option value="{{ src }}">{{ src }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label text-muted small fw-bold">Jumlah Masuk *</label>
-                    <input type="number" class="form-control" name="qty" value="1" min="1" required>
-                </div>
-            </div>
-            
-            <div class="row g-3 mb-4">
-                <div class="col-md-12">
-                    <label class="form-label text-muted small fw-bold">Bukti Penerimaan (Photo/PDF)</label>
-                    <input type="file" class="form-control" name="proof_attachment" accept="image/*,.pdf">
-                    <div class="form-text">Lampirkan foto surat jalan, nota, atau barang sebagai bukti penerimaan.</div>
-                </div>
-            </div>
-            
-            <div class="text-end">
-                <button type="submit" class="btn btn-success px-4"><i class="bi bi-check2-circle"></i> Simpan Barang Masuk</button>
-            </div>
-        </form>
+  </section>
+
+  <section class="jt-panel cwf-sec" aria-labelledby="sec_receive">
+    <header class="cwf-sec-head">
+      <span class="cwf-sec-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+      <div class="cwf-sec-text"><h2 class="cwf-sec-title" id="sec_receive">Informasi Penerimaan &amp; Stok</h2></div>
+    </header>
+    <div class="cwf-sec-body">
+      <div class="cwf-grid">
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_date">Tanggal Masuk<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="date" class="form-control" id="wh_date" name="last_restock_date" value="{{ today_date }}" required>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_pic">Penanggung Jawab (PIC)</label>
+          <input type="text" class="form-control" id="wh_pic" value="{{ current_user.name }}" readonly>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_source">Dari (Vendor / Sumber)</label>
+          <select class="form-select select2-tags" id="wh_source" name="source_from">
+            <option value=""></option>
+            {% for src in source_list %}
+            <option value="{{ src }}">{{ src }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cwf-field">
+          <label class="jt-label" for="wh_qty">Jumlah Masuk<span class="cwf-req" aria-hidden="true"> *</span></label>
+          <input type="number" class="form-control" id="wh_qty" name="qty" value="1" min="1" required>
+        </div>
+        <div class="cwf-field cwf-span">
+          <label class="jt-label" for="wh_proof">Bukti Penerimaan (Photo/PDF)</label>
+          <input type="file" class="form-control" id="wh_proof" name="proof_attachment" accept="image/*,.pdf" aria-describedby="wh_proof_hint">
+          <p class="cwf-hint" id="wh_proof_hint">Lampirkan foto surat jalan, nota, atau barang sebagai bukti penerimaan.</p>
+        </div>
+      </div>
     </div>
-</div>
+  </section>
+
+  <div class="cwf-actions">
+    <div class="cwf-actions-btns">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle" aria-hidden="true"></i>Simpan Barang Masuk</button>
+    </div>
+  </div>
+</form>
 {% endblock %}
 
 {% block scripts %}

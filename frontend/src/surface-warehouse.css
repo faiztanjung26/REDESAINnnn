@@ -1,0 +1,117 @@
+/* Warehouse (templates/warehouse/*): pilih site, inventaris site, riwayat stok, pilih master part, form stok.
+   Memakai pola bersama: jt-panel, ls-table, lsm-sites (pilih site), cwf-* (form), jt-search, jt-badge. */
+@layer components {
+  /* ---------- pilih site ---------- */
+  .wh-site { align-items: flex-start; }
+  .wh-site .lsm-sub i { margin-right: 0.25rem; }
+  .wh-stats { display: flex; gap: 1.5rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-line); }
+  .wh-stat { display: flex; flex-direction: column; gap: 0.125rem; }
+  .wh-stat small { color: var(--color-ink-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .wh-stat b { color: var(--color-ink); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* kepala inventaris di ponsel: Add Part dan Masuk Barang masing-masing satu baris, ikon lain di bawahnya */
+  @media (max-width: 768px) {
+    .ph-actions:has(.wh-btn-wide) { flex-wrap: wrap; justify-content: flex-start; }
+    .ph-actions:has(.wh-btn-wide) .ph-btn-main,
+    .ph-actions .btn.wh-btn-wide:not(.ph-btn-main) { flex: 1 1 100%; width: auto; padding-inline: 1rem; }
+  }
+
+  /* ---------- panel tabel: kepala dengan cari, baris, kaki ---------- */
+  .wh-wrap { container: wh-list / inline-size; }
+  .wh-head { flex-wrap: wrap; gap: 0.75rem; }
+  .wh-head .jt-panel-tools { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+  .wh-head .jt-search { flex: 0 1 18.75rem; }
+  .wh-head .btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; }
+  .wh-head .form-select { width: auto; min-width: 10rem; }
+  .wh-check { width: 1%; text-align: center; }
+  .wh-check .form-check-input { width: 1.125rem; height: 1.125rem; margin: 0; }
+  .wh-part { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+  .wh-part-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-ctl);
+    background: var(--jt-brand-soft);
+    color: var(--jt-brand-text);
+  }
+  .wh-part-name { display: block; color: var(--color-ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  a.wh-part-name:hover { color: var(--jt-brand-text); text-decoration: underline; }
+  .wh-part .jt-code { display: inline-block; margin-top: 0.25rem; font-size: 0.75rem; }
+  .wh-stock { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .wh-qty { min-width: 2.25rem; justify-content: center; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .wh-stock-note { color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .wh-stock-note.is-bad { color: var(--color-bad-ink); font-weight: 600; }
+  .wh-acts { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+  .wh-acts form { margin: 0; }
+  .wh-acts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.5rem; white-space: nowrap; }
+  .wh-td-act { width: 1%; text-align: right; }
+  .wh-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .wh-num { text-align: center; font-variant-numeric: tabular-nums; }
+  .wh-plus { color: var(--color-ok-ink); font-weight: 700; }
+  .wh-minus { color: var(--color-bad-ink); font-weight: 700; }
+  .wh-zero { color: var(--color-ink-muted); font-weight: 700; }
+  .wh-sub { display: block; color: var(--color-ink-muted); font-size: 0.75rem; }
+  .wh-strong { display: block; color: var(--color-ink); font-weight: 600; }
+  .wh-scroll { overflow-x: auto; }
+  .wh-scroll .ls-table th,
+  .wh-scroll .ls-table td { white-space: nowrap; }
+  .wh-scroll > .ls-table > * > tr > :is(th, td) { padding-inline: 0.75rem; }
+  .wh-scroll > .ls-table > * > tr > :is(th, td):first-child { padding-left: 1.25rem; }
+  .wh-history .collapse-row { display: none; }
+  .wh-bulk { cursor: pointer; }
+  .ph-actions .wh-filter { width: auto; min-width: 10rem; }
+  .wh-bulk-title { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--jt-brand-text); font-weight: 600; }
+  .wh-detail > td { padding: 0 !important; background: var(--color-sunken); }
+  .wh-detail-body { padding: 1rem 1.25rem; white-space: normal; }
+  .wh-detail-title { display: flex; align-items: center; gap: 0.375rem; margin: 0 0 0.75rem; color: var(--color-ink-soft); font-size: 0.875rem; font-weight: 600; }
+  .wh-detail-table { max-height: 25rem; overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: var(--color-surface); }
+  .wh-row-empty td { padding: 0 !important; }
+
+  /* inventaris & master part: kartu di wadah sempit */
+  @container wh-list (max-width: 40rem) {
+    .wh-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .wh-cards tbody tr:not(.wh-row-empty) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "check part" ". stock" "act act";
+      gap: 0.625rem 0.75rem;
+      align-items: center;
+      padding: 0.875rem 1rem;
+    }
+    .wh-cards--nocheck tbody tr:not(.wh-row-empty) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "part" "stock" "act"; }
+    .wh-cards tbody th,
+    .wh-cards td { padding: 0 !important; border: 0; }
+    .wh-cards tbody tr + tr { border-top: 1px solid var(--color-line); }
+    .wh-cards .wh-check { grid-area: check; align-self: start; padding-top: 0.5rem !important; }
+    .wh-cards .wh-td-part { grid-area: part; }
+    .wh-cards .wh-td-stock { grid-area: stock; }
+    .wh-cards .wh-td-act { grid-area: act; width: auto; }
+    .wh-cards .wh-acts { justify-content: stretch; }
+    .wh-cards .wh-acts > a,
+    .wh-cards .wh-acts > form { flex: 1 1 auto; }
+    .wh-cards .wh-acts .btn { width: 100%; min-height: 2.75rem; }
+    .wh-cards .wh-acts .wh-del { flex: 0 0 auto; }
+    .wh-cards .wh-acts .wh-del .btn { width: 2.75rem; padding: 0; }
+    .wh-cards .wh-acts .wh-del .wh-del-text { display: none; }
+    .wh-head .jt-search { flex-basis: 100%; }
+    .wh-foot { padding: 0.75rem 1rem; }
+  }
+
+  /* ---------- form stok: stok saat ini ---------- */
+  .wh-current { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: var(--radius-ctl); background: var(--jt-brand-soft); color: var(--jt-brand-text); }
+  .wh-current b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+  .wh-file-now { margin: 0.375rem 0 0; font-size: 0.8125rem; }
+  .wh-file-now span { color: var(--color-ok-ink); }
+
+  /* Select2 (CDN) menyamakan tinggi dan sudut dengan .form-select */
+  .cwf .select2-container .select2-selection--single { height: 2.75rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-ctl); background: var(--color-surface); }
+  .cwf .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left: 0.75rem; color: var(--color-ink); line-height: 2.625rem; }
+  .cwf .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.625rem; }
+  @media (min-width: 769px) {
+    .cwf .select2-container .select2-selection--single { height: 2.5rem; }
+    .cwf .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 2.375rem; }
+    .cwf .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.375rem; }
+  }
+}
