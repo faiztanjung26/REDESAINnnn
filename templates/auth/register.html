@@ -1,35 +1,77 @@
-{% extends "base.html" %}
+{% extends 'auth/_auth_layout.html' %}
 
-{% block content %}
-<div class="container d-flex align-items-center justify-content-center" style="min-height: 80vh;">
-    <div class="card shadow-sm border-0" style="width: 450px; max-width: 100%;">
-        <div class="card-body p-4">
-            <div class="text-center mb-4">
-                <img src="{{ url_for('static', filename='images/Logo Jaya Teknik.png') }}" alt="PT Jaya Teknik Indonesia" style="max-height: 70px;">
-                <h4 class="mt-3 text-dark fw-bold">Register</h4>
-                <p class="text-muted small">Create an account for PT Jaya Teknik Indonesia</p>
-            </div>
-            
-            <form method="POST" action="{{ url_for('auth.register') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <div class="mb-3">
-                    <label for="name" class="form-label text-muted small fw-bold">Nama Lengkap</label>
-                    <input type="text" class="form-control bg-light" id="name" name="name" required autofocus>
-                </div>
-                <div class="mb-3">
-                    <label for="nrp" class="form-label text-muted small fw-bold">NRP</label>
-                    <input type="text" class="form-control bg-light" id="nrp" name="nrp" required>
-                </div>
-                <div class="mb-3">
-                    <label for="password" class="form-label text-muted small fw-bold">Password</label>
-                    <input type="password" class="form-control bg-light" id="password" name="password" required>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Register</button>
-            </form>
-            <div class="text-center mt-3">
-                <a href="{{ url_for('auth.login') }}" class="text-decoration-none small">Already have an account? Log In</a>
-            </div>
-        </div>
-    </div>
-</div>
+{% block title %}Register - Portal Engineer{% endblock %}
+
+{% block card_title %}Register{% endblock %}
+{% block card_sub %}Create an account for PT Jaya Teknik Indonesia{% endblock %}
+
+{% block form %}
+                    <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                        <div class="space-y-5">
+                            <div>
+                                <label for="name" class="mb-2 block text-sm font-medium text-ink-soft">Nama Lengkap</label>
+                                <div class="group relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex w-12 items-center justify-center text-slate-400 transition-colors group-focus-within:text-brand-600">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ti-user"/></svg>
+                                    </span>
+                                    <input type="text" id="name" name="name" required autofocus autocomplete="name" class="block h-12 w-full rounded-xl border border-line-strong bg-surface pl-12 pr-4 text-base text-ink shadow-sm outline-hidden transition placeholder:text-slate-500 hover:border-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="nrp" class="mb-2 block text-sm font-medium text-ink-soft">NRP</label>
+                                <div class="group relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex w-12 items-center justify-center text-slate-400 transition-colors group-focus-within:text-brand-600">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ti-id"/></svg>
+                                    </span>
+                                    <input type="text" id="nrp" name="nrp" required autocomplete="off" class="block h-12 w-full rounded-xl border border-line-strong bg-surface pl-12 pr-4 text-base text-ink shadow-sm outline-hidden transition placeholder:text-slate-500 hover:border-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="password" class="mb-2 block text-sm font-medium text-ink-soft">Password</label>
+                                <div class="group relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex w-12 items-center justify-center text-slate-400 transition-colors group-focus-within:text-brand-600">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ti-lock"/></svg>
+                                    </span>
+                                    <input type="password" id="password" name="password" required autocomplete="new-password" class="block h-12 w-full rounded-xl border border-line-strong bg-surface pl-12 pr-4 text-base text-ink shadow-sm outline-hidden transition placeholder:text-slate-500 hover:border-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15">
+                                </div>
+                            </div>
+
+                            <button type="submit" id="registerSubmit" class="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 active:scale-[0.99]">
+                                <svg id="registerSpinner" class="hidden size-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><use href="#ti-loader-2"/></svg>
+                                <span id="registerLabel">Register</span>
+                                <svg id="registerArrow" class="size-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ti-arrow-right"/></svg>
+                            </button>
+                        </div>
+                    </form>
+{% endblock %}
+
+{% block after_form %}
+                    <p class="mt-6 text-center text-sm text-ink-muted">Already have an account? <a href="{{ url_for('auth.login') }}" class="whitespace-nowrap font-semibold text-brand-700 underline-offset-4 hover:underline">Log In</a></p>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+    (function () {
+        var form = document.getElementById('registerForm');
+        var submit = document.getElementById('registerSubmit');
+        var spinner = document.getElementById('registerSpinner');
+        var arrow = document.getElementById('registerArrow');
+        var label = document.getElementById('registerLabel');
+        function setBusy(busy) {
+            submit.setAttribute('aria-busy', busy ? 'true' : 'false');
+            submit.classList.toggle('pointer-events-none', busy);
+            submit.classList.toggle('opacity-80', busy);
+            spinner.classList.toggle('hidden', !busy);
+            arrow.classList.toggle('hidden', busy);
+            label.textContent = busy ? 'Registering…' : 'Register';
+        }
+        form.addEventListener('submit', function () { setBusy(true); });
+        // Tombol Back (bfcache) memulihkan halaman dengan keadaan sibuk; kembalikan.
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { setBusy(false); } });
+    })();
+    </script>
 {% endblock %}

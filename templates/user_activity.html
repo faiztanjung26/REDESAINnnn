@@ -1,203 +1,120 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head, person %}
 
-{% block toolbar_left %}
-    <h3 class="mb-0 text-dark fw-bold me-3">Monitoring Aktivitas User</h3>
-{% endblock %}
+{#
+  Peringkat aktivitas login (rute user_activity, khusus Admin). Konteks: users, total_logins, most_active_user.
+  Gaya: acc-* (frontend/src/surface-account.css); tabel memakai dasar ls-table dan jadi kartu di kontainer sempit.
+#}
+
+{% block title %}Monitoring Aktivitas User · Portal Engineer{% endblock %}
+
+{% block page_head %}{{ page_head('Monitoring Aktivitas User') }}{% endblock %}
 
 {% block content %}
-<style>
-    .glass-card {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 20px;
-        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .glass-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 40px rgba(31, 38, 135, 0.15);
-    }
-    .rank-1 {
-        background: linear-gradient(135deg, #ffd700, #ffae00) !important;
-        color: white !important;
-    }
-    .rank-2 {
-        background: linear-gradient(135deg, #c0c0c0, #95a5a6) !important;
-        color: white !important;
-    }
-    .rank-3 {
-        background: linear-gradient(135deg, #cd7f32, #a0522d) !important;
-        color: white !important;
-    }
-    .avatar-circle {
-        width: 45px;
-        height: 45px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        font-weight: bold;
-        font-size: 1.2rem;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-    .table-hover tbody tr:hover {
-        background-color: rgba(79, 70, 229, 0.05);
-    }
-    .badge-premium {
-        padding: 0.5em 1em;
-        border-radius: 50px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-    }
-    .text-gradient {
-        background: linear-gradient(135deg, #2d61ae, #1e4279);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    /* Tooltip styling override */
-    .tooltip-inner {
-        max-width: 200px;
-        text-align: left;
-    }
-
-</style>
-
-<div class="row g-4 mb-4">
-    <!-- Total Logins KPI -->
-    <div class="col-md-4">
-        <div class="glass-card p-4 h-100 d-flex align-items-center">
-            <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
-                <i class="bi bi-person-check fs-2 text-primary"></i>
+<section class="jt-panel jt-panel--clip acc-kpis" aria-label="Ringkasan aktivitas">
+    <div class="jt-kpis">
+        <div class="jt-kpi">
+            <div class="jt-kpi-label"><i class="bi bi-person-check" aria-hidden="true"></i>Total Login (Sistem)</div>
+            <div class="jt-kpi-value">{{ total_logins }}</div>
+        </div>
+        <div class="jt-kpi">
+            <div class="jt-kpi-label"><i class="bi bi-trophy" aria-hidden="true"></i>User Paling Aktif</div>
+            <div class="jt-kpi-value">
+                {% if most_active_user %}
+                    {{ most_active_user.name.split()[0] }}
+                {% else %}
+                    -
+                {% endif %}
             </div>
-            <div>
-                <h6 class="text-muted mb-1 text-uppercase small fw-bold">Total Login (Sistem)</h6>
-                <h2 class="mb-0 fw-bold text-gradient">{{ total_logins }}</h2>
-            </div>
+            <div class="jt-kpi-note">{{ most_active_user.login_count if most_active_user else 0 }}x login</div>
+        </div>
+        <div class="jt-kpi">
+            <div class="jt-kpi-label"><i class="bi bi-people" aria-hidden="true"></i>Total User Terdaftar</div>
+            <div class="jt-kpi-value">{{ users|length }}</div>
+            <div class="jt-kpi-note">Dalam database CMMS</div>
         </div>
     </div>
-    
-    <!-- Most Active User KPI -->
-    <div class="col-md-4">
-        <div class="glass-card p-4 h-100 d-flex align-items-center">
-            <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
-                <i class="bi bi-trophy fs-2 text-success"></i>
-            </div>
-            <div>
-                <h6 class="text-muted mb-1 text-uppercase small fw-bold">User Paling Aktif</h6>
-                <h2 class="mb-0 fw-bold text-gradient">
-                    {% if most_active_user %}
-                        {{ most_active_user.name.split()[0] }}
-                    {% else %}
-                        -
-                    {% endif %}
-                </h2>
-                <small class="text-success fw-bold">{{ most_active_user.login_count if most_active_user else 0 }}x login</small>
-            </div>
-        </div>
-    </div>
+</section>
 
-    <!-- Active Users Now (Simulated or Real) -->
-    <div class="col-md-4">
-        <div class="glass-card p-4 h-100 d-flex align-items-center">
-            <div class="rounded-circle bg-info bg-opacity-10 p-3 me-3">
-                <i class="bi bi-people fs-2 text-info"></i>
-            </div>
-            <div>
-                <h6 class="text-muted mb-1 text-uppercase small fw-bold">Total User Terdaftar</h6>
-                <h2 class="mb-0 fw-bold text-gradient">{{ users|length }}</h2>
-                <small class="text-muted">Dalam database CMMS</small>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-
-<div class="glass-card p-0 overflow-hidden mb-4">
-    <div class="p-4 border-bottom bg-light bg-opacity-50 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-bar-chart-line me-2 text-primary"></i> Peringkat Aktivitas Login</h5>
-        <div class="text-muted small">Diurutkan berdasarkan frekuensi login terbanyak</div>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="bg-light">
+<section class="jt-panel jt-panel--clip" aria-labelledby="acc_rank_title">
+    <header class="jt-panel-head acc-rank-head">
+        <h2 class="jt-panel-title" id="acc_rank_title"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Peringkat Aktivitas Login</h2>
+        <p class="acc-rank-sub">Diurutkan berdasarkan frekuensi login terbanyak</p>
+    </header>
+    <div class="acc-table-wrap">
+        <table class="ls-table acc-table">
+            <thead>
                 <tr>
-                    <th class="ps-4 border-0 text-muted small text-uppercase fw-bold" style="width: 80px;">Rank</th>
-                    <th class="border-0 text-muted small text-uppercase fw-bold">User</th>
-                    <th class="border-0 text-muted small text-uppercase fw-bold">NRP</th>
-                    <th class="border-0 text-muted small text-uppercase fw-bold">Role</th>
-                    <th class="border-0 text-muted small text-uppercase fw-bold text-center">Status</th>
-                    <th class="border-0 text-muted small text-uppercase fw-bold">Terakhir Login</th>
-                    <th class="pe-4 border-0 text-muted small text-uppercase fw-bold text-end">Frekuensi</th>
+                    <th scope="col" class="acc-td-rank">Rank</th>
+                    <th scope="col">User</th>
+                    <th scope="col">NRP</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Terakhir Login</th>
+                    <th scope="col" class="acc-td-freq">Frekuensi</th>
                 </tr>
             </thead>
             <tbody>
                 {% for user in users %}
                 <tr>
-                    <td class="ps-4">
+                    <td class="acc-td-rank">
                         {% if loop.index == 1 %}
-                            <span class="badge badge-premium rank-1 shadow-sm">1st</span>
+                            <span class="jt-badge tone-warn acc-rank">1st</span>
                         {% elif loop.index == 2 %}
-                            <span class="badge badge-premium rank-2 shadow-sm">2nd</span>
+                            <span class="jt-badge tone-mute acc-rank">2nd</span>
                         {% elif loop.index == 3 %}
-                            <span class="badge badge-premium rank-3 shadow-sm">3rd</span>
+                            <span class="jt-badge tone-orange acc-rank">3rd</span>
                         {% else %}
-                            <span class="text-muted fw-bold ms-2">{{ loop.index }}</span>
+                            <span class="acc-rank-num">{{ loop.index }}</span>
                         {% endif %}
                     </td>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <div class="avatar-circle me-3">
-                                {{ user.name[0] | upper }}
-                            </div>
-                            <div>
-                                <div class="fw-bold text-dark">{{ user.name }}</div>
-                                <div class="text-muted small">{{ user.site.name if user.site else 'Semua Site' }}</div>
+                    <td class="acc-td-user">
+                        <div class="acc-user">
+                            {{ person(user.name) }}
+                            <div class="acc-user-text">
+                                <span class="acc-user-name">{{ user.name }}</span>
+                                <span class="acc-user-site">{{ user.site.name if user.site else 'Semua Site' }}</span>
                             </div>
                         </div>
                     </td>
-                    <td><code class="text-primary fw-bold">{{ user.nrp }}</code></td>
-                    <td>
+                    <td class="acc-td-nrp"><code class="acc-code">{{ user.nrp }}</code></td>
+                    <td class="acc-td-role">
                         {% if user.role == 'Admin' %}
-                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 badge-premium">Admin</span>
+                            <span class="jt-badge tone-bad">Admin</span>
                         {% elif user.role == 'Technician' %}
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 badge-premium">Technician</span>
+                            <span class="jt-badge tone-brand">Technician</span>
                         {% else %}
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 badge-premium">{{ user.role }}</span>
+                            <span class="jt-badge tone-mute">{{ user.role }}</span>
                         {% endif %}
                     </td>
-                    <td class="text-center">
+                    <td class="acc-td-status">
                         {% if user.is_online %}
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 badge-premium"><i class="bi bi-circle-fill small me-1"></i> Online</span>
+                            <span class="jt-badge tone-ok"><span class="jt-dot" aria-hidden="true"></span>Online</span>
                         {% else %}
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 badge-premium"><i class="bi bi-circle small me-1"></i> Offline</span>
+                            <span class="jt-badge tone-mute"><span class="jt-dot" aria-hidden="true"></span>Offline</span>
                         {% endif %}
                         {% if user.last_active %}
-                            <div class="text-muted small mt-1 time-ago" data-timestamp="{{ user.last_active.isoformat() }}"></div>
+                            <span class="acc-ago time-ago" data-timestamp="{{ user.last_active.isoformat() }}"></span>
                         {% endif %}
                     </td>
-                    <td>
+                    <td class="acc-td-last">
                         {% if user.last_login %}
-                            <div class="text-dark">{{ user.last_login.strftime('%d %b %Y, %H:%M') }}</div>
-                            <small class="text-muted time-ago" data-timestamp="{{ user.last_login.isoformat() }}"></small>
+                            <span class="acc-last"><span class="acc-pre">Terakhir login </span>{{ user.last_login.strftime('%d %b %Y, %H:%M') }}</span>
+                            <span class="acc-ago time-ago" data-timestamp="{{ user.last_login.isoformat() }}"></span>
                         {% else %}
-                            <span class="text-muted italic">Belum pernah login</span>
+                            <span class="acc-ago is-never">Belum pernah login</span>
                         {% endif %}
                     </td>
-                    <td class="pe-4 text-end">
-                        <div class="fw-bold text-dark fs-5">{{ user.login_count or 0 }}</div>
-                        <div class="text-muted small">kali login</div>
+                    <td class="acc-td-freq">
+                        <span class="acc-freq">{{ user.login_count or 0 }}</span>
+                        <span class="acc-ago">kali login</span>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
+</section>
 
 <script>
     function updateTimeAgo() {

@@ -1,0 +1,301 @@
+/*
+  Permukaan Akun: profil pengguna, peringkat aktivitas login, dan halaman asisten AI.
+  Hanya token; mode gelap ikut otomatis lewat token.
+*/
+@layer components {
+  /* ---------- profil: panel identitas + formulir ---------- */
+  .acc-profile {
+    display: grid;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  @media (max-width: 991.98px) {
+    .acc-profile { grid-template-columns: minmax(0, 1fr); }
+  }
+  .acc-id {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+  }
+  .acc-avatar {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 999px;
+    background: var(--color-brand-700);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+  .acc-name { margin: 0; color: var(--color-ink); font-size: 1.125rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .acc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+  }
+  .acc-nrp { display: inline-flex; align-items: center; gap: 0.375rem; font-variant-numeric: tabular-nums; }
+  .acc-logout { width: 100%; margin-top: 0.5rem; }
+  .acc-form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .acc-actions { display: flex; justify-content: flex-end; }
+  @media (max-width: 575.98px) {
+    .acc-actions .btn { width: 100%; }
+  }
+
+  /* ---------- aktivitas user: KPI + tabel peringkat ---------- */
+  .acc-kpis { margin-bottom: 1rem; }
+  .acc-kpis .jt-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+  .acc-kpis .jt-kpi-label .bi { margin-right: 0.375rem; color: var(--jt-brand-text); }
+  .acc-rank-sub { margin: 0 0 0 auto; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  @media (max-width: 575.98px) {
+    .acc-rank-sub { margin-left: 0; }
+  }
+  .acc-table-wrap { container: acc-table / inline-size; }
+  .acc-table .acc-td-rank { width: 4.5rem; text-align: center; }
+  .acc-table .acc-td-freq { text-align: right; }
+  .acc-rank { font-variant-numeric: tabular-nums; }
+  .acc-rank-num { color: var(--color-ink-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acc-user { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+  .acc-user .jt-person { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
+  .acc-user-text { display: flex; flex-direction: column; min-width: 0; }
+  .acc-user-name { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+  .acc-user-site { color: var(--color-ink-muted); font-size: 0.75rem; }
+  .acc-code {
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--color-surface-2);
+    color: var(--color-ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .acc-last { color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .acc-pre { display: none; color: var(--color-ink-muted); }
+  .acc-ago { display: block; margin-top: 0.25rem; color: var(--color-ink-muted); font-size: 0.75rem; white-space: nowrap; }
+  .acc-ago:empty { display: none; }
+  .acc-ago.is-never { margin-top: 0; font-style: italic; }
+  .acc-freq { color: var(--color-ink); font-size: 1.125rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .acc-table .jt-badge { white-space: nowrap; }
+
+  /* Kontainer sempit: tiap baris jadi kartu. Peringkat menempel di kiri, sisanya menjorok;
+     ::after memaksa patah baris setelah user-frekuensi. */
+  @container acc-table (max-width: 52rem) {
+    .acc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .acc-table tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.625rem;
+      position: relative;
+      padding: 0.875rem 1rem 0.875rem 3.625rem;
+    }
+    .acc-table tbody tr::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+    .acc-table tbody td { padding: 0; }
+    .acc-table .acc-td-rank { position: absolute; top: 1.25rem; left: 1rem; width: 2rem; text-align: left; }
+    .acc-table .acc-td-user { order: 1; flex: 1 1 0; min-width: 0; }
+    .acc-table .acc-td-freq { order: 1; flex: none; }
+    .acc-table .acc-td-nrp,
+    .acc-table .acc-td-role,
+    .acc-table .acc-td-status { order: 3; }
+    .acc-table .acc-td-status .acc-ago { display: inline; margin: 0 0 0 0.375rem; }
+    .acc-table .acc-td-last { order: 4; flex: 1 1 100%; font-size: 0.8125rem; }
+    .acc-table .acc-td-last .acc-ago { display: inline; margin: 0 0 0 0.375rem; }
+    .acc-table .acc-td-last .acc-ago::before { content: "· "; }
+    .acc-table .acc-td-last .acc-ago.is-never::before { content: none; }
+    .acc-pre { display: inline; }
+    .acc-last { white-space: normal; }
+  }
+
+  /* ---------- asisten AI: panel chat setinggi sisa layar ---------- */
+  body:has(.dc-shell) .custom-chat-widget { display: none !important; }
+  @media (min-width: 769px) {
+    .content-area:has(.dc-shell) { padding-bottom: 1rem; }
+  }
+  .dc-shell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--jt-topbar-h, 4rem) - 4rem);
+    min-height: 26rem;
+    overflow: hidden;
+  }
+  .dc-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .dc-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background: var(--jt-brand-soft);
+    color: var(--jt-brand-text);
+    font-size: 1.25rem;
+  }
+  .dc-head-text { flex: 1 1 auto; min-width: 0; }
+  .dc-title { margin: 0; color: var(--color-ink); font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .dc-sub { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.25rem; }
+  .dc-clear { flex: none; }
+
+  .dc-messages {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 0;
+    padding: 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface-2);
+  }
+  .dc-message { display: flex; max-width: min(82%, 46rem); animation: dc-in 0.25s var(--jt-ease, ease-out); }
+  .dc-message.user { align-self: flex-end; }
+  .dc-message.bot { align-self: flex-start; }
+  .dc-message .msg-bubble {
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .dc-message.user .msg-bubble {
+    border-bottom-right-radius: 0.25rem;
+    background: var(--jt-brand-solid);
+    color: #fff;
+  }
+  .dc-message.bot .msg-bubble {
+    border: 1px solid var(--color-line);
+    border-bottom-left-radius: 0.25rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    color: var(--color-ink);
+  }
+  /* Markdown di gelembung bot */
+  .dc-message.bot .msg-bubble :is(p, ul, ol) { margin: 0 0 0.5rem; }
+  .dc-message.bot .msg-bubble :is(p, ul, ol):last-child { margin-bottom: 0; }
+  .dc-message.bot .msg-bubble :is(ul, ol) { padding-left: 1.25rem; }
+  .dc-message.bot .msg-bubble ul { margin-top: 0.5rem; }
+  .dc-message.bot .msg-bubble :is(h1, h2, h3, h4) { margin: 0.75rem 0 0.375rem; font-size: 1rem; font-weight: 600; }
+  .dc-message.bot .msg-bubble a { color: var(--jt-brand-text); text-decoration: underline; text-underline-offset: 2px; }
+  .dc-message.bot .msg-bubble code {
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: var(--color-surface-2);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+  .dc-message.bot .msg-bubble pre {
+    margin: 0.5rem 0;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.5rem;
+    background: #0b1220;
+    color: #e2e8f0;
+    overflow-x: auto;
+  }
+  .dc-message.bot .msg-bubble pre code { padding: 0; background: transparent; color: inherit; }
+  .dc-message.bot .msg-bubble table {
+    display: block;
+    max-width: 100%;
+    margin: 0.625rem 0;
+    border-collapse: collapse;
+    font-size: 0.875em;
+    overflow-x: auto;
+  }
+  .dc-message.bot .msg-bubble :is(th, td) { padding: 0.375rem 0.625rem; border: 1px solid var(--color-line-strong); }
+  .dc-message.bot .msg-bubble th { background: var(--color-surface-2); font-weight: 600; }
+
+  .dc-typing .msg-bubble {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.75rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+  }
+  .dc-typing .bi { color: var(--color-ink-muted); font-size: 1.375rem; animation: dc-blink 1.4s infinite; }
+
+  .dc-foot { border-top: 1px solid var(--color-line); background: var(--color-surface); }
+  .quick-chips-container { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem 0; }
+  .quick-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .quick-chip .bi { color: var(--jt-brand-text); }
+  .quick-chip:hover { border-color: var(--jt-brand-solid); background: var(--jt-brand-soft); color: var(--jt-brand-text); }
+  .quick-chip:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+
+  .dc-input-area { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 1.25rem 1rem; }
+  .dc-input-area .form-control { min-height: 2.875rem; border-radius: 999px; padding-inline: 1.125rem; font-size: 1rem; }
+  .btn-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.875rem;
+    height: 2.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--jt-brand-solid);
+    color: #fff;
+    font-size: 1.0625rem;
+    transition: background-color 0.15s;
+  }
+  .btn-send:hover:not(:disabled) { background: var(--jt-brand-strong); }
+  .btn-send:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-send:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+
+  @media (max-width: 768px) {
+    /* Sisa layar HP: kurangi top bar dan ruang bawah untuk navigasi bawah. */
+    .content-area:has(.dc-shell) { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+    .dc-shell { height: calc(100dvh - 3.5rem - 7.5rem - env(safe-area-inset-bottom, 0px)); min-height: 22rem; }
+    .dc-header { padding: 0.75rem 1rem; }
+    .dc-messages { padding: 1rem; }
+    .dc-message { max-width: 92%; }
+    .quick-chips-container { flex-wrap: nowrap; padding: 0.625rem 1rem 0; overflow-x: auto; scrollbar-width: none; }
+    .quick-chips-container::-webkit-scrollbar { display: none; }
+    .dc-input-area { padding: 0.625rem 1rem 0.75rem; }
+  }
+  @media (max-width: 575.98px) {
+    .dc-clear-text { display: none; }
+    .dc-clear { width: 2.75rem; padding: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dc-message,
+    .dc-typing .bi { animation: none; }
+  }
+  @keyframes dc-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes dc-blink {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+}

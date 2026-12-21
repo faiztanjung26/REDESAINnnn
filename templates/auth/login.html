@@ -1,101 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="color-scheme" content="light">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b1220">
-    <title>Log In - Portal Engineer</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/favicon.png') }}">
-    <!-- Inter dimuat tanpa memblokir render; offline otomatis jatuh ke font sistem. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-    <!-- CSS hasil build (sumber: frontend/src). Halaman ini asli Tailwind: reset + utilitas, tanpa Bootstrap. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/preflight.css', v=11) }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=33) }}">
-</head>
-<body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+{% extends 'auth/_auth_layout.html' %}
 
-    <!-- Ikon: Tabler Icons (MIT). Satu sprite, dipakai berulang lewat <use>. -->
-    <svg class="pointer-events-none absolute size-0" aria-hidden="true" focusable="false">
-        <symbol id="ti-id" viewBox="0 0 24 24"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -10"/><path d="M7 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 8l2 0"/><path d="M15 12l2 0"/><path d="M7 16l10 0"/></symbol>
-        <symbol id="ti-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
-        <symbol id="ti-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
-        <symbol id="ti-eye-off" viewBox="0 0 24 24"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/></symbol>
-        <symbol id="ti-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></symbol>
-        <symbol id="ti-circle-check" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></symbol>
-        <symbol id="ti-info-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></symbol>
-        <symbol id="ti-device-mobile" viewBox="0 0 24 24"><path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"/><path d="M11 4h2"/><path d="M12 17v.01"/></symbol>
-        <symbol id="ti-arrow-right" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></symbol>
-        <symbol id="ti-loader-2" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
-    </svg>
+{% block title %}Log In - Portal Engineer{% endblock %}
 
+{% block card_title %}Welcome back{% endblock %}
+{% block card_sub %}Please enter your credentials to access your account.{% endblock %}
+
+{% block form %}
     {% set lm_nrp = request.form.get('nrp', '') %}
-
-    <div class="min-h-screen min-h-[100dvh] lg:flex">
-
-        <!-- Panel merek: pita di atas pada HP, kolom penuh di desktop -->
-        <aside class="relative isolate overflow-hidden bg-nav px-6 pb-32 pt-8 text-white sm:px-10 sm:pt-10 lg:flex lg:w-5/12 lg:flex-col lg:justify-between lg:px-12 lg:py-12 xl:w-1/2 xl:px-16 xl:py-14">
-
-            <!-- Lockup merek seperti login produksi: SOM + pemisah + JAYA. Siluet putih lewat filter pada PNG transparan. -->
-            <div class="flex items-center gap-3 self-start lg:gap-4">
-                <img src="{{ url_for('static', filename='images/logo_som.png', v=2) }}" alt="Logo SOM" width="1024" height="399" class="h-8 w-auto shrink-0 brightness-0 invert lg:h-11">
-                <span class="h-9 w-px shrink-0 bg-white/25 lg:h-12" aria-hidden="true"></span>
-                <img src="{{ url_for('static', filename='images/Logo Jaya Teknik.png') }}" alt="PT Jaya Teknik Indonesia" width="666" height="375" class="h-12 w-auto shrink-0 brightness-0 invert lg:h-16">
-            </div>
-
-            <!-- Tanda logo (vektor persis dari logo_white.png, grid 14x14) sebagai watermark.
-                 Di HP ia menempel di pojok kanan atas pita. Di desktop ia mengisi ruang kosong
-                 antara logo dan judul, sehingga ukurannya menyesuaikan tinggi layar dan tidak menabrak teks. -->
-            <div class="contents lg:relative lg:my-8 lg:block lg:min-h-0 lg:flex-1" aria-hidden="true">
-                <svg class="pointer-events-none absolute -right-8 -top-6 -z-10 size-44 fill-white/[0.07] [mask-image:linear-gradient(225deg,#000_30%,transparent_88%)] sm:-right-4 sm:-top-8 sm:size-56 lg:inset-y-0 lg:right-0 lg:my-auto lg:aspect-square lg:h-full lg:max-h-[26rem] lg:w-auto" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-                    <path d="M12 0H14V14H3V3H8V9H9V2H2V14H0V0H11V11H6V5H5V12H12Z"/>
-                </svg>
-            </div>
-
-            <div class="hidden lg:block">
-                <span class="mb-8 block h-1 w-12 rounded-full bg-brand-400"></span>
-                <p class="text-5xl font-semibold leading-[1.05] tracking-tight xl:text-6xl">Portal<br>Engineer.</p>
-                <p class="mt-6 max-w-md text-lg leading-relaxed text-slate-300">Streamline maintenance, monitor assets, and manage workflows seamlessly.</p>
-                <p class="mt-14 text-sm text-slate-400">&copy; 2026 PT Jaya Teknik Indonesia</p>
-            </div>
-
-        </aside>
-
-        <!-- Sisi form -->
-        <main class="relative flex-1 px-4 pb-10 sm:px-6 lg:flex lg:items-center lg:justify-center lg:px-10 lg:py-12">
-            <div class="relative z-10 mx-auto -mt-24 w-full max-w-[26rem] motion-safe:[animation:jt-rise_.55s_cubic-bezier(.16,1,.3,1)_both] lg:mt-0">
-
-                <div class="rounded-2xl border border-line bg-surface p-6 shadow-pop sm:p-8">
-
-                    <div class="mb-7">
-                        <h1 class="text-2xl font-semibold tracking-tight text-ink">Welcome back</h1>
-                        <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">Please enter your credentials to access your account.</p>
-                    </div>
-
-                    {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                    {% set lm_tones = {
-                        'error': 'border-bad-ink/15 bg-bad-bg text-bad-ink',
-                        'danger': 'border-bad-ink/15 bg-bad-bg text-bad-ink',
-                        'success': 'border-ok-ink/15 bg-ok-bg text-ok-ink',
-                        'warning': 'border-warn-ink/15 bg-warn-bg text-warn-ink',
-                        'info': 'border-info-ink/15 bg-info-bg text-info-ink'
-                    } %}
-                    <div class="mb-6 space-y-3" aria-live="polite">
-                        {% for category, message in messages %}
-                        <div role="alert" class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed {{ lm_tones.get(category, lm_tones['info']) }}">
-                            <svg class="mt-0.5 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#{{ 'ti-circle-check' if category == 'success' else ('ti-alert-triangle' if category in ('error', 'danger', 'warning') else 'ti-info-circle') }}"/></svg>
-                            <div>{{ message }}</div>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% endwith %}
-
                     <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
@@ -140,6 +51,9 @@
                         </div>
                     </form>
 
+{% endblock %}
+
+{% block after_form %}
                     <p class="mt-6 text-center text-sm text-ink-muted">Don't have an account? <a href="{{ url_for('auth.register') }}" class="whitespace-nowrap font-semibold text-brand-700 underline-offset-4 hover:underline">Register here</a></p>
 
                     <div class="mt-6 border-t border-line pt-6">
@@ -148,13 +62,9 @@
                             Get Mobile App
                         </a>
                     </div>
-                </div>
+{% endblock %}
 
-                <p class="mt-6 text-center text-xs text-ink-muted">&copy; 2026 PT Jaya Teknik Indonesia</p>
-            </div>
-        </main>
-    </div>
-
+{% block scripts %}
     <script>
     (function () {
         var pw = document.getElementById('password');
@@ -189,5 +99,4 @@
         window.addEventListener('pageshow', function (e) { if (e.persisted) { setBusy(false); } });
     })();
     </script>
-</body>
-</html>
+{% endblock %}

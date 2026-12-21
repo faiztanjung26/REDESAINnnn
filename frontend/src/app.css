@@ -25,6 +25,7 @@
 @import "./surface-purchasing.css";
 @import "./surface-settings.css";
 @import "./surface-monitoring.css";
+@import "./surface-account.css";
 
 @source "../../templates";
 @source "../../static/js";
