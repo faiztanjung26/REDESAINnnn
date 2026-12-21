@@ -2113,6 +2113,49 @@ def delete_tasklist_procedure(id):
     flash('Tasklist Procedure deleted successfully.', 'success')
     return redirect(url_for('settings.index') + '#tasklists')
 
+def _sync_checklist_parameters(cl, parameters_json):
+    """Simpan parameter dari parameters_json (dipakai Add dan Edit checklist)."""
+    if not parameters_json:
+        return
+    import json
+    try:
+        param_data_list = json.loads(parameters_json)
+        current_params_dict = {p.id: p for p in cl.parameters}
+        kept_ids = set()
+                
+        for idx, pdata in enumerate(param_data_list):
+            pid_val = pdata.get('id')
+            param_name = pdata.get('parameter', '').strip()
+            standard = pdata.get('standard', '').strip()
+                    
+            if not param_name:
+                continue
+                        
+            if pid_val and str(pid_val).startswith('new_'):
+                # New parameter
+                new_p = ChecklistParameterTemplate(
+                    checklist_id=cl.id,
+                    parameter=param_name,
+                    standard=standard,
+                    position=idx
+                )
+                db.session.add(new_p)
+            elif pid_val and int(pid_val) in current_params_dict:
+                # Update existing
+                int_id = int(pid_val)
+                p = current_params_dict[int_id]
+                p.parameter = param_name
+                p.standard = standard
+                p.position = idx
+                kept_ids.add(int_id)
+                        
+        # Delete removed parameters
+        for pid, p in current_params_dict.items():
+            if pid not in kept_ids:
+                db.session.delete(p)
+    except Exception as e:
+        flash(f'Error processing parameters: {str(e)}', 'error')
+
 @settings_bp.route('/checklist/add', methods=['POST'])
 @login_required
 def add_checklist():
@@ -2128,6 +2171,8 @@ def add_checklist():
     if name:
         new_cl = Checklist(name=name, project_code=project_code)
         db.session.add(new_cl)
+        db.session.flush()  # perlu new_cl.id untuk parameter
+        _sync_checklist_parameters(new_cl, request.form.get('parameters_json'))
         db.session.commit()
         flash('Checklist template added successfully.', 'success')
         
@@ -2171,45 +2216,7 @@ def edit_checklist(id):
             cl.project_code = project_code
             
             # Handle embedded parameters if provided
-            if parameters_json:
-                import json
-                try:
-                    param_data_list = json.loads(parameters_json)
-                    current_params_dict = {p.id: p for p in cl.parameters}
-                    kept_ids = set()
-                    
-                    for idx, pdata in enumerate(param_data_list):
-                        pid_val = pdata.get('id')
-                        param_name = pdata.get('parameter', '').strip()
-                        standard = pdata.get('standard', '').strip()
-                        
-                        if not param_name:
-                            continue
-                            
-                        if pid_val and str(pid_val).startswith('new_'):
-                            # New parameter
-                            new_p = ChecklistParameterTemplate(
-                                checklist_id=cl.id,
-                                parameter=param_name,
-                                standard=standard,
-                                position=idx
-                            )
-                            db.session.add(new_p)
-                        elif pid_val and int(pid_val) in current_params_dict:
-                            # Update existing
-                            int_id = int(pid_val)
-                            p = current_params_dict[int_id]
-                            p.parameter = param_name
-                            p.standard = standard
-                            p.position = idx
-                            kept_ids.add(int_id)
-                            
-                    # Delete removed parameters
-                    for pid, p in current_params_dict.items():
-                        if pid not in kept_ids:
-                            db.session.delete(p)
-                except Exception as e:
-                    flash(f'Error processing parameters: {str(e)}', 'error')
+            _sync_checklist_parameters(cl, parameters_json)
             
             db.session.commit()
             flash('Checklist updated successfully.', 'success')
@@ -3187,6 +3194,32 @@ def import_customers():
         
     return redirect(url_for('settings.index') + '#customers')
 
+def _sync_logsheet_parameters(lt, params_json_str):
+    """Ganti parameter template dengan isi parameters_json (dipakai Add dan Edit)."""
+    if not params_json_str:
+        return
+    import json
+    try:
+        params_data = json.loads(params_json_str)
+                
+        # Delete existing parameters
+        LogsheetTemplateParameter.query.filter_by(template_id=lt.id).delete()
+                
+        # Add new parameters
+        for idx, p in enumerate(params_data):
+            new_p = LogsheetTemplateParameter(
+                template_id=lt.id,
+                name=p.get('name'),
+                entry_type=p.get('entry_type', 'reading'),
+                unit=p.get('unit'),
+                standard_min=p.get('min') if p.get('min') != '' else None,
+                standard_max=p.get('max') if p.get('max') != '' else None,
+                position=idx
+            )
+            db.session.add(new_p)
+    except Exception as e:
+        flash(f'Error saving parameters: {str(e)}', 'error')
+
 @settings_bp.route('/logsheet_template/add', methods=['POST'])
 @login_required
 def add_logsheet_template():
@@ -3201,6 +3234,8 @@ def add_logsheet_template():
         else:
             new_lt = LogsheetTemplate(name=name)
             db.session.add(new_lt)
+            db.session.flush()  # perlu new_lt.id untuk parameter
+            _sync_logsheet_parameters(new_lt, request.form.get('parameters_json'))
             db.session.commit()
             flash('Logsheet template added successfully.', 'success')
     return redirect(url_for('settings.index') + '#logsheet-templates')
@@ -3222,29 +3257,7 @@ def edit_logsheet_template(id):
             lt.name = name
             
             # Sync parameters if provided via JSON
-            params_json_str = request.form.get('parameters_json')
-            if params_json_str:
-                import json
-                try:
-                    params_data = json.loads(params_json_str)
-                    
-                    # Delete existing parameters
-                    LogsheetTemplateParameter.query.filter_by(template_id=lt.id).delete()
-                    
-                    # Add new parameters
-                    for idx, p in enumerate(params_data):
-                        new_p = LogsheetTemplateParameter(
-                            template_id=lt.id,
-                            name=p.get('name'),
-                            entry_type=p.get('entry_type', 'reading'),
-                            unit=p.get('unit'),
-                            standard_min=p.get('min') if p.get('min') != '' else None,
-                            standard_max=p.get('max') if p.get('max') != '' else None,
-                            position=idx
-                        )
-                        db.session.add(new_p)
-                except Exception as e:
-                    flash(f'Error saving parameters: {str(e)}', 'error')
+            _sync_logsheet_parameters(lt, request.form.get('parameters_json'))
             
             db.session.commit()
             flash('Logsheet template updated successfully.', 'success')
