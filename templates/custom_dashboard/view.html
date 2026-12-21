@@ -1,319 +1,112 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import empty_state %}
 
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 {% endblock %}
 
-{% block toolbar_left %}
-    <div class="d-flex align-items-center gap-2">
-        <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-            <i class="bi bi-arrow-left me-1"></i> Dashboard Utama
-        </a>
-        <h4 class="mb-0 fw-bold text-dark">
-            <i class="bi {{ dashboard.icon }} text-primary me-2"></i>
-            <span id="dashboardName">{{ dashboard.name }}</span>
-        </h4>
-        <button class="btn btn-sm btn-ghost text-muted" onclick="renameDashboard()" title="Rename">
-            <i class="bi bi-pencil"></i>
-        </button>
-    </div>
+{#
+  Dashboard kustom milik pengguna (rute custom_dashboards.view). Konteks: dashboard, widget_data, data_sources,
+  data_source_categories, iot_params, assets, sites, parts, is_admin.
+  Skrip bergantung pada kelas param-card, drag-handle, resize-handle, cat-tab, source-option, dan color-chip.
+  Gaya: surface-custom-dashboard.css.
+#}
+{% set tones = {'primary': 'brand', 'success': 'ok', 'danger': 'bad', 'warning': 'warn', 'info': 'info', 'dark': 'mute', 'purple': 'violet'} %}
+
+{% block title %}{{ dashboard.name }} · Portal Engineer{% endblock %}
+
+{% block page_head %}
+<div class="ph-row ph-row--title d-print-none">
+  <div class="ph-text">
+    <a class="ph-back" href="{{ url_for('dashboard') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Dashboard Utama</a>
+    <h1 class="ph-title cdb-title"><i class="bi {{ dashboard.icon }}" aria-hidden="true"></i><span id="dashboardName">{{ dashboard.name }}</span>
+      <button type="button" class="icon-btn" onclick="renameDashboard()" title="Rename" aria-label="Rename"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+    </h1>
+    <p class="ph-sub">{{ widget_data|length }} parameter aktif</p>
+  </div>
+  <div class="ph-actions" role="group" aria-label="Aksi halaman">
+    {% if widget_data %}
+    <button type="button" class="btn btn-outline-secondary" id="editLayoutBtn" onclick="toggleEditMode()" title="Edit Layout"><i class="bi bi-arrows-move" aria-hidden="true"></i><span class="ph-btn-text">Edit Layout</span></button>
+    {% endif %}
+    <button type="button" class="btn btn-outline-danger" onclick="deleteDashboard()" title="Hapus Dashboard"><i class="bi bi-trash" aria-hidden="true"></i><span class="ph-btn-text">Hapus Dashboard</span></button>
+    <button type="button" class="btn btn-primary ph-btn-main" onclick="openAddWidget()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah Parameter</button>
+  </div>
+</div>
 {% endblock %}
 
 {% block content %}
-<style>
-    /* ── Empty Canvas ── */
-    .empty-canvas {
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        min-height: 50vh; background: var(--color-sunken, #f8fafc);
-        border: 2px dashed rgba(79, 70, 229, 0.2); border-radius: 24px; padding: 48px;
-    }
-    .empty-canvas i { font-size: 4rem; color: rgba(79, 70, 229, 0.15); }
-    .empty-canvas h4 { color: var(--color-ink-muted, #64748b); margin-top: 16px; }
-
-    /* ── Widget Cards ── */
-    .param-card {
-        background: var(--color-surface, #ffffff);
-        border-radius: 20px;
-        border: 1px solid var(--color-line, transparent);
-        box-shadow: 0 10px 30px -5px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
-        overflow: hidden; 
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease; 
-        position: relative; 
-        height: 100%;
-    }
-    .param-card:hover { 
-        box-shadow: 0 20px 40px -5px rgba(79, 70, 229, 0.15); 
-        transform: translateY(-4px); 
-    }
-    .param-card .color-stripe { height: 4px; width: 100%; }
-    .param-card .param-header {
-        padding: 18px 24px 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px;
-    }
-    .param-card .param-title {
-        font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;
-        font-weight: 800; color: var(--color-ink, #0f172a); margin: 0;
-    }
-    .param-card .param-value { padding: 4px 24px 24px; }
-    .param-card .param-value h2 { font-size: 2.2rem; font-weight: 800; margin: 0; line-height: 1.1; }
-    .param-card .param-value .unit { font-size: 0.9rem; font-weight: 500; opacity: 0.6; margin-left: 4px; }
-    .param-card .param-footer {
-        padding: 10px 24px; font-size: 0.75rem; color: var(--color-ink-muted, #64748b);
-        border-top: 1px solid var(--color-line, rgba(0,0,0,0.04)); background: transparent;
-    }
-    .param-card .param-delete {
-        position: absolute; top: 12px; right: 12px; opacity: 0; transition: opacity 0.2s;
-    }
-    .param-card:hover .param-delete { opacity: 1; }
-    /* layar sentuh tidak punya hover: tombol hapus tetap terlihat, bukan tak terlihat tapi bisa terketuk */
-    @media (hover: none) { .param-card .param-delete { opacity: 1; } }
-    /* warna badge jenis data: teks gelap di atas latar muda; warna tanpa kelas Bootstrap (ungu) tetap terbaca */
-    .param-card .param-header .badge { background-color: var(--color-sunken, #f1f5f9); color: var(--color-ink-soft, #475569); font-weight: 600; }
-    .param-card .param-subtitle {
-        font-size: 0.75rem; color: var(--color-ink-muted, #94a3b8); margin-top: 2px; font-weight: 500;
-    }
-
-    /* ── Info Card ── */
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 18px 14px; }
-    .info-item { padding: 6px 0; }
-    .info-item-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-ink-muted, #94a3b8); font-weight: 600; }
-    .info-item-value { font-size: 0.85rem; font-weight: 700; color: var(--color-ink, #1e293b); }
-
-    /* ── Chart Area ── */
-    .chart-container { padding: 8px 14px 14px; position: relative; height: 200px; }
-    .chart-stats {
-        display: flex; gap: 12px; padding: 8px 18px; background: var(--color-sunken, #fafbfc);
-        border-top: 1px solid var(--color-line, #f1f5f9); font-size: 0.7rem;
-    }
-    .chart-stats .stat { text-align: center; flex:1; }
-    .chart-stats .stat-label { color: var(--color-ink-muted, #94a3b8); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-    .chart-stats .stat-value { font-size: 1rem; font-weight: 800; color: var(--color-ink-soft, #334155); }
-
-    /* ── Table Card ── */
-    .table-mini { font-size: 0.75rem; margin: 0; }
-    .table-mini th { background: var(--color-sunken, #f8fafc); font-weight: 700; white-space: nowrap; font-size: 0.7rem; text-transform: uppercase; }
-    .table-mini td { padding: 6px 10px; }
-    .table-card-body { padding: 0 14px 14px; max-height: 260px; overflow-y: auto; }
-    .sql-error { padding: 14px 18px; color: #ef4444; font-size: 0.8rem; font-weight: 600; }
-
-    /* ── Category Tabs in Modal ── */
-    .cat-tab {
-        display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
-        border-radius: 12px; border: 1px solid var(--color-line, #e2e8f0); cursor: pointer;
-        font-size: 0.8rem; font-weight: 600; transition: all 0.2s; color: var(--color-ink-muted, #64748b);
-        background: var(--color-surface, white);
-    }
-    .cat-tab:hover { border-color: #6366f1; color: #6366f1; }
-    .cat-tab.active { background: #6366f1; color: white; border-color: #6366f1; }
-    .cat-tab i { font-size: 1rem; }
-
-    /* ── Source Option ── */
-    .source-option {
-        display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-        border: 1px solid var(--color-line, #e2e8f0); border-radius: 12px; cursor: pointer;
-        transition: all 0.2s ease; margin-bottom: 6px;
-    }
-    .source-option:hover, .source-option.selected {
-        border-color: var(--color-primary, #4f46e5); background: rgba(79, 70, 229, 0.04);
-    }
-    .source-option.selected { box-shadow: 0 0 0 2px var(--color-primary, #4f46e5); }
-    .source-option i.src-icon {
-        font-size: 1.2rem; color: var(--color-primary, #4f46e5); width: 34px; height: 34px;
-        display: flex; align-items: center; justify-content: center;
-        background: rgba(79, 70, 229, 0.1); border-radius: 10px; flex-shrink: 0;
-    }
-    .source-option .src-meta .fw-bold { font-size: 0.82rem; }
-    .source-option .src-meta .text-muted { font-size: 0.7rem; }
-
-    .source-list { max-height: 320px; overflow-y: auto; padding-right: 4px; }
-    .source-list::-webkit-scrollbar { width: 5px; }
-    .source-list::-webkit-scrollbar-track { background: transparent; }
-    .source-list::-webkit-scrollbar-thumb { background: var(--color-line-strong, #cbd5e1); border-radius: 10px; }
-
-    .color-chip {
-        width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent;
-        cursor: pointer; transition: all 0.2s;
-    }
-    .color-chip:hover, .color-chip.selected { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-
-    .config-section { background: var(--color-sunken, #f8fafc); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-    .sql-textarea { font-family: 'Courier New', monospace; font-size: 0.82rem; min-height: 80px; }
-    .preview-result { max-height: 150px; overflow-y: auto; font-size: 0.75rem; margin-top: 8px; }
-
-    /* ── Edit Mode ── */
-    .edit-mode .param-card { border: 2px dashed #6366f1; }
-    .edit-mode .drag-handle { display: flex !important; }
-    .edit-mode .resize-handle { display: block !important; }
-    .edit-mode .edit-btn-inline { display: flex !important; }
-    .drag-handle {
-        display: none; position: absolute; top: 12px; left: 12px; z-index: 5;
-        cursor: grab; color: #6366f1; font-size: 1rem; opacity: 0.6;
-        width: 26px; height: 26px; align-items: center; justify-content: center;
-        background: rgba(99,102,241,0.1); border-radius: 6px;
-    }
-    .drag-handle:hover { opacity: 1; }
-    .resize-handle {
-        display: none; position: absolute; top: 0; right: -6px; width: 12px; height: 100%;
-        cursor: col-resize; z-index: 10; border-radius: 0 8px 8px 0;
-        background: transparent; transition: background 0.15s;
-    }
-    .resize-handle:hover, .resize-handle.active {
-        background: rgba(99,102,241,0.15);
-    }
-    .resize-handle::after {
-        content: ''; position: absolute; top: 50%; right: 3px; transform: translateY(-50%);
-        width: 4px; height: 28px; border-radius: 2px;
-        background: #6366f1; opacity: 0.4; transition: opacity 0.15s;
-    }
-    .resize-handle:hover::after, .resize-handle.active::after { opacity: 0.9; }
-    .edit-btn-inline {
-        display: none; position: absolute; bottom: 8px; right: 8px; z-index: 5;
-        width: 28px; height: 28px; align-items: center; justify-content: center;
-        background: var(--color-surface, white); border: 1px solid var(--color-line, #e2e8f0); border-radius: 8px;
-        cursor: pointer; color: #6366f1; font-size: 0.8rem;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: all 0.15s;
-    }
-    .edit-btn-inline:hover { background: #6366f1; color: white; }
-    .size-indicator {
-        display: none; position: fixed; padding: 6px 14px; border-radius: 10px;
-        background: #1e293b; color: white; font-size: 0.85rem; font-weight: 700;
-        z-index: 9999; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-    }
-    .sortable-ghost { opacity: 0.4; }
-    .sortable-drag { box-shadow: 0 12px 40px rgba(99,102,241,0.3); }
-    .edit-banner {
-        background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
-        border-radius: 12px; padding: 10px 20px; margin-bottom: 16px;
-        display: flex; align-items: center; justify-content: space-between;
-        animation: slideDown 0.3s ease;
-    }
-    @keyframes slideDown { from { opacity:0; transform: translateY(-10px); } to { opacity:1; transform: translateY(0); } }
-</style>
-<div class="container-fluid px-4 py-3">
+<div class="cdb">
 <div id="sizeIndicator" class="size-indicator"></div>
 
-<!-- Edit Mode Banner (hidden by default) -->
+<!-- Bilah mode edit (tersembunyi sampai Edit Layout ditekan) -->
 <div id="editBanner" class="edit-banner" style="display:none;">
     <div>
-        <i class="bi bi-arrows-move me-2"></i>
+        <i class="bi bi-arrows-move" aria-hidden="true"></i>
         <strong>Mode Edit Layout</strong> — Tarik pinggir kanan widget untuk resize, drag ikon ☰ untuk pindahkan
     </div>
-    <div class="d-flex gap-2">
-        <button class="btn btn-sm btn-light rounded-pill px-3" onclick="saveLayout()">
-            <i class="bi bi-check-lg me-1"></i> Simpan Layout
-        </button>
-        <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="toggleEditMode()">
-            <i class="bi bi-x-lg me-1"></i> Selesai
-        </button>
+    <div class="edit-banner-acts">
+        <button type="button" class="btn btn-outline-secondary" onclick="toggleEditMode()"><i class="bi bi-x-lg" aria-hidden="true"></i> Selesai</button>
+        <button type="button" class="btn btn-primary" onclick="saveLayout()"><i class="bi bi-check-lg" aria-hidden="true"></i> Simpan Layout</button>
     </div>
 </div>
 
-<!-- Controls Bar -->
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div>
-        <span class="text-muted small">{{ widget_data|length }} parameter aktif</span>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        {% if widget_data %}
-        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="editLayoutBtn" onclick="toggleEditMode()">
-            <i class="bi bi-arrows-move me-1"></i> Edit Layout
-        </button>
-        {% endif %}
-        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" onclick="openAddWidget()">
-            <i class="bi bi-plus-circle me-1"></i> Tambah Parameter
-        </button>
-        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="deleteDashboard()">
-            <i class="bi bi-trash me-1"></i> Hapus Dashboard
-        </button>
-    </div>
-</div>
-
-<!-- Widget Grid -->
+<!-- Kisi widget -->
 {% if widget_data %}
 <div class="row g-3" id="widgetGrid">
     {% for wd in widget_data %}
     <div class="col-lg-{{ wd.widget.col_span }} col-md-6 col-12" data-widget-id="{{ wd.widget.id }}">
-        <div class="param-card" data-config="{{ wd.widget.data_config | default('{}') | e }}" data-col-span="{{ wd.widget.col_span }}" data-source="{{ wd.widget.data_source }}" data-title="{{ wd.widget.title }}" data-color="{{ wd.widget.color }}">
-            <div class="color-stripe bg-{{ wd.widget.color }}"></div>
-            <div class="drag-handle" title="Drag untuk pindahkan"><i class="bi bi-grip-vertical"></i></div>
-            <button class="btn btn-sm btn-outline-danger border-0 rounded-pill param-delete" onclick="deleteWidget({{ wd.widget.id }})">
-                <i class="bi bi-x-lg"></i>
-            </button>
+        <section class="param-card tone-{{ tones.get(wd.widget.color, 'brand') }}" aria-labelledby="wt-{{ wd.widget.id }}" data-config="{{ wd.widget.data_config | default('{}') | e }}" data-col-span="{{ wd.widget.col_span }}" data-source="{{ wd.widget.data_source }}" data-title="{{ wd.widget.title }}" data-color="{{ wd.widget.color }}">
             <div class="resize-handle" data-widget-id="{{ wd.widget.id }}"></div>
-            <div class="edit-btn-inline" onclick="openFullEditWidget({{ wd.widget.id }}, this)" title="Edit properties">
-                <i class="bi bi-pencil"></i>
-            </div>
-            <div class="param-header">
-                <p class="param-title">{{ wd.widget.title }}</p>
-                <span class="badge bg-{{ wd.widget.color }}-subtle text-{{ wd.widget.color }}-emphasis border border-{{ wd.widget.color }}-subtle" style="font-size: 0.75rem;">
-                    {{ wd.widget.data_source | replace('_', ' ') | title }}
-                </span>
-            </div>
+            <header class="param-header">
+                <span class="drag-handle" title="Drag untuk pindahkan"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+                <h2 class="param-title" id="wt-{{ wd.widget.id }}"><span class="jt-dot" aria-hidden="true"></span>{{ wd.widget.title }}</h2>
+                <span class="jt-badge tone-mute">{{ wd.widget.data_source | replace('_', ' ') | title }}</span>
+                <button type="button" class="icon-btn edit-btn-inline" onclick="openFullEditWidget({{ wd.widget.id }}, this)" title="Edit properties" aria-label="Edit properties"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                <button type="button" class="icon-btn is-danger param-delete" onclick="deleteWidget({{ wd.widget.id }})" title="Hapus parameter" aria-label="Hapus parameter {{ wd.widget.title }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </header>
 
             {% set dtype = wd.data.type if wd.data.type is defined else 'value_card' %}
 
             {% if dtype == 'value_card' %}
-            <!-- VALUE CARD -->
             <div class="param-value">
-                <h2 class="text-{{ wd.widget.color }} widget-val-text" id="value-{{ wd.widget.id }}">
-                    {{ wd.data.value }}<span class="unit">{{ wd.data.unit }}</span>
-                </h2>
+                <p class="param-num widget-val-text" id="value-{{ wd.widget.id }}">{{ wd.data.value }}<span class="unit">{{ wd.data.unit }}</span></p>
                 {% if wd.data.subtitle is defined and wd.data.subtitle %}
-                <div class="param-subtitle">{{ wd.data.subtitle }}</div>
+                <p class="param-subtitle">{{ wd.data.subtitle }}</p>
                 {% endif %}
             </div>
             {% if wd.data.updated is defined and wd.data.updated %}
-            <div class="param-footer"><i class="bi bi-clock me-1"></i> Updated: {{ wd.data.updated }}</div>
+            <p class="param-footer"><i class="bi bi-clock" aria-hidden="true"></i>Updated: {{ wd.data.updated }}</p>
             {% endif %}
             {% if wd.data.min_qty is defined %}
-            <div class="param-footer"><i class="bi bi-exclamation-triangle me-1"></i> Min. Stock: {{ wd.data.min_qty }}</div>
+            <p class="param-footer"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Min. Stock: {{ wd.data.min_qty }}</p>
             {% endif %}
 
             {% elif dtype == 'info_card' %}
-            <!-- INFO CARD -->
-            <div class="info-grid">
+            <dl class="info-grid">
                 {% for f in wd.data.fields %}
-                <div class="info-item">
-                    <div class="info-item-label">{{ f.label }}</div>
-                    <div class="info-item-value">{{ f.value }}</div>
-                </div>
+                <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
                 {% endfor %}
-            </div>
+            </dl>
 
-            {% elif dtype == 'line_chart' %}
-            <!-- LINE CHART -->
-            <div class="chart-container">
-                <canvas id="chart-{{ wd.widget.id }}"></canvas>
-            </div>
-            {% if wd.data.stats is defined and wd.data.stats %}
-            <div class="chart-stats">
-                <div class="stat"><div class="stat-label">Min</div><div class="stat-value text-info">{{ wd.data.stats.min }}</div></div>
-                <div class="stat"><div class="stat-label">Max</div><div class="stat-value text-danger">{{ wd.data.stats.max }}</div></div>
-                <div class="stat"><div class="stat-label">Avg</div><div class="stat-value text-primary">{{ wd.data.stats.avg }}</div></div>
-                <div class="stat"><div class="stat-label">N</div><div class="stat-value">{{ wd.data.stats.count }}</div></div>
-            </div>
+            {% elif dtype in ('line_chart', 'bar_chart', 'pie_chart') %}
+            <div class="chart-container"><canvas id="chart-{{ wd.widget.id }}" role="img" aria-label="Grafik {{ wd.widget.title }}"></canvas></div>
+            {% if dtype == 'line_chart' and wd.data.stats is defined and wd.data.stats %}
+            <dl class="chart-stats">
+                <div><dt>Min</dt><dd>{{ wd.data.stats.min }}</dd></div>
+                <div><dt>Max</dt><dd>{{ wd.data.stats.max }}</dd></div>
+                <div><dt>Avg</dt><dd>{{ wd.data.stats.avg }}</dd></div>
+                <div><dt>N</dt><dd>{{ wd.data.stats.count }}</dd></div>
+            </dl>
             {% endif %}
 
-            {% elif dtype == 'bar_chart' %}
-            <!-- BAR CHART -->
-            <div class="chart-container">
-                <canvas id="chart-{{ wd.widget.id }}"></canvas>
-            </div>
-
-            {% elif dtype == 'pie_chart' %}
-            <!-- PIE CHART -->
-            <div class="chart-container">
-                <canvas id="chart-{{ wd.widget.id }}"></canvas>
-            </div>
-
             {% elif dtype == 'table_card' %}
-            <!-- TABLE -->
             {% if wd.data.error is defined and wd.data.error %}
-            <div class="sql-error"><i class="bi bi-exclamation-triangle me-1"></i> {{ wd.data.error }}</div>
+            <p class="sql-error"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>{{ wd.data.error }}</p>
             {% elif wd.data.columns is defined and wd.data.columns %}
-            <div class="table-card-body">
-                <table class="table table-mini table-striped table-sm mb-0">
-                    <thead><tr>{% for col in wd.data.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+            <div class="table-card-body" tabindex="0" role="region" aria-labelledby="wt-{{ wd.widget.id }}">
+                <table class="table-mini">
+                    <thead><tr>{% for col in wd.data.columns %}<th scope="col">{{ col }}</th>{% endfor %}</tr></thead>
                     <tbody>
                         {% for row in wd.data.rows %}
                         <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
@@ -322,89 +115,72 @@
                 </table>
             </div>
             {% else %}
-            <div class="param-value"><h2 class="text-muted">-</h2></div>
+            <div class="param-value"><p class="param-num is-empty">-</p></div>
             {% endif %}
             {% endif %}
-        </div>
+        </section>
     </div>
     {% endfor %}
 </div>
 {% else %}
-<!-- Empty Canvas State -->
-<div class="empty-canvas">
-    <i class="bi bi-grid-1x2"></i>
-    <h4 class="fw-bold">Dashboard Kosong</h4>
-    <p class="text-muted text-center mb-4" style="max-width: 400px;">
-        Mulai dengan menambahkan parameter dari database. Pilih data asset, IoT, analisis data, atau tulis custom SQL query.
-    </p>
-    <button class="btn btn-primary rounded-pill px-4 shadow-sm" onclick="openAddWidget()">
-        <i class="bi bi-plus-circle me-1"></i> Tambah Parameter Pertama
-    </button>
+<div class="jt-panel">
+    {{ empty_state('grid-1x2', 'Dashboard Kosong', 'Mulai dengan menambahkan parameter dari database. Pilih data asset, IoT, analisis data, atau tulis custom SQL query.') }}
+    <div class="cdb-empty-act"><button type="button" class="btn btn-primary" onclick="openAddWidget()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Parameter Pertama</button></div>
 </div>
 {% endif %}
 
-<!-- ════════════════════════════════════════ -->
-<!-- ADD WIDGET MODAL (Redesigned) -->
-<!-- ════════════════════════════════════════ -->
-<div class="modal fade" id="addWidgetModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4 form-glass">
-            <div class="modal-header border-0 pb-2 border-bottom">
-                <h5 class="modal-title fw-bold"><i class="bi bi-plus-square text-primary me-2"></i> Tambah Parameter</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- Modal tambah/edit parameter: langkah 1 pilih sumber, langkah 2 konfigurasi -->
+<div class="modal fade" id="addWidgetModal" tabindex="-1" aria-labelledby="addWidgetTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addWidgetTitle">Tambah Parameter</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <!-- STEP 1: Choose Data Source -->
+                <!-- Langkah 1: sumber data -->
                 <div id="step1">
-                    <h6 class="fw-bold text-dark mb-3"><span class="badge bg-primary rounded-pill me-2">1</span> Pilih Sumber Data</h6>
+                    <h6 class="cdb-step"><span class="jt-count">1</span> Pilih Sumber Data</h6>
 
-                    <!-- Category Tabs -->
-                    <div class="d-flex gap-2 flex-wrap mb-3" id="catTabs">
+                    <div class="cat-tabs" id="catTabs">
                         {% for cat_key, cat in data_source_categories.items() %}
                         {% if cat_key != 'advanced' or is_admin %}
-                        <div class="cat-tab {% if loop.first %}active{% endif %}" data-cat="{{ cat_key }}" onclick="filterCategory('{{ cat_key }}', this)">
-                            <i class="bi {{ cat.icon }}"></i> {{ cat.label }}
-                        </div>
+                        <button type="button" class="cat-tab {% if loop.first %}active{% endif %}" data-cat="{{ cat_key }}" onclick="filterCategory('{{ cat_key }}', this)"><i class="bi {{ cat.icon }}" aria-hidden="true"></i>{{ cat.label }}</button>
                         {% endif %}
                         {% endfor %}
                     </div>
 
-                    <!-- Source List -->
                     <div class="source-list" id="sourceList">
                         {% for key, src in data_sources.items() %}
                         {% if key != 'custom_sql' or is_admin %}
-                        <div class="source-option" data-source="{{ key }}" data-cat="{{ src.category }}"
-                             onclick="selectSource(this, '{{ key }}')"
-                             {% if src.category != (data_source_categories.keys()|list)[0] %}style="display:none;"{% endif %}>
-                            <i class="bi {{ src.icon }} src-icon"></i>
-                            <div class="src-meta">
-                                <div class="fw-bold">{{ src.label }}</div>
-                                <div class="text-muted">{{ src.description }}</div>
-                            </div>
-                        </div>
+                        <button type="button" class="source-option" data-source="{{ key }}" data-cat="{{ src.category }}"
+                                onclick="selectSource(this, '{{ key }}')"
+                                {% if src.category != (data_source_categories.keys()|list)[0] %}style="display:none;"{% endif %}>
+                            <i class="bi {{ src.icon }} jt-ico tone-brand" aria-hidden="true"></i>
+                            <span class="src-meta"><b>{{ src.label }}</b><small>{{ src.description }}</small></span>
+                        </button>
                         {% endif %}
                         {% endfor %}
                     </div>
                 </div>
 
-                <!-- STEP 2: Configure -->
+                <!-- Langkah 2: konfigurasi -->
                 <div id="step2" class="d-none">
-                    <h6 class="fw-bold text-dark mb-3"><span class="badge bg-primary rounded-pill me-2">2</span> Konfigurasi</h6>
+                    <h6 class="cdb-step"><span class="jt-count">2</span> Konfigurasi</h6>
 
-                    <div class="config-section">
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Judul Parameter <span class="text-danger">*</span></label>
+                    <div class="cdb-fields">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="widgetTitle">Judul Parameter<span class="cwf-req" aria-hidden="true"> *</span></label>
                             <input type="text" class="form-control" id="widgetTitle" placeholder="Contoh: Suhu Chiller 1, Total WO Bulan Ini">
                         </div>
-
-                        <!-- Dynamic config fields will be inserted here -->
-                        <div id="dynamicConfigFields"></div>
+                        <!-- Isian sesuai sumber data, diisi buildConfigFields() -->
+                        <div id="dynamicConfigFields" class="cdb-fields"></div>
                     </div>
 
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Lebar Widget</label>
-                            <select class="form-select form-select-sm" id="widgetColSpan">
+                    <div class="cdb-looks">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="widgetColSpan">Lebar Widget</label>
+                            <select class="form-select" id="widgetColSpan">
                                 <option value="3">3 Kolom (Kecil)</option>
                                 <option value="4" selected>4 Kolom (Default)</option>
                                 <option value="6">6 Kolom (Sedang)</option>
@@ -412,9 +188,9 @@
                                 <option value="12">12 Kolom (Full Width)</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Tinggi Widget</label>
-                            <select class="form-select form-select-sm" id="widgetHeight">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="widgetHeight">Tinggi Widget</label>
+                            <select class="form-select" id="widgetHeight">
                                 <option value="auto" selected>Auto</option>
                                 <option value="140px">Small (140px)</option>
                                 <option value="200px">Medium (200px)</option>
@@ -422,42 +198,34 @@
                                 <option value="380px">Extra Large (380px)</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Ukuran Font Nilai</label>
-                            <select class="form-select form-select-sm" id="widgetFontSize">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="widgetFontSize">Ukuran Font Nilai</label>
+                            <select class="form-select" id="widgetFontSize">
                                 <option value="1.4rem">Small</option>
                                 <option value="2.2rem" selected>Normal</option>
                                 <option value="3rem">Large</option>
                                 <option value="4rem">Extra Large</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Warna</label>
-                            <div class="d-flex gap-2 flex-wrap mt-1" id="colorPicker">
-                                <div class="color-chip bg-primary selected" data-color="primary" onclick="selectColor('primary')"></div>
-                                <div class="color-chip bg-success" data-color="success" onclick="selectColor('success')"></div>
-                                <div class="color-chip bg-danger" data-color="danger" onclick="selectColor('danger')"></div>
-                                <div class="color-chip bg-warning" data-color="warning" onclick="selectColor('warning')"></div>
-                                <div class="color-chip bg-info" data-color="info" onclick="selectColor('info')"></div>
-                                <div class="color-chip bg-dark" data-color="dark" onclick="selectColor('dark')"></div>
-                                <div class="color-chip" style="background: #8b5cf6;" data-color="purple" onclick="selectColor('purple')"></div>
+                        <div class="cwf-field">
+                            <span class="jt-label" id="colorLabel">Warna</span>
+                            <div class="cdb-colors" id="colorPicker" role="group" aria-labelledby="colorLabel">
+                                <button type="button" class="color-chip tone-brand selected" data-color="primary" onclick="selectColor('primary')" aria-label="Biru" title="Biru"></button>
+                                <button type="button" class="color-chip tone-ok" data-color="success" onclick="selectColor('success')" aria-label="Hijau" title="Hijau"></button>
+                                <button type="button" class="color-chip tone-bad" data-color="danger" onclick="selectColor('danger')" aria-label="Merah" title="Merah"></button>
+                                <button type="button" class="color-chip tone-warn" data-color="warning" onclick="selectColor('warning')" aria-label="Kuning" title="Kuning"></button>
+                                <button type="button" class="color-chip tone-info" data-color="info" onclick="selectColor('info')" aria-label="Biru muda" title="Biru muda"></button>
+                                <button type="button" class="color-chip tone-mute" data-color="dark" onclick="selectColor('dark')" aria-label="Abu-abu" title="Abu-abu"></button>
+                                <button type="button" class="color-chip tone-violet" data-color="purple" onclick="selectColor('purple')" aria-label="Ungu" title="Ungu"></button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 d-flex justify-content-between">
-                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backBtn" onclick="goToStep(1)" style="display:none;">
-                    <i class="bi bi-arrow-left me-1"></i> Kembali
-                </button>
-                <div>
-                    <button class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm" id="nextBtn" onclick="goToStep(2)" disabled>
-                        Lanjut <i class="bi bi-arrow-right ms-1"></i>
-                    </button>
-                    <button class="btn btn-sm btn-success rounded-pill px-4 shadow-sm d-none" id="saveBtn" onclick="saveWidget()">
-                        <i class="bi bi-check-lg me-1"></i> Simpan
-                    </button>
-                </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary me-auto" id="backBtn" onclick="goToStep(1)" style="display:none;"><i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali</button>
+                <button type="button" class="btn btn-primary" id="nextBtn" onclick="goToStep(2)" disabled>Lanjut <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-primary d-none" id="saveBtn" onclick="saveWidget()"><i class="bi bi-check-lg" aria-hidden="true"></i> Simpan</button>
             </div>
         </div>
     </div>
@@ -466,6 +234,14 @@
 
 <script>
     const DASHBOARD_ID = {{ dashboard.id }};
+    // Teks dari basis data atau API selalu di-escape sebelum masuk innerHTML.
+    const escHtml = (t) => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    // Server menolak POST tanpa token CSRF; tokennya sudah ada di <meta> dari base.html.
+    const JSON_HEADERS = {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+    };
+    const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
     let selectedSource = null;
     let selectedColor = 'primary';
     let currentStep = 1;
@@ -495,7 +271,7 @@
         editingWidgetId = null;
         currentStep = 1;
         selectedSource = null;
-        document.getElementById('addWidgetModal').querySelector('.modal-title').innerHTML = '<i class="bi bi-plus-square text-primary me-2"></i> Tambah Parameter';
+        document.getElementById('addWidgetModal').querySelector('.modal-title').textContent = 'Tambah Parameter';
         document.getElementById('step1').classList.remove('d-none');
         document.getElementById('step2').classList.add('d-none');
         document.getElementById('nextBtn').classList.remove('d-none');
@@ -555,74 +331,74 @@
 
         fields.forEach(field => {
             const div = document.createElement('div');
-            div.className = 'mb-3';
+            div.className = 'cwf-field';
 
             if (field.type === 'select_asset') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}" onchange="onAssetChange(this.value)">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}" onchange="onAssetChange(this.value)">
                         <option value="">-- Pilih Asset --</option>
-                        ${assetsData.map(a => `<option value="${a.id}">${a.name} (${a.code})${a.site_name ? ' - ' + a.site_name : ''}</option>`).join('')}
+                        ${assetsData.map(a => `<option value="${a.id}">${escHtml(a.name)} (${escHtml(a.code)})${a.site_name ? ' - ' + escHtml(a.site_name) : ''}</option>`).join('')}
                     </select>`;
             } else if (field.type === 'select_meter') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         <option value="">-- Pilih Asset terlebih dahulu --</option>
                     </select>`;
             } else if (field.type === 'select_site') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         <option value="0">Semua Site</option>
-                        ${sitesData.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                        ${sitesData.map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join('')}
                     </select>`;
             } else if (field.type === 'select_part') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         <option value="">-- Pilih Part --</option>
-                        ${partsData.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+                        ${partsData.map(p => `<option value="${p.id}">${escHtml(p.name)}</option>`).join('')}
                     </select>`;
             } else if (field.type === 'select_custom_field') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         <option value="">-- Pilih Asset terlebih dahulu --</option>
                     </select>`;
             } else if (field.type === 'select_iot_site') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}" onchange="loadIotChillers(this.value)">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}" onchange="loadIotChillers(this.value)">
                         <option value="">-- Loading... --</option>
                     </select>`;
                 // Auto-load IoT sites
                 setTimeout(() => loadIotSites(), 100);
             } else if (field.type === 'select_iot_chiller') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         <option value="">-- Pilih Site IoT terlebih dahulu --</option>
                     </select>`;
             } else if (field.type === 'select_iot_param') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         ${iotParams.map(p => `<option value="${p.key}">${p.label} (${p.unit})</option>`).join('')}
                     </select>`;
             } else if (field.type === 'select') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <select class="form-select form-select-sm" id="config_${field.name}">
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <select class="form-select" id="config_${field.name}">
                         ${field.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
                     </select>`;
             } else if (field.type === 'textarea') {
                 div.innerHTML = `
-                    <label class="form-label small fw-bold">${field.label}</label>
-                    <textarea class="form-control form-control-sm sql-textarea" id="config_${field.name}"
+                    <label class="jt-label" for="config_${field.name}">${escHtml(field.label)}</label>
+                    <textarea class="form-control sql-textarea" id="config_${field.name}"
                               placeholder="SELECT COUNT(*) FROM work_order"></textarea>
-                    <button class="btn btn-sm btn-outline-info mt-2 rounded-pill px-3" onclick="previewSQL()">
-                        <i class="bi bi-play-circle me-1"></i> Preview
+                    <button type="button" class="btn btn-outline-secondary" onclick="previewSQL()">
+                        <i class="bi bi-play-circle" aria-hidden="true"></i> Preview
                     </button>
                     <div id="sqlPreview" class="preview-result"></div>`;
             }
@@ -642,7 +418,7 @@
                 .then(data => {
                     meterSelect.innerHTML = '<option value="">-- Pilih Meter --</option>';
                     data.meters.forEach(m => {
-                        meterSelect.innerHTML += `<option value="${m.id}">${m.name} (${m.unit})</option>`;
+                        meterSelect.innerHTML += `<option value="${m.id}">${escHtml(m.name)} (${escHtml(m.unit)})</option>`;
                     });
                 });
         }
@@ -655,7 +431,7 @@
                 .then(data => {
                     cfSelect.innerHTML = '<option value="">-- Pilih Field --</option>';
                     data.fields.forEach(f => {
-                        cfSelect.innerHTML += `<option value="${f.name}">${f.name}: ${f.value || '-'}</option>`;
+                        cfSelect.innerHTML += `<option value="${escHtml(f.name)}">${escHtml(f.name)}: ${escHtml(f.value || '-')}</option>`;
                     });
                 });
         }
@@ -670,15 +446,15 @@
                 if (!sel) return;
                 sel.innerHTML = '<option value="">-- Pilih Site IoT --</option>';
                 if (data.error) {
-                    sel.innerHTML = `<option value="">⚠️ ${data.error}</option>`;
+                    sel.innerHTML = `<option value="">${escHtml(data.error)}</option>`;
                     return;
                 }
                 data.sites.forEach(s => {
-                    sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+                    sel.innerHTML += `<option value="${s.id}">${escHtml(s.name)}</option>`;
                 });
             }).catch(() => {
                 const sel = document.getElementById('config_iot_site_id');
-                if (sel) sel.innerHTML = '<option value="">⚠️ Cannot connect</option>';
+                if (sel) sel.innerHTML = '<option value="">Cannot connect</option>';
             });
     }
 
@@ -691,7 +467,7 @@
             .then(data => {
                 sel.innerHTML = '<option value="">-- Pilih Chiller --</option>';
                 data.chillers.forEach(c => {
-                    sel.innerHTML += `<option value="${c.id}">${c.chiller_num} (${c.model_number || '-'})</option>`;
+                    sel.innerHTML += `<option value="${c.id}">${escHtml(c.chiller_num)} (${escHtml(c.model_number || '-')})</option>`;
                 });
             });
     }
@@ -702,29 +478,29 @@
         const preview = document.getElementById('sqlPreview');
         if (!sql || !preview) return;
 
-        preview.innerHTML = '<span class="text-muted">Loading...</span>';
+        preview.innerHTML = '<p class="cwf-hint">Loading...</p>';
         fetch('/custom-dashboard/api/sql/preview', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: JSON_HEADERS,
             body: JSON.stringify({sql: sql})
         }).then(r => r.json()).then(data => {
             if (data.error) {
-                preview.innerHTML = `<div class="alert alert-danger py-2 small mb-0">${data.error}</div>`;
+                preview.innerHTML = `<p class="sql-error">${escHtml(data.error)}</p>`;
             } else if (data.columns && data.rows) {
-                let html = '<table class="table table-sm table-bordered table-striped mb-0"><thead><tr>';
-                data.columns.forEach(c => html += `<th class="small">${c}</th>`);
+                let html = '<table class="table-mini"><thead><tr>';
+                data.columns.forEach(c => html += `<th scope="col">${escHtml(c)}</th>`);
                 html += '</tr></thead><tbody>';
                 data.rows.forEach(row => {
                     html += '<tr>';
-                    row.forEach(v => html += `<td class="small">${v !== null ? v : '-'}</td>`);
+                    row.forEach(v => html += `<td>${v !== null ? escHtml(v) : '-'}</td>`);
                     html += '</tr>';
                 });
                 html += '</tbody></table>';
-                html += `<div class="text-muted mt-1" style="font-size:0.7rem;">Showing ${data.rows.length} of first 5 rows</div>`;
+                html += `<p class="cwf-hint">Showing ${data.rows.length} of first 5 rows</p>`;
                 preview.innerHTML = html;
             }
         }).catch(err => {
-            preview.innerHTML = `<div class="alert alert-danger py-2 small mb-0">Error: ${err}</div>`;
+            preview.innerHTML = `<p class="sql-error">Error: ${escHtml(err)}</p>`;
         });
     }
 
@@ -765,7 +541,7 @@
 
         fetch(url, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: JSON_HEADERS,
             body: JSON.stringify(payload)
         }).then(r => r.json()).then(data => {
             if (data.status === 'ok') {
@@ -780,7 +556,7 @@
         if (!confirm('Hapus parameter ini?')) return;
         fetch(`/custom-dashboard/api/widget/${widgetId}/delete`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'}
+            headers: JSON_HEADERS
         }).then(r => r.json()).then(data => {
             if (data.status === 'ok') window.location.reload();
         });
@@ -790,7 +566,7 @@
         if (!confirm('Hapus dashboard ini beserta semua parameter-nya?')) return;
         fetch(`/custom-dashboard/api/${DASHBOARD_ID}/delete`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'}
+            headers: JSON_HEADERS
         }).then(r => r.json()).then(data => {
             if (data.status === 'ok') window.location.href = '/dashboard';
         });
@@ -801,7 +577,7 @@
         if (!newName || !newName.trim()) return;
         fetch(`/custom-dashboard/api/${DASHBOARD_ID}/rename`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: JSON_HEADERS,
             body: JSON.stringify({name: newName.trim()})
         }).then(r => r.json()).then(data => {
             if (data.status === 'ok') {
@@ -813,7 +589,7 @@
     // ═══════════════════════════════════════
     // CHART.JS INITIALIZATION
     // ═══════════════════════════════════════
-    const CHART_COLORS = ['#6366f1','#10b981','#f59e0b','#ec4899','#64748b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16'];
+    const CHART_COLORS = ['--jt-brand-solid', '--color-ok', '--color-warn', '--color-violet', '--color-info', '--color-orange', '--color-bad', '--color-ink-faint'].map(n => cssVar(n, '#64748b'));
     const widgetChartsData = {};
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -845,10 +621,10 @@
                 data: {
                     labels: chartData.labels || [],
                     datasets: [{
-                        label: '{{ wd.widget.title }}',
+                        label: {{ wd.widget.title | tojson }},
                         data: chartData.values || [],
-                        borderColor: '#6366f1',
-                        backgroundColor: 'rgba(99,102,241,0.08)',
+                        borderColor: cssVar('--jt-brand-solid', '#254fd9'),
+                        backgroundColor: cssVar('--jt-brand-softer', '#eef4ff'),
                         borderWidth: 2,
                         fill: true,
                         tension: 0.4,
@@ -860,8 +636,8 @@
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { font: { size: 9 }, maxTicksLimit: 8 }, grid: { display: false } },
-                        y: { ticks: { font: { size: 10 } } }
+                        x: { ticks: { font: { size: 11 }, maxTicksLimit: 8 }, grid: { display: false } },
+                        y: { ticks: { font: { size: 11 } } }
                     }
                 }
             });
@@ -879,7 +655,7 @@
                     labels: chartData.labels || [],
                     datasets: [{
                         data: chartData.values || [],
-                        backgroundColor: CHART_COLORS.slice(0, (chartData.values||[]).length),
+                        backgroundColor: cssVar('--jt-brand-solid', '#254fd9'),
                         borderRadius: 6,
                         barPercentage: 0.7,
                     }]
@@ -889,8 +665,8 @@
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        x: { ticks: { font: { size: 10 } } },
-                        y: { ticks: { font: { size: 10 } }, grid: { display: false } }
+                        x: { ticks: { font: { size: 11 } } },
+                        y: { ticks: { font: { size: 11 } }, grid: { display: false } }
                     }
                 }
             });
@@ -916,7 +692,7 @@
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 12, usePointStyle: true } }
+                        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 12, usePointStyle: true } }
                     },
                     cutout: '55%'
                 }
@@ -938,7 +714,7 @@
                     if (dtype === 'value_card') {
                         const el = document.getElementById(`value-${widgetId}`);
                         if (el) {
-                            el.innerHTML = `${val.value}<span class="unit">${val.unit || ''}</span>`;
+                            el.innerHTML = `${escHtml(val.value)}<span class="unit">${escHtml(val.unit || '')}</span>`;
                         }
                     }
                 }
@@ -1037,7 +813,7 @@
 
     function saveLayout() {
         const grid = document.getElementById('widgetGrid');
-        const items = grid.querySelectorAll('[data-widget-id]');
+        const items = grid.querySelectorAll(':scope > [data-widget-id]'); // hanya kolom, bukan .resize-handle di dalamnya
         const layout = [];
         items.forEach((item, index) => {
             const widgetId = parseInt(item.dataset.widgetId);
@@ -1047,13 +823,13 @@
         });
         fetch(`/custom-dashboard/api/${DASHBOARD_ID}/layout`, {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: JSON_HEADERS,
             body: JSON.stringify({ layout: layout })
         }).then(r => r.json()).then(data => {
             if (data.status === 'ok') {
                 const banner = document.getElementById('editBanner');
                 const origHTML = banner.innerHTML;
-                banner.innerHTML = '<div><i class="bi bi-check-circle me-2"></i><strong>Layout tersimpan!</strong></div>';
+                banner.innerHTML = '<div role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> <strong>Layout tersimpan!</strong></div>';
                 setTimeout(() => { banner.innerHTML = origHTML; }, 1500);
             }
         });
@@ -1098,16 +874,16 @@
                 if (k === 'asset_id') {
                     await fetch(`/custom-dashboard/api/meters/${v}`).then(r=>r.json()).then(data=>{
                         const sel = document.getElementById('config_meter_id');
-                        if(sel){ sel.innerHTML='<option value="">-- Pilih Meter --</option>'; data.meters.forEach(m=>sel.innerHTML+=`<option value="${m.id}">${m.name} (${m.unit})</option>`); sel.value=cfg['meter_id']||'';}
+                        if(sel){ sel.innerHTML='<option value="">-- Pilih Meter --</option>'; data.meters.forEach(m=>sel.innerHTML+=`<option value="${m.id}">${escHtml(m.name)} (${escHtml(m.unit)})</option>`); sel.value=cfg['meter_id']||'';}
                     });
                     await fetch(`/custom-dashboard/api/custom-fields/${v}`).then(r=>r.json()).then(data=>{
                         const sel = document.getElementById('config_field_name');
-                        if(sel){ sel.innerHTML='<option value="">-- Pilih Field --</option>'; data.fields.forEach(f=>sel.innerHTML+=`<option value="${f.name}">${f.name}</option>`); sel.value=cfg['field_name']||'';}
+                        if(sel){ sel.innerHTML='<option value="">-- Pilih Field --</option>'; data.fields.forEach(f=>sel.innerHTML+=`<option value="${escHtml(f.name)}">${escHtml(f.name)}</option>`); sel.value=cfg['field_name']||'';}
                     });
                 } else if (k === 'iot_site_id') {
                     await fetch(`/custom-dashboard/api/iot/chillers/${v}`).then(r=>r.json()).then(data=>{
                         const sel = document.getElementById('config_iot_chiller_id');
-                        if(sel){ sel.innerHTML='<option value="">-- Pilih Chiller --</option>'; data.chillers.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${c.chiller_num}</option>`); sel.value=cfg['iot_chiller_id']||'';}
+                        if(sel){ sel.innerHTML='<option value="">-- Pilih Chiller --</option>'; data.chillers.forEach(c=>sel.innerHTML+=`<option value="${c.id}">${escHtml(c.chiller_num)}</option>`); sel.value=cfg['iot_chiller_id']||'';}
                     });
                 }
             }
@@ -1119,7 +895,7 @@
         }
 
         const modalTitle = document.getElementById('addWidgetModal').querySelector('.modal-title');
-        modalTitle.innerHTML = '<i class="bi bi-pencil-square text-primary me-2"></i> Edit Parameter';
+        modalTitle.textContent = 'Edit Parameter';
         
         const modal = new bootstrap.Modal(document.getElementById('addWidgetModal'));
         modal.show();

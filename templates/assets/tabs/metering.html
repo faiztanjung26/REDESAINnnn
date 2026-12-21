@@ -1,150 +1,11 @@
-<style>
-/* ── Meter Visual Cards ───────────────────────────────────────────── */
-.meter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 16px;
-}
-.meter-vcard {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 18px 16px;
-    cursor: pointer;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    position: relative;
-    overflow: hidden;
-    text-decoration: none;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.01);
-}
-.meter-vcard::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #3b82f6, #60a5fa);
-    border-radius: 16px 16px 0 0;
-    opacity: 0.8;
-}
-.meter-vcard:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.1), 0 4px 6px -2px rgba(59, 130, 246, 0.05);
-    border-color: #3b82f6;
-}
-.meter-vcard.mqtt-live::before {
-    background: linear-gradient(90deg, #10b981, #3b82f6);
-    opacity: 1;
-}
-.meter-vcard .mv-label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #64748b;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.meter-vcard .mv-label .live-dot {
-    width: 7px; height: 7px;
-    background: #10b981;
-    border-radius: 50%;
-    flex-shrink: 0;
-    animation: pulse-dot 1.8s infinite;
-}
-@keyframes pulse-dot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.4; transform: scale(0.75); }
-}
-.meter-vcard .mv-value {
-    font-size: 2.1rem;
-    font-weight: 700;
-    color: #1e293b;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    transition: color 0.4s ease;
-}
-.meter-vcard .mv-value.updated { color: #10b981; }
-.meter-vcard .mv-unit {
-    font-size: 0.75rem;
-    color: #475569;
-    margin-top: 4px;
-    font-weight: 500;
-}
-.meter-vcard .mv-time {
-    font-size: 0.65rem;
-    color: #94a3b8;
-    margin-top: 10px;
-    border-top: 1px solid #f1f5f9;
-    padding-top: 8px;
-}
-.meter-vcard .mv-icon {
-    position: absolute;
-    top: 14px; right: 14px;
-    font-size: 1.3rem;
-    opacity: 0.1;
-    color: #3b82f6;
-}
-
-/* ── Edit Layout & Drag & Drop Styles ────────────────────────────── */
-.meter-grid.edit-mode .meter-vcard {
-    cursor: move;
-    border-style: dashed !important;
-    border-color: #cbd5e1 !important;
-    animation: shake 0.35s ease infinite alternate;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.05) !important;
-}
-@keyframes shake {
-    0% { transform: rotate(-0.5deg); }
-    100% { transform: rotate(0.5deg); }
-}
-.meter-grid.edit-mode .meter-vcard:hover {
-    border-color: #3b82f6 !important;
-    box-shadow: 0 8px 16px rgba(59, 130, 246, 0.15) !important;
-}
-.btn-delete-meter {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #ef4444;
-    border: none;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 20;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-}
-.btn-delete-meter:hover {
-    background: #dc2626;
-    transform: scale(1.15);
-    color: white;
-}
-.meter-grid.edit-mode .btn-delete-meter {
-    opacity: 1;
-    pointer-events: auto;
-}
-.meter-grid.edit-mode .mv-icon {
-    display: none;
-}
-</style>
-
+{# Tab Metering. Gaya kartu meter: meter-*, mv-* di frontend/src/surface-assets.css; skrip bergantung pada kelas itu. #}
+{% set iot_api_cf_list = asset.custom_fields|selectattr("field_name", "equalto", "IoT API URL")|list %}
+{% set iot_api_cf = iot_api_cf_list[0] if iot_api_cf_list else None %}
 <div class="as-pane-head as-meter-head">
     <div class="as-meter-title">
         <h2 class="as-sec-title">Metering &amp; Events</h2>
         {% if iot_api_cf and iot_api_cf.field_value and asset.meters %}
-        <select id="meteringViewToggle" class="form-select form-select-sm" style="width: auto;" aria-label="Sumber data meter" onchange="toggleMeteringView()">
+        <select id="meteringViewToggle" class="form-select form-select-sm" aria-label="Sumber data meter" onchange="toggleMeteringView()">
             <option value="iot">Live IoT Data</option>
             <option value="logsheet">Logsheet History</option>
         </select>
@@ -164,9 +25,6 @@
     </div>
 </div>
 
-{% set iot_api_cf_list = asset.custom_fields|selectattr("field_name", "equalto", "IoT API URL")|list %}
-{% set iot_api_cf = iot_api_cf_list[0] if iot_api_cf_list else None %}
-
 <!-- Modal Import Parameter Checklist -->
 <div class="modal fade" id="importMeterModal" tabindex="-1">
     <div class="modal-dialog">
@@ -175,10 +33,10 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Import Parameter Checklist</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small mb-3">Pilih checklist standar untuk diimport sebagai parameter metering pada asset ini. Parameter akan dibuat dalam bentuk checklist (OK/Not OK).</p>
+                    <p class="cwf-hint mb-3">Pilih checklist standar untuk diimport sebagai parameter metering pada asset ini. Parameter akan dibuat dalam bentuk checklist (OK/Not OK).</p>
                     <div class="mb-3">
                         <label class="form-label">Pilih Checklist</label>
                         <select name="checklist_id" class="form-select" required>
@@ -191,15 +49,15 @@
                     {% if asset.subcategory %}
                     <div class="form-check mt-3 mb-2">
                         <input class="form-check-input" type="checkbox" name="apply_to_all_subcategory" id="applyToAllSubcategory" value="1">
-                        <label class="form-check-label text-dark small" for="applyToAllSubcategory">
+                        <label class="form-check-label" for="applyToAllSubcategory">
                             Terapkan juga ke semua Asset dengan Sub Kategori <strong>{{ asset.subcategory.name }}</strong> di Site ini
                         </label>
                     </div>
                     {% endif %}
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success text-white">Import Parameter</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Import Parameter</button>
                 </div>
             </div>
         </form>
@@ -214,21 +72,21 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Hapus Semua Parameter</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-danger mb-3">Anda yakin ingin menghapus <strong>semua parameter</strong> dari asset ini?</p>
+                    <p class="mb-3">Anda yakin ingin menghapus <strong>semua parameter</strong> dari asset ini?</p>
                     {% if asset.subcategory %}
                     <div class="form-check mt-3 mb-2">
                         <input class="form-check-input" type="checkbox" name="apply_to_all_subcategory" id="deleteAllApplyToAllSubcategory" value="1">
-                        <label class="form-check-label text-dark small" for="deleteAllApplyToAllSubcategory">
+                        <label class="form-check-label" for="deleteAllApplyToAllSubcategory">
                             Hapus juga parameter untuk semua Asset dengan Sub Kategori <strong>{{ asset.subcategory.name }}</strong> di Site ini
                         </label>
                     </div>
                     {% endif %}
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-danger">Hapus Semua</button>
                 </div>
             </div>
@@ -244,18 +102,18 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Link ke IoT API</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small mb-3">Tautkan asset ini ke API IoT untuk menampilkan data secara live tanpa menyimpan histori ke database aplikasi.</p>
+                    <p class="cwf-hint mb-3">Tautkan asset ini ke API IoT untuk menampilkan data secara live tanpa menyimpan histori ke database aplikasi.</p>
                     <div class="mb-3">
                         <label class="form-label">URL API Device</label>
                         <input type="url" class="form-control" name="api_url" required placeholder="http://127.0.0.1:5000/api/device/..." value="{{ iot_api_cf.field_value if iot_api_cf else '' }}">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-info text-white">Simpan Tautan</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Tautan</button>
                 </div>
             </div>
         </form>
@@ -267,12 +125,12 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="iotHistModalTitle">IoT Data</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title" id="iotHistModalTitle">IoT Data</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-0">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <table class="ls-table as-ptable">
+                    <thead>
                         <tr>
                             <th>Date</th>
                             <th>Reading</th>
@@ -284,25 +142,25 @@
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 {% if iot_api_cf and iot_api_cf.field_value %}
-<div id="iotSection" class="mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-bold text-info mb-0 d-flex align-items-center">
-            <i class="bi bi-broadcast me-1"></i> Live IoT Data 
-            <span class="spinner-grow spinner-grow-sm ms-2 text-info" id="iot-loading" role="status"></span>
-            <span class="badge bg-secondary ms-2" id="iot-last-update" style="font-size: 0.7em;">Menunggu data...</span>
-        </h6>
-        <div class="d-flex gap-2">
-            <input type="datetime-local" id="iot-start" class="form-control form-control-sm" title="Start Date">
-            <input type="datetime-local" id="iot-end" class="form-control form-control-sm" title="End Date">
-            <button class="btn btn-sm btn-info text-white" id="iot-btn-filter">Filter</button>
-            <button class="btn btn-sm btn-secondary" id="iot-btn-reset">Reset</button>
+<div id="iotSection" class="meter-sec">
+    <div class="meter-bar">
+        <h3 class="as-sec-title"><i class="bi bi-broadcast" aria-hidden="true"></i>Live IoT Data
+            <span class="spinner-grow spinner-grow-sm" id="iot-loading" role="status"></span>
+            <span class="jt-badge tone-mute" id="iot-last-update">Menunggu data...</span>
+        </h3>
+        <div class="meter-filter">
+            <input type="datetime-local" id="iot-start" class="form-control" title="Start Date" aria-label="Start Date">
+            <span aria-hidden="true">-</span>
+            <input type="datetime-local" id="iot-end" class="form-control" title="End Date" aria-label="End Date">
+            <button type="button" class="btn btn-primary" id="iot-btn-filter">Filter</button>
+            <button type="button" class="btn btn-outline-secondary" id="iot-btn-reset">Reset</button>
         </div>
     </div>
     <div id="iot-live-container" class="meter-grid"></div>
@@ -446,15 +304,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 card.id = 'card-' + meterId;
                 card.className = 'meter-vcard mqtt-live';
                 card.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <div class="mv-label"><div class="live-dot"></div>${name}</div>
-                    </div>
-                    <div class="mv-value-container d-flex justify-content-between align-items-end">
-                        <div class="mv-value" id="val-${meterId}">${val.toFixed(2)}</div>
-                    </div>
-                    <div class="mt-3">
-                        <div id="chart-${meterId}"></div>
-                    </div>
+                    <div class="mv-label"><span class="live-dot" aria-hidden="true"></span>${meterEsc(name)}</div>
+                    <div class="mv-value" id="val-${meterId}">${val.toFixed(2)}</div>
+                    <div class="sparkline-container" id="chart-${meterId}"></div>
                 `;
                 card.style.cursor = 'pointer';
                 card.onclick = function() {
@@ -467,13 +319,13 @@ document.addEventListener("DOMContentLoaded", function() {
                             html += `
                             <tr>
                                 <td>${dp.time}</td>
-                                <td class="fw-bold text-primary">${dp.value}</td>
+                                <td class="ls-read">${dp.value}</td>
                                 <td>IoT API</td>
                             </tr>
                             `;
                         });
                     } else {
-                        html = '<tr><td colspan="3" class="text-center text-muted py-3">No history available.</td></tr>';
+                        html = '<tr><td colspan="3" class="meter-none">No history available.</td></tr>';
                     }
                     tbody.innerHTML = html;
                     bootstrap.Modal.getOrCreateInstance(document.getElementById('iotHistModal')).show();
@@ -514,10 +366,10 @@ document.addEventListener("DOMContentLoaded", function() {
                 
                 let opt = {
                     series: [{ name: 'Value', data: chartData }],
-                    chart: { type: 'area', height: 60, sparkline: { enabled: true }, animations: { enabled: false } },
+                    chart: { type: 'area', height: 64, sparkline: { enabled: true }, animations: { enabled: false } },
                     stroke: { curve: 'smooth', width: 2 },
                     fill: { opacity: 0.2 },
-                    colors: ['#10b981'],
+                    colors: [getComputedStyle(document.documentElement).getPropertyValue('--color-ok').trim() || '#12805c'],
                     tooltip: { fixed: { enabled: false }, x: { show: false }, y: { title: { formatter: function(){return ''} } }, marker: { show: false } },
                     xaxis: { type: 'datetime' }
                 };
@@ -623,71 +475,54 @@ document.addEventListener("DOMContentLoaded", function() {
     {% set _ = meter_readings_map.update({m.id: filtered_readings}) %}
 {% endfor %}
 
-<div class="mb-3 d-flex justify-content-end">
-    <form method="GET" action="{{ url_for('assets.view', id=asset.id) }}" class="d-flex align-items-center gap-2">
-        <input type="hidden" name="tab" value="metering">
-        <div class="input-group input-group-sm shadow-sm" style="max-width: 400px;">
-            <span class="input-group-text bg-white text-primary"><i class="bi bi-calendar-range"></i></span>
-            <input type="date" name="start_date" class="form-control" value="{{ start_date_filter }}" title="Start Date">
-            <span class="input-group-text bg-light text-muted">-</span>
-            <input type="date" name="end_date" class="form-control" value="{{ end_date_filter }}" title="End Date">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel-fill me-1"></i> Filter</button>
-            {% if start_date_filter or end_date_filter %}
-            <a href="{{ url_for('assets.view', id=asset.id, tab='metering') }}" class="btn btn-outline-secondary" title="Reset Filter"><i class="bi bi-x-lg"></i></a>
-            {% endif %}
-        </div>
-    </form>
-</div>
+<form method="GET" action="{{ url_for('assets.view', id=asset.id) }}" class="meter-filter meter-sec">
+    <input type="hidden" name="tab" value="metering">
+    <input type="date" name="start_date" class="form-control" value="{{ start_date_filter }}" title="Start Date" aria-label="Start Date">
+    <span aria-hidden="true">-</span>
+    <input type="date" name="end_date" class="form-control" value="{{ end_date_filter }}" title="End Date" aria-label="End Date">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Filter</button>
+    {% if start_date_filter or end_date_filter %}
+    <a href="{{ url_for('assets.view', id=asset.id, tab='metering') }}" class="btn btn-outline-secondary" title="Reset Filter" aria-label="Reset Filter"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+    {% endif %}
+</form>
 
-<div id="logsheetSection" class="meter-grid mb-4" style="{% if iot_api_cf and iot_api_cf.field_value %}display: none;{% endif %}">
+<div id="logsheetSection" class="meter-grid" style="{% if iot_api_cf and iot_api_cf.field_value %}display: none;{% endif %}">
 {% for meter in asset.meters %}
 {%- set sorted_readings = meter_readings_map[meter.id]|sort(attribute='reading_date', reverse=True) %}
 {%- set latest = sorted_readings[0] if sorted_readings else none %}
 <div class="meter-vcard {% if meter.api_url %}api-live{% endif %}"
      data-id="{{ meter.id }}"
      onclick="{% if not meter.api_url %}bootstrap.Modal.getOrCreateInstance(document.getElementById('histModal{{ meter.id }}')).show(){% endif %}"
+     {% if meter.unit == 'Checklist' %}data-checklist{% endif %}
+     {% if not meter.api_url %}role="button" tabindex="0" onkeydown="if (event.target === this && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); this.click(); }"{% endif %}
      title="{% if meter.api_url %}Live API Data{% else %}Click to view history{% endif %}">
     
     <!-- Delete button (visible only when editing layout) -->
-    <form action="{{ url_for('assets.delete_meter', meter_id=meter.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete the meter \'{{ meter.name }}\'?');" class="d-inline">
+    <form action="{{ url_for('assets.delete_meter', meter_id=meter.id) }}" method="POST" onsubmit="return confirm({{ ("Are you sure you want to delete the meter '" ~ meter.name ~ "'?")|tojson|forceescape }});">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <button type="submit" class="btn-delete-meter" title="Delete Meter" onclick="event.stopPropagation();">
-            <i class="bi bi-trash-fill"></i>
+        <button type="submit" class="icon-btn is-danger btn-delete-meter" title="Delete Meter" aria-label="Delete Meter" onclick="event.stopPropagation();">
+            <i class="bi bi-trash" aria-hidden="true"></i>
         </button>
     </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <div class="d-flex align-items-center flex-grow-1" style="min-width: 0; margin-right: 12px;">
-            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0" style="width: 32px; height: 32px;">
-                <i class="bi bi-activity"></i>
-            </div>
-            <div class="mv-label mb-0 flex-grow-1" style="color: #3b82f6; font-size: 0.7rem; white-space: normal; word-wrap: break-word; overflow: visible; min-width: 0; display: block; line-height: 1.2;">
-                {% if meter.api_url %}<span class="live-dot" style="margin-right:4px; display: inline-block;"></span>{% endif %}
-                <span title="{{ (meter.api_json_key.split('.')[-1] if meter.api_json_key else meter.name) | upper }}">{{ (meter.api_json_key.split('.')[-1] if meter.api_json_key else meter.name) | upper }} {% if meter.api_url %}LIVE{% endif %}</span>
-            </div>
-        </div>
-        <div class="text-end flex-shrink-0">
-            <div class="mv-value fs-5" id="meterVal-{{ meter.id }}">
-                {% if meter.unit == 'Checklist' %}
-                    {% if latest %}
-                        {% if latest.reading_value == 1.0 %}<span class="text-success" style="font-size: 1rem;"><i class="bi bi-check-circle-fill"></i> OK</span>{% else %}<span class="text-danger" style="font-size: 1rem;"><i class="bi bi-x-circle-fill"></i> Not OK</span>{% endif %}
-                    {% else %}
-                        <span style="font-size: 1rem;">—</span>
-                    {% endif %}
-                {% else %}
-                    {{ '%.2f'|format(latest.reading_value) if latest else '—' }}
-                {% endif %}
-            </div>
-            <div class="mv-unit" style="font-size: 0.65rem; color: #94a3b8; margin-top: -2px;">{{ meter.unit or '—' }}</div>
-        </div>
+    <div class="mv-label">
+        {% if meter.api_url %}<span class="live-dot" aria-hidden="true"></span>{% endif %}
+        <span>{{ meter.api_json_key.split('.')[-1] if meter.api_json_key else meter.name }}{% if meter.api_url %} LIVE{% endif %}</span>
     </div>
-    
+    <div class="mv-figure">
+        <div class="mv-value" id="meterVal-{{ meter.id }}">
+            {%- if not latest %}—
+            {%- elif meter.unit == 'Checklist' %}{% if latest.reading_value == 1.0 %}<span class="mv-ok"><i class="bi bi-check-circle" aria-hidden="true"></i>OK</span>{% else %}<span class="mv-bad"><i class="bi bi-x-circle" aria-hidden="true"></i>Not OK</span>{% endif %}
+            {%- else %}{{ '%.2f'|format(latest.reading_value) }}
+            {%- endif -%}
+        </div>
+        <div class="mv-unit">{{ meter.unit or '—' }}</div>
+    </div>
+
     {% if not meter.api_url %}
-    <div id="sparkline-{{ meter.id }}" class="sparkline-container" style="margin: 0 -10px -15px -10px;"></div>
+    <div id="sparkline-{{ meter.id }}" class="sparkline-container"></div>
     {% else %}
-    <div class="text-center py-2 mb-2 text-muted" style="font-size: 0.75rem; border-top: 1px dashed #e2e8f0;">
-        <i class="bi bi-cloud-arrow-down"></i> Live Data from API
-    </div>
+    <div class="mv-api"><i class="bi bi-cloud-arrow-down" aria-hidden="true"></i> Live Data from API</div>
     {% endif %}
 
     <div class="mv-time d-none" id="meterTime-{{ meter.id }}">
@@ -705,20 +540,20 @@ document.addEventListener("DOMContentLoaded", function() {
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title fw-bold">{{ meter.name }}</h5>
+                    <h5 class="modal-title">{{ meter.name }}</h5>
                     {% if meter.mqtt_broker %}
-                    <div class="d-flex flex-wrap gap-1 mt-1">
-                        <span class="badge bg-info text-dark"><i class="bi bi-broadcast"></i> {{ meter.mqtt_broker }}:{{ meter.mqtt_port or 1883 }}</span>
-                        <span class="badge bg-warning text-dark"><i class="bi bi-signpost"></i> {{ meter.mqtt_topic }}</span>
-                        <span class="badge bg-success"><i class="bi bi-key"></i> {{ meter.mqtt_payload_key }}</span>
+                    <div class="mon-status mt-1">
+                        <span class="jt-badge tone-info"><i class="bi bi-broadcast" aria-hidden="true"></i>{{ meter.mqtt_broker }}:{{ meter.mqtt_port or 1883 }}</span>
+                        <span class="jt-badge tone-mute"><i class="bi bi-signpost" aria-hidden="true"></i>{{ meter.mqtt_topic }}</span>
+                        <span class="jt-badge tone-mute"><i class="bi bi-key" aria-hidden="true"></i>{{ meter.mqtt_payload_key }}</span>
                     </div>
                     {% endif %}
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-0">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <table class="ls-table as-ptable">
+                    <thead>
                         <tr>
                             <th>Date</th>
                             <th>Reading</th>
@@ -729,9 +564,9 @@ document.addEventListener("DOMContentLoaded", function() {
                         {% for reading in (meter_readings_map[meter.id]|sort(attribute='reading_date', reverse=True))[:20] %}
                         <tr>
                             <td>{{ (reading.reading_date + timedelta(hours=7)).strftime('%Y-%m-%d %H:%M') }}</td>
-                            <td class="fw-bold text-primary">
+                            <td class="ls-read">
                                 {% if meter.unit == 'Checklist' %}
-                                    {% if reading.reading_value == 1.0 %}<span class="badge bg-success"><i class="bi bi-check-circle"></i> OK</span>{% else %}<span class="badge bg-danger"><i class="bi bi-x-circle"></i> Not OK</span>{% endif %}
+                                    {% if reading.reading_value == 1.0 %}<span class="jt-badge tone-ok"><i class="bi bi-check-circle" aria-hidden="true"></i>OK</span>{% else %}<span class="jt-badge tone-bad"><i class="bi bi-x-circle" aria-hidden="true"></i>Not OK</span>{% endif %}
                                 {% else %}
                                     {{ reading.reading_value }}
                                 {% endif %}
@@ -739,16 +574,16 @@ document.addEventListener("DOMContentLoaded", function() {
                             <td>{{ reading.user.name if reading.user else '-' }}</td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="3" class="text-center text-muted py-3">No readings yet.</td></tr>
+                        <tr><td colspan="3" class="meter-none">No readings yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
             <div class="modal-footer justify-content-between">
-                <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#addReadingModal{{ meter.id }}" data-bs-dismiss="modal">
-                    <i class="bi bi-plus-circle"></i> Log Reading
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReadingModal{{ meter.id }}" data-bs-dismiss="modal">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Log Reading
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -762,7 +597,7 @@ document.addEventListener("DOMContentLoaded", function() {
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <div class="modal-header">
                     <h5 class="modal-title">Log Reading — {{ meter.name }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -779,7 +614,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-success">Save Reading</button>
+                    <button type="submit" class="btn btn-primary">Save Reading</button>
                 </div>
             </form>
         </div>
@@ -788,10 +623,9 @@ document.addEventListener("DOMContentLoaded", function() {
 {% endfor %}
 </div>
 
-<!-- (Chart container removed) -->
-
 {% else %}
-<div class="text-center py-5 text-muted">No meters defined for this asset.</div>
+{% from "_ui/macros.html" import empty_state %}
+{{ empty_state('speedometer2', 'No meters defined for this asset.') }}
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
@@ -801,14 +635,14 @@ document.addEventListener("DOMContentLoaded", function() {
 <div class="modal fade" id="aiAnalysisModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title fw-bold"><i class="bi bi-stars"></i> Analisis Kondisi Aset dengan AI</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-stars" aria-hidden="true"></i> Analisis Kondisi Aset dengan AI</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info py-2 mb-3">
-                    <h6 class="fw-bold mb-1"><i class="bi bi-info-circle"></i> Konteks Aset</h6>
-                    <ul class="mb-0 ps-3 small">
+                <section class="mon-bulk mb-3" aria-labelledby="aiCtxTitle">
+                    <h6 class="jt-label" id="aiCtxTitle">Konteks Aset</h6>
+                    <ul class="meter-ctx">
                         <li><strong>Unit:</strong> {{ asset.name }} ({{ asset.code }})</li>
                         <li><strong>Kategori:</strong> {{ asset.category.name if asset.category else '-' }}</li>
                         <li><strong>Subkategori:</strong> {{ asset.subcategory.name if asset.subcategory else '-' }}</li>
@@ -817,41 +651,39 @@ document.addEventListener("DOMContentLoaded", function() {
                         <li><strong>Spesifikasi:</strong> {{ asset.specifications[:100] }}...</li>
                         {% endif %}
                     </ul>
-                </div>
+                </section>
 
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="fw-bold mb-0">Pilih Parameter yang Dianalisis:</h6>
-                    <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-outline-secondary py-0 px-2" id="aiSelectAllBtn" style="font-size: 0.75rem;">Pilih Semua</button>
-                        <button type="button" class="btn btn-outline-secondary py-0 px-2" id="aiDeselectAllBtn" style="font-size: 0.75rem;">Batal Pilih</button>
+                <div class="meter-bar">
+                    <h6 class="jt-label mb-0">Pilih Parameter yang Dianalisis:</h6>
+                    <div class="as-pane-acts">
+                        <button type="button" class="btn btn-outline-secondary" id="aiSelectAllBtn">Pilih Semua</button>
+                        <button type="button" class="btn btn-outline-secondary" id="aiDeselectAllBtn">Batal Pilih</button>
                     </div>
                 </div>
                 <form id="aiAnalysisForm">
-                    <div class="row mb-3" style="max-height: 250px; overflow-y: auto;">
+                    <div class="mon-bulk-list">
                         {% for meter in asset.meters %}
                         {% set latest_reading = meter_readings_map[meter.id][0] if meter_readings_map.get(meter.id) else none %}
-                        <div class="col-md-6 mb-2">
-                            <div class="form-check">
-                                <input class="form-check-input ai-meter-checkbox" type="checkbox" value="{{ meter.id }}" id="aiMeter{{ meter.id }}" checked 
-                                    data-meter-name="{{ meter.name }}" 
-                                    data-meter-value="{{ latest_reading.reading_value if latest_reading else 'N/A' }}">
-                                <label class="form-check-label small" for="aiMeter{{ meter.id }}">
-                                    {{ meter.name }} 
-                                    <span class="badge bg-light text-dark border ms-1">{{ latest_reading.reading_value if latest_reading else 'N/A' }} {{ meter.unit or '' }}</span>
-                                </label>
-                            </div>
+                        <div class="form-check">
+                            <input class="form-check-input ai-meter-checkbox" type="checkbox" value="{{ meter.id }}" id="aiMeter{{ meter.id }}" checked
+                                data-meter-name="{{ meter.name }}"
+                                data-meter-value="{{ latest_reading.reading_value if latest_reading else 'N/A' }}">
+                            <label class="form-check-label" for="aiMeter{{ meter.id }}">
+                                {{ meter.name }}
+                                <span class="jt-badge tone-mute">{{ latest_reading.reading_value if latest_reading else 'N/A' }} {{ meter.unit or '' }}</span>
+                            </label>
                         </div>
                         {% endfor %}
                     </div>
                 </form>
 
-                <div id="aiAnalysisResult" class="d-none mt-3 p-3 bg-light border rounded">
+                <div id="aiAnalysisResult" class="d-none meter-ai" aria-live="polite">
                     <!-- Result goes here -->
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
-                <button type="button" class="btn btn-warning fw-bold shadow-sm" id="btnRunAiAnalysis"><i class="bi bi-lightning-charge"></i> Mulai Analisis</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-primary" id="btnRunAiAnalysis"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Mulai Analisis</button>
             </div>
         </div>
     </div>
@@ -864,7 +696,7 @@ document.addEventListener("DOMContentLoaded", function() {
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <div class="modal-header">
                     <h5 class="modal-title">Setup New Meter</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -876,29 +708,29 @@ document.addEventListener("DOMContentLoaded", function() {
                         <input type="text" name="unit" class="form-control" required>
                     </div>
                     <hr>
-                    <h6 class="text-muted mb-3"><i class="bi bi-cloud-download"></i> API Integration (Optional)</h6>
+                    <h6 class="as-sec-title"><i class="bi bi-cloud-download" aria-hidden="true"></i> API Integration (Optional)</h6>
                     <div class="mb-2">
-                        <label class="form-label small">API Endpoint URL</label>
-                        <input type="text" name="api_url" class="form-control form-control-sm" placeholder="e.g. http://your-server.com/api/sensor/1">
+                        <label class="form-label">API Endpoint URL</label>
+                        <input type="text" name="api_url" class="form-control" placeholder="e.g. http://your-server.com/api/sensor/1">
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-4">
-                            <label class="form-label small">Method</label>
-                            <select name="api_method" class="form-select form-select-sm">
+                            <label class="form-label">Method</label>
+                            <select name="api_method" class="form-select">
                                 <option value="GET">GET</option>
                                 <option value="POST">POST</option>
                             </select>
                         </div>
                         <div class="col-8">
-                            <label class="form-label small">JSON Payload Key (Optional)</label>
-                            <input type="text" name="api_json_key" class="form-control form-control-sm" placeholder="e.g. data.temperature">
-                            <div class="form-text" style="font-size: 0.75rem;">Biarkan kosong jika API mereturn nilai angka/string langsung. Gunakan titik untuk nested, misal: `sensor.suhu`</div>
+                            <label class="form-label">JSON Payload Key (Optional)</label>
+                            <input type="text" name="api_json_key" class="form-control" placeholder="e.g. data.temperature">
+                            <div class="cwf-hint">Biarkan kosong jika API mereturn nilai angka/string langsung. Gunakan titik untuk nested, misal: `sensor.suhu`</div>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Polling Interval (Minutes)</label>
-                            <input type="number" name="api_interval" class="form-control form-control-sm" value="5" min="1">
+                            <label class="form-label">Polling Interval (Minutes)</label>
+                            <input type="number" name="api_interval" class="form-control" value="5" min="1">
                         </div>
                     </div>
                 </div>
@@ -931,7 +763,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var sparklineOptions = {
         chart: {
             type: 'area',
-            height: 120,
+            height: 88,
             sparkline: { enabled: true },
             animations: {
                 enabled: true,
@@ -945,7 +777,8 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'gradient',
             gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.05, stops: [0, 100] }
         },
-        markers: { size: 4, colors: ['#fff'], strokeColors: '#3b82f6', strokeWidth: 2, hover: { size: 6 } },
+        colors: [getComputedStyle(document.documentElement).getPropertyValue('--jt-brand-solid').trim() || '#254fd9'],
+        markers: { size: 0, hover: { size: 5 } },
         tooltip: {
             fixed: { enabled: false },
             x: { format: 'dd MMM yyyy HH:mm:ss' },
@@ -958,12 +791,19 @@ document.addEventListener('DOMContentLoaded', function() {
     {% for meter in asset.meters %}
     if (document.querySelector("#sparkline-{{ meter.id }}")) {
         let opt = Object.assign({}, sparklineOptions);
+        // satu bacaan tidak membentuk garis: tampilkan sebagai titik
+        if ((chartSeriesData["{{ meter.id }}"] || []).length === 1) opt.markers = { size: 4 };
         opt.series = [{ name: 'Value', data: chartSeriesData["{{ meter.id }}"] || [] }];
         let chart = new ApexCharts(document.querySelector("#sparkline-{{ meter.id }}"), opt);
         chart.render();
         sparklineCharts["{{ meter.id }}"] = chart;
     }
     {% endfor %}
+
+    const isChecklist = (id) => !!document.querySelector('.meter-vcard[data-checklist][data-id="' + id + '"]');
+    const okBadge = (v, cls) => Number(v) === 1
+        ? `<span class="${cls('ok')}"><i class="bi bi-check-circle" aria-hidden="true"></i>OK</span>`
+        : `<span class="${cls('bad')}"><i class="bi bi-x-circle" aria-hidden="true"></i>Not OK</span>`;
 
     // Phase 13: Live MQTT Data Synchronization via AJAX Interval
     setInterval(function() {
@@ -980,21 +820,19 @@ document.addEventListener('DOMContentLoaded', function() {
                         // Update visual card value
                         const valEl = document.getElementById('meterVal-' + meterId);
                         if (valEl) {
-                            const formattedValue = parseFloat(latest.value).toFixed(2);
+                            const checklist = isChecklist(meterId);
+                            const formattedValue = checklist ? (Number(latest.value) === 1 ? 'OK' : 'Not OK') : parseFloat(latest.value).toFixed(2);
                             if (valEl.textContent.trim() !== formattedValue) {
-                                valEl.textContent = formattedValue;
+                                if (checklist) valEl.innerHTML = okBadge(latest.value, t => 'mv-' + t);
+                                else valEl.textContent = formattedValue;
                                 valEl.classList.add('updated');
                                 setTimeout(() => valEl.classList.remove('updated'), 1000);
                                 
                                 // Flash the visual card border briefly
                                 const cardEl = valEl.closest('.meter-vcard');
                                 if (cardEl) {
-                                    cardEl.style.boxShadow = '0 0 15px rgba(52, 211, 153, 0.4)';
-                                    cardEl.style.borderColor = '#34d399';
-                                    setTimeout(() => {
-                                        cardEl.style.boxShadow = '';
-                                        cardEl.style.borderColor = '';
-                                    }, 1000);
+                                    cardEl.classList.add('is-flash');
+                                    setTimeout(() => cardEl.classList.remove('is-flash'), 1000);
                                 }
                             }
                         }
@@ -1026,13 +864,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             readings.forEach(r => {
                                 html += `
                                 <tr>
-                                    <td>${r.date}</td>
-                                    <td class="fw-bold text-primary">${r.value}</td>
-                                    <td>${r.user}</td>
+                                    <td>${meterEsc(r.date)}</td>
+                                    <td class="ls-read">${isChecklist(meterId) ? okBadge(r.value, t => 'jt-badge tone-' + t) : meterEsc(r.value)}</td>
+                                    <td>${meterEsc(r.user)}</td>
                                 </tr>`;
                             });
                         } else {
-                            html = '<tr><td colspan="3" class="text-center text-muted">No readings yet.</td></tr>';
+                            html = '<tr><td colspan="3" class="meter-none">No readings yet.</td></tr>';
                         }
                         
                         let currentHtml = tbody.innerHTML.trim().replace(/\s+/g,'');
@@ -1089,9 +927,9 @@ document.addEventListener('DOMContentLoaded', function() {
         editBtn.addEventListener('click', function() {
             const isEditing = grid.classList.toggle('edit-mode');
             if (isEditing) {
-                editBtn.innerHTML = '<i class="bi bi-check-lg"></i> Done Editing';
+                editBtn.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i> Done Editing';
                 editBtn.classList.remove('btn-outline-secondary');
-                editBtn.classList.add('btn-success');
+                editBtn.classList.add('btn-primary');
                 
                 // Enable dragging
                 grid.querySelectorAll('.meter-vcard').forEach(card => {
@@ -1101,8 +939,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     card.removeAttribute('onclick');
                 });
             } else {
-                editBtn.innerHTML = '<i class="bi bi-arrows-move"></i> Edit Layout';
-                editBtn.classList.remove('btn-success');
+                editBtn.innerHTML = '<i class="bi bi-arrows-move" aria-hidden="true"></i> Edit Layout';
+                editBtn.classList.remove('btn-primary');
                 editBtn.classList.add('btn-outline-secondary');
                 
                 // Disable dragging
@@ -1187,6 +1025,11 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+// Teks dari API atau basis data selalu di-escape sebelum masuk innerHTML.
+function meterEsc(t) {
+    return String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+}
+
 function toggleMeteringView() {
     const view = document.getElementById('meteringViewToggle').value;
     const iotSec = document.getElementById('iotSection');
@@ -1199,6 +1042,8 @@ function toggleMeteringView() {
         if (iotSec) iotSec.style.display = 'none';
         if (logSec) logSec.style.display = 'grid';
     }
+    // grafik yang digambar saat bagiannya tersembunyi lebarnya nol; ApexCharts menghitung ulang pada 'resize'
+    window.dispatchEvent(new Event('resize'));
 }
 </script>
 
@@ -1243,7 +1088,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Show loading
             resultDiv.classList.remove('d-none');
-            resultDiv.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-warning mb-2" role="status"></div><p class="text-muted small mb-0 fw-semibold">Sedang menganalisis kondisi aset dengan AI...</p></div>';
+            resultDiv.innerHTML = '<div class="mon-state"><span class="spinner-border" role="status" aria-hidden="true"></span><p>Sedang menganalisis kondisi aset dengan AI...</p></div>';
             btnRun.disabled = true;
             
             // Post to backend
@@ -1260,37 +1105,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 btnRun.disabled = false;
                 if(data.success) {
                     let formattedOutput = '';
-                    if (typeof marked !== 'undefined') {
-                        formattedOutput = marked.parse(data.output);
+                    // Jawaban AI tidak tepercaya: HTML hasil marked selalu disaring DOMPurify (dimuat di base.html).
+                    if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
+                        formattedOutput = DOMPurify.sanitize(marked.parse(data.output));
                     } else {
-                        formattedOutput = `<pre style="white-space: pre-wrap; font-family: inherit;">${data.output}</pre>`;
+                        formattedOutput = `<pre class="meter-ai-plain">${meterEsc(data.output)}</pre>`;
                     }
                     resultDiv.innerHTML = `
-                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1">
-                                <i class="bi bi-check-circle me-1"></i> Analisis Berhasil
-                            </span>
-                            <small class="text-muted font-monospace" style="font-size: 0.75rem;">Model: ${data.model_used || 'Groq AI'}</small>
+                        <div class="meter-ai-head">
+                            <span class="jt-badge tone-ok"><i class="bi bi-check-circle" aria-hidden="true"></i>Analisis Berhasil</span>
+                            <small>Model: ${meterEsc(data.model_used || 'Groq AI')}</small>
                         </div>
                         <div class="ai-content-body">${formattedOutput}</div>
                     `;
                 } else {
                     resultDiv.innerHTML = `
-                        <div class="alert alert-danger mb-0 shadow-sm">
-                            <div class="d-flex align-items-start gap-2">
-                                <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 flex-shrink-0"></i>
-                                <div>
-                                    <h6 class="fw-bold mb-1">Gagal Menjalankan Analisis AI</h6>
-                                    <p class="small mb-2">${data.message || 'Terjadi kesalahan pada layanan AI.'}</p>
-                                    <div class="small bg-white bg-opacity-75 p-2 rounded border">
-                                        <strong>Tips Solusi:</strong>
-                                        <ul class="mb-0 ps-3">
-                                            <li>Pastikan <code>GROQ_API_KEY</code> sudah dikonfigurasi di System Settings atau file <code>.env</code>.</li>
-                                            <li>Dapatkan API Key gratis di <a href="https://console.groq.com" target="_blank" class="text-primary fw-bold">console.groq.com</a>.</li>
-                                            <li>Pastikan koneksi internet server aktif.</li>
-                                        </ul>
-                                    </div>
-                                </div>
+                        <div class="jt-panel tone-bad mon-error" role="alert">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <div>
+                                <strong>Gagal Menjalankan Analisis AI</strong>
+                                <small>${meterEsc(data.message || 'Terjadi kesalahan pada layanan AI.')}</small>
+                                <small><b>Tips Solusi:</b></small>
+                                <ul class="meter-ctx">
+                                    <li>Pastikan <code>GROQ_API_KEY</code> sudah dikonfigurasi di System Settings atau file <code>.env</code>.</li>
+                                    <li>Dapatkan API Key gratis di <a href="https://console.groq.com" target="_blank" rel="noopener">console.groq.com</a>.</li>
+                                    <li>Pastikan koneksi internet server aktif.</li>
+                                </ul>
                             </div>
                         </div>
                     `;
@@ -1298,7 +1138,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(err => {
                 btnRun.disabled = false;
-                resultDiv.innerHTML = `<div class="alert alert-danger mb-0"><i class="bi bi-wifi-off me-2"></i>Error komunikasi dengan server: ${err}</div>`;
+                resultDiv.innerHTML = `<div class="jt-panel tone-bad mon-error" role="alert"><i class="bi bi-wifi-off" aria-hidden="true"></i><div>Error komunikasi dengan server: ${meterEsc(err)}</div></div>`;
             });
         });
     }

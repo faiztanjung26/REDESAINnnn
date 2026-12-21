@@ -1,94 +1,49 @@
 {% extends "base.html" %}
 
+{#
+  Penampil satu frame BAS (rute bas_monitoring.view). Konteks: frame.
+  Skrip memakai id #iframeContainer, #loadingOverlay, #fullscreenFloatingBar, #logoutFrameContainer, dan #btn*.
+  Gaya: mon-view-* (frontend/src/surface-monitoring.css).
+#}
+
+{% block title %}{{ frame.name }} · BAS Monitoring · Portal Engineer{% endblock %}
+
+{% block page_head %}
+<div class="ph-row ph-row--title d-print-none">
+  <div class="ph-text">
+    <a class="ph-back" href="{{ url_for('bas_monitoring.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Kembali</a>
+    <h1 class="ph-title mon-title">{{ frame.name }}
+      {% if frame.site %}<span class="jt-badge tone-info mon-type">{{ frame.site.name }}</span>{% else %}<span class="jt-badge tone-mute mon-type">Global</span>{% endif %}
+    </h1>
+  </div>
+  <div class="ph-actions" role="group" aria-label="Aksi halaman">
+    <button type="button" id="btnReload" class="btn btn-outline-secondary" title="Muat ulang halaman monitor"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="ph-btn-text">Refresh</span></button>
+    <button type="button" id="btnResetSession" class="btn btn-outline-secondary" title="Bersihkan sesi login dan muat ulang jika terjadi Forbidden/Error"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="ph-btn-text">Reset Sesi</span></button>
+    <button type="button" id="btnFullscreen" class="btn btn-outline-secondary" title="Tampilkan monitor dalam layar penuh"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="ph-btn-text">Fullscreen</span></button>
+    <a href="{{ frame.url }}" target="_blank" rel="noopener" class="btn btn-primary ph-btn-main" title="Buka di tab baru"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Buka di Tab Baru</a>
+  </div>
+</div>
+{% endblock %}
+
 {% block content %}
-<style>
-    #iframeContainer.is-fullscreen {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        z-index: 999999 !important;
-        border-radius: 0 !important;
-    }
-    #iframeContainer:fullscreen {
-        width: 100vw !important;
-        height: 100vh !important;
-        border-radius: 0 !important;
-    }
-    #fullscreenFloatingBar {
-        opacity: 0.85;
-        transition: opacity 0.2s ease-in-out;
-    }
-    #fullscreenFloatingBar:hover {
-        opacity: 1;
-    }
-    .fade-out {
-        opacity: 0 !important;
-        pointer-events: none !important;
-        transition: opacity 0.4s ease-out;
-    }
-</style>
+<div class="jt-panel jt-panel--clip mon-view" id="iframeContainer">
+  <!-- Tombol melayang, hanya tampil saat layar penuh -->
+  <div id="fullscreenFloatingBar" class="mon-view-bar d-none">
+    <button type="button" id="btnFloatingReload" class="btn btn-dark" title="Refresh Monitor" aria-label="Refresh Monitor"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+    <button type="button" id="btnFloatingExitFullscreen" class="btn btn-dark" title="Keluar Layar Penuh (ESC)"><i class="bi bi-fullscreen-exit" aria-hidden="true"></i> Keluar Fullscreen</button>
+  </div>
 
-<div class="d-flex flex-column" style="height: calc(100vh - 120px);">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div class="d-flex align-items-center">
-            <a href="{{ url_for('bas_monitoring.index') }}" class="btn btn-sm btn-outline-secondary me-3 rounded-circle shadow-sm" style="width: 36px; height: 36px; padding: 0; line-height: 34px; text-align: center;" title="Kembali">
-                <i class="bi bi-arrow-left"></i>
-            </a>
-            <div>
-                <h4 class="mb-0 fw-bold d-inline-block align-middle me-2">{{ frame.name }}</h4>
-                {% if frame.site %}
-                <span class="badge bg-info text-dark align-middle">{{ frame.site.name }}</span>
-                {% else %}
-                <span class="badge bg-secondary align-middle">Global</span>
-                {% endif %}
-            </div>
-        </div>
-        
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" id="btnReload" class="btn btn-sm btn-outline-secondary shadow-sm" title="Muat ulang halaman monitor">
-                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
-            </button>
-            <button type="button" id="btnResetSession" class="btn btn-sm btn-outline-warning text-dark shadow-sm" title="Bersihkan sesi login dan muat ulang jika terjadi Forbidden/Error">
-                <i class="bi bi-arrow-repeat me-1"></i> Reset Sesi
-            </button>
-            <button type="button" id="btnFullscreen" class="btn btn-sm btn-outline-dark shadow-sm" title="Tampilkan monitor dalam layar penuh">
-                <i class="bi bi-arrows-fullscreen me-1"></i> Fullscreen
-            </button>
-            <a href="{{ frame.url }}" target="_blank" class="btn btn-sm btn-primary shadow-sm" title="Buka di tab baru">
-                <i class="bi bi-box-arrow-up-right me-1"></i> Buka di Tab Baru
-            </a>
-        </div>
-    </div>
+  <!-- Tirai saat sesi disiapkan atau frame dimuat -->
+  <div id="loadingOverlay" class="mon-view-load" role="status">
+    <span class="spinner-border" aria-hidden="true"></span>
+    <p class="mon-view-load-title" id="loadingTitle">Menghubungkan ke BAS Monitoring...</p>
+    <p class="mon-view-load-sub" id="loadingSubtitle">Menyiapkan sesi &amp; autentikasi monitor {{ frame.name }}</p>
+  </div>
 
-    <div class="card border-0 shadow-sm rounded-4 flex-grow-1 overflow-hidden position-relative" id="iframeContainer" style="background-color: #0b1329;">
-        <!-- Floating controls when in fullscreen mode -->
-        <div id="fullscreenFloatingBar" class="position-absolute top-0 end-0 m-3 d-none gap-2" style="z-index: 99999;">
-            <button type="button" id="btnFloatingReload" class="btn btn-sm btn-dark bg-opacity-75 border-secondary text-white shadow-sm" title="Refresh Monitor">
-                <i class="bi bi-arrow-clockwise"></i>
-            </button>
-            <button type="button" id="btnFloatingExitFullscreen" class="btn btn-sm btn-dark bg-opacity-75 border-secondary text-white shadow-sm" title="Keluar Layar Penuh (ESC)">
-                <i class="bi bi-fullscreen-exit me-1"></i> Keluar Fullscreen
-            </button>
-        </div>
+  <!-- Wadah iframe logout di latar belakang -->
+  <div id="logoutFrameContainer" hidden></div>
 
-        <!-- Loading / Session Prep Overlay -->
-        <div id="loadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center bg-light" style="z-index: 100; transition: opacity 0.3s ease;">
-            <div class="spinner-border text-primary mb-3" style="width: 2.8rem; height: 2.8rem;" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-            <h6 class="fw-bold text-dark mb-1" id="loadingTitle">Menghubungkan ke BAS Monitoring...</h6>
-            <p class="text-muted small mb-0" id="loadingSubtitle">Menyiapkan sesi & autentikasi monitor {{ frame.name }}</p>
-        </div>
-
-        <!-- Hidden container for background logout frames -->
-        <div id="logoutFrameContainer" style="display:none; width:0; height:0;"></div>
-
-        <div class="card-body p-0 d-flex flex-column h-100">
-            <iframe id="monitorFrame" src="about:blank" width="100%" height="100%" style="border:none; flex-grow: 1; min-height: 100%; display: block;" credentialless allow="fullscreen; autoplay; encrypted-media" allowfullscreen></iframe>
-        </div>
-    </div>
+  <iframe id="monitorFrame" class="mon-view-frame" src="about:blank" title="{{ frame.name }}" credentialless allow="fullscreen; autoplay; encrypted-media" allowfullscreen></iframe>
 </div>
 
 <script>
@@ -238,13 +193,13 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateFullscreenUI() {
         const isFull = isFullscreenActive();
         if (isFull) {
-            btnFullscreen.innerHTML = '<i class="bi bi-fullscreen-exit me-1"></i> Exit Fullscreen';
-            btnFullscreen.classList.replace('btn-outline-dark', 'btn-dark');
+            btnFullscreen.innerHTML = '<i class="bi bi-fullscreen-exit" aria-hidden="true"></i><span class="ph-btn-text">Exit Fullscreen</span>';
+            btnFullscreen.classList.replace('btn-outline-secondary', 'btn-secondary');
             floatingBar.classList.remove('d-none');
             floatingBar.classList.add('d-flex');
         } else {
-            btnFullscreen.innerHTML = '<i class="bi bi-arrows-fullscreen me-1"></i> Fullscreen';
-            btnFullscreen.classList.replace('btn-dark', 'btn-outline-dark');
+            btnFullscreen.innerHTML = '<i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="ph-btn-text">Fullscreen</span>';
+            btnFullscreen.classList.replace('btn-secondary', 'btn-outline-secondary');
             floatingBar.classList.add('d-none');
             floatingBar.classList.remove('d-flex');
         }

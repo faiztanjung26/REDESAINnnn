@@ -26,6 +26,7 @@
 @import "./surface-settings.css";
 @import "./surface-monitoring.css";
 @import "./surface-account.css";
+@import "./surface-custom-dashboard.css";
 
 @source "../../templates";
 @source "../../static/js";

@@ -1,58 +1,54 @@
 {% extends "base.html" %}
+{% from "_ui/macros.html" import page_head %}
 
 {% block title %}Executive Dashboard{% endblock %}
 
-{% block toolbar_left %}
-    <h3 class="mb-0 text-dark fw-bold me-3">Dashboard Maintenance</h3>
-    
-    <form action="{{ url_for('dashboard') }}" method="GET" class="d-inline-flex align-items-center bg-white border rounded-pill px-3 shadow-sm py-1 me-2 exec-filter" id="dashboardFilterForm">
-        <input type="hidden" name="view" value="executive">
-        <!-- Site Filter -->
-        {% if available_sites %}
-        <div class="d-inline-flex align-items-center me-3 border-end pe-3">
-            <i class="bi bi-funnel text-muted me-2"></i>
-            <select name="site_id" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="min-width: 130px; box-shadow: none;" onchange="document.getElementById('dashboardFilterForm').submit();">
-                <option value="">All Sites</option>
-                {% for site in available_sites %}
-                    <option value="{{ site.id }}" {% if selected_site_id == site.id %}selected{% endif %}>{{ site.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        {% endif %}
-        
-        <!-- Time Range Filter -->
-        <div class="d-inline-flex align-items-center">
-            <i class="bi bi-calendar3 text-muted me-2"></i>
-            <select name="time_range" id="timeRangeSelect" class="form-select form-select-sm border-0 bg-transparent fw-bold text-dark" style="min-width: 140px; box-shadow: none;" onchange="handleTimeRangeChange()">
-                <option value="today" {% if time_range == 'today' %}selected{% endif %}>Hari Ini</option>
-                <option value="this_month" {% if time_range == 'this_month' %}selected{% endif %}>Bulan Ini</option>
-                <option value="last_month" {% if time_range == 'last_month' %}selected{% endif %}>Bulan Lalu</option>
-                <option value="this_year" {% if time_range == 'this_year' %}selected{% endif %}>Tahun Ini</option>
-                <option value="custom" {% if time_range == 'custom' %}selected{% endif %}>Custom Range</option>
-            </select>
-            
-            <div id="customDateRange" class="d-inline-flex align-items-center ms-2" style="{% if time_range != 'custom' %}display: none !important;{% endif %}">
-                <input type="date" name="start_date" class="form-control form-control-sm border-0 bg-light rounded-pill px-2" value="{{ start_date_str }}" style="width: 110px;">
-                <span class="mx-1 text-muted">-</span>
-                <input type="date" name="end_date" class="form-control form-control-sm border-0 bg-light rounded-pill px-2" value="{{ end_date_str }}" style="width: 110px;">
-                <button type="submit" class="btn btn-sm btn-primary rounded-pill ms-2"><i class="bi bi-search"></i></button>
-            </div>
-        </div>
-    </form>
-    
-    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm ms-2" onclick="toggleFullscreen()" title="Fullscreen Mode">
-        <i class="bi bi-arrows-fullscreen"></i>
-    </button>
-    
+{% block page_head %}
+{% call page_head('Dashboard Maintenance', keep_title=True) %}
+  <button type="button" class="btn btn-outline-secondary" onclick="toggleFullscreen()" title="Fullscreen Mode"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="ph-btn-text">Fullscreen</span></button>
+{% endcall %}
+<div class="dash-bar">
+  <form action="{{ url_for('dashboard') }}" method="GET" class="dash-filters" id="dashboardFilterForm" aria-label="Filter dashboard">
+    <input type="hidden" name="view" value="executive">
+    {% if available_sites %}
+    <div class="field-group">
+      <i class="bi bi-geo-alt" aria-hidden="true"></i>
+      <select name="site_id" class="form-select form-select-sm" aria-label="Site" onchange="document.getElementById('dashboardFilterForm').submit()">
+        <option value="">All Sites</option>
+        {% for site in available_sites %}
+        <option value="{{ site.id }}" {% if selected_site_id == site.id %}selected{% endif %}>{{ site.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="field-group">
+      <i class="bi bi-calendar3" aria-hidden="true"></i>
+      <select name="time_range" id="timeRangeSelect" class="form-select form-select-sm" aria-label="Rentang waktu" onchange="handleTimeRangeChange()">
+        <option value="today" {% if time_range == 'today' %}selected{% endif %}>Hari Ini</option>
+        <option value="this_month" {% if time_range == 'this_month' %}selected{% endif %}>Bulan Ini</option>
+        <option value="last_month" {% if time_range == 'last_month' %}selected{% endif %}>Bulan Lalu</option>
+        <option value="this_year" {% if time_range == 'this_year' %}selected{% endif %}>Tahun Ini</option>
+        <option value="custom" {% if time_range == 'custom' %}selected{% endif %}>Custom Range</option>
+      </select>
+    </div>
+  </form>
+</div>
+<div class="jt-range" id="customDateRange" role="group" aria-label="Rentang tanggal kustom"{% if time_range != 'custom' %} hidden{% endif %}>
+  <div class="jt-range-field">
+    <label class="jt-label" for="execStart">Dari tanggal</label>
+    <input type="date" class="form-control" id="execStart" name="start_date" form="dashboardFilterForm" value="{{ start_date_str }}">
+  </div>
+  <div class="jt-range-field">
+    <label class="jt-label" for="execEnd">Sampai tanggal</label>
+    <input type="date" class="form-control" id="execEnd" name="end_date" form="dashboardFilterForm" value="{{ end_date_str }}">
+  </div>
+  <button type="submit" class="btn btn-primary" form="dashboardFilterForm">Terapkan</button>
+</div>
     <script>
         function handleTimeRangeChange() {
             var val = document.getElementById('timeRangeSelect').value;
-            if (val === 'custom') {
-                document.getElementById('customDateRange').style.setProperty('display', 'inline-flex', 'important');
-            } else {
-                document.getElementById('customDateRange').style.setProperty('display', 'none', 'important');
-                document.getElementById('dashboardFilterForm').submit();
-            }
+            document.getElementById('customDateRange').hidden = val !== 'custom';
+            if (val !== 'custom') document.getElementById('dashboardFilterForm').submit();
         }
 
         function toggleFullscreen() {
@@ -78,70 +74,8 @@
 {% endblock %}
 
 {% block content %}
-<style>
-    /* Premium Dashboard General Styling */
-    .widget-container .card, .exec-card {
-        border-radius: 20px !important;
-        box-shadow: 0 10px 30px -5px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04) !important;
-        border: none !important;
-        background: linear-gradient(145deg, #ffffff, #f8fafc) !important;
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
-    }
-    .widget-container .card:hover, .exec-card:hover {
-        box-shadow: 0 20px 40px -5px rgba(79, 70, 229, 0.15) !important;
-        transform: translateY(-4px);
-    }
-    .exec-card .card-header, .widget-container .card-header {
-        background-color: transparent !important;
-        border-bottom: 1px solid rgba(0,0,0,0.04) !important;
-        padding: 1.5rem 1.5rem 1rem !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.02em;
-        color: #0f172a !important;
-    }
-    .exec-card .list-group-item, .widget-container .list-group-item {
-        border-color: rgba(0,0,0,0.03) !important;
-        padding: 1rem 1.5rem !important;
-        transition: background-color 0.2s ease;
-    }
-    .exec-card .list-group-item:hover, .widget-container .list-group-item:hover {
-        background-color: rgba(248,250,252,0.8) !important;
-    }
-    .soft-badge-danger { background-color: #fee2e2 !important; color: #dc2626 !important; font-weight: 600; }
-    .soft-badge-warning { background-color: #fef3c7 !important; color: #d97706 !important; font-weight: 600; }
-    .soft-badge-info { background-color: #e0f2fe !important; color: #0284c7 !important; font-weight: 600; }
-    .soft-badge-secondary { background-color: #f1f5f9 !important; color: #475569 !important; font-weight: 600; }
-    .soft-badge-success { background-color: #dcfce7 !important; color: #16a34a !important; font-weight: 600; }
-    
-    /* Executive Container specific */
-    .exec-container {
-        padding: 1.5rem;
-    }
-    .soft-badge-purple { background-color: #f3e8ff !important; color: #9333ea !important; font-weight: 600; }
-
-    /* Fullscreen Mode Styles */
-    body.is-fullscreen .sidebar { display: none !important; }
-    body.is-fullscreen .top-toolbar { display: none !important; }
-    body.is-fullscreen .main-content { margin-left: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
-    body.is-fullscreen .exec-container { 
-        padding: 2rem !important; 
-        min-height: 100vh; 
-        background-color: #f8fafc; 
-    }
-    .exit-fs-btn { display: none; }
-    body.is-fullscreen .exit-fs-btn { 
-        display: flex; 
-        position: fixed; 
-        top: 1.5rem; 
-        right: 1.5rem; 
-        z-index: 9999; 
-    }
-</style>
-
-<div class="container-fluid px-4 py-3 exec-container position-relative">
-    <button class="btn btn-danger rounded-circle shadow exit-fs-btn align-items-center justify-content-center" style="width: 45px; height: 45px;" onclick="toggleFullscreen()" title="Exit Fullscreen">
-        <i class="bi bi-fullscreen-exit fs-5"></i>
-    </button>
+<div class="exec-container">
+    <button type="button" class="btn btn-outline-secondary exit-fs-btn" onclick="toggleFullscreen()" title="Exit Fullscreen" aria-label="Exit Fullscreen"><i class="bi bi-fullscreen-exit" aria-hidden="true"></i></button>
 
     <!-- KPI Row -->
     {% set total_wos = total_wos_count %}
@@ -183,108 +117,21 @@
     </section>
 
     <!-- Charts and Lists Row -->
-    <div class="row g-4 widget-container">
+    <div class="row g-4">
         <!-- WO Status Chart -->
         <div class="col-lg-4 col-md-6 col-12">
-            {% include 'dashboard/widgets/wo_status_chart.html' %}
+            {% set wkey = 'wo_status_chart' %}{% include 'dashboard/widgets/wo_status_chart.html' %}
         </div>
 
         <!-- Overdue WOs -->
         <div class="col-lg-4 col-md-6 col-12">
-            {% include 'dashboard/widgets/overdue_wos.html' %}
+            {% set wkey = 'overdue_wos' %}{% include 'dashboard/widgets/overdue_wos.html' %}
         </div>
 
         <!-- Upcoming WOs -->
         <div class="col-lg-4 col-md-12 col-12">
-            {% include 'dashboard/widgets/upcoming_wos.html' %}
+            {% set wkey = 'upcoming_wos' %}{% include 'dashboard/widgets/upcoming_wos.html' %}
         </div>
     </div>
 </div>
-
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        // WO Status Chart
-        const chartEl = document.getElementById('woStatusChart');
-        if (chartEl) {
-            const ctx = chartEl.getContext('2d');
-            const wo_labels = {{ wo_status_labels | tojson | safe }};
-            const wo_data = {{ wo_status_data | tojson | safe }};
-            const wo_colors = {{ wo_status_colors | tojson | safe }};
-            
-            // Calculate total WOs
-            const totalWOs = wo_data.reduce((a, b) => a + b, 0);
-
-            // Center text plugin
-            const centerTextPlugin = {
-                id: 'centerText',
-                beforeDraw: function(chart) {
-                    if (chart.config.options.elements.center) {
-                        const ctx = chart.ctx;
-                        const centerConfig = chart.config.options.elements.center;
-                        const text = centerConfig.text;
-                        const color = centerConfig.color || '#333';
-
-                        ctx.save();
-                        ctx.font = "bold 30px 'Inter', sans-serif";
-                        ctx.fillStyle = color;
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        const centerX = (chart.chartArea.left + chart.chartArea.right) / 2;
-                        const centerY = (chart.chartArea.top + chart.chartArea.bottom) / 2;
-                        
-                        // Main text
-                        ctx.fillText(text, centerX, centerY - 10);
-                        
-                        // Sub text
-                        ctx.font = "normal 14px 'Inter', sans-serif";
-                        ctx.fillStyle = '#64748b';
-                        ctx.fillText("Total WO", centerX, centerY + 15);
-                        ctx.restore();
-                    }
-                }
-            };
-
-            new Chart(ctx, {
-                type: 'doughnut',
-                plugins: [centerTextPlugin],
-                data: {
-                    labels: wo_labels,
-                    datasets: [{
-                        data: wo_data,
-                        backgroundColor: wo_colors,
-                        borderWidth: 0,
-                        hoverOffset: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '75%',
-                    elements: {
-                        center: {
-                            text: totalWOs.toString(),
-                            color: '#1e293b'
-                        }
-                    },
-                    plugins: {
-                        legend: { 
-                            position: 'bottom',
-                            labels: {
-                                padding: 20,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                font: {
-                                    family: "'Inter', sans-serif",
-                                    size: 11
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-    });
-</script>
 {% endblock %}

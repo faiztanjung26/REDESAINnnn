@@ -270,6 +270,84 @@
     .as-purch { grid-template-columns: 1fr; }
   }
 
+  /* ---------- tab Metering ---------- */
+  .as-meter-title .form-select { width: auto; }
+  .meter-sec { margin-bottom: 1rem; }
+  .meter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .meter-bar .as-sec-title { flex-wrap: wrap; margin: 0; }
+  .meter-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; color: var(--color-ink-muted); }
+  .meter-filter .form-control { flex: 0 1 auto; width: auto; min-width: 0; }
+  .meter-filter .btn { min-height: 2.5rem; }
+  .meter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.875rem; }
+  .meter-vcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+    padding: 0.875rem 1rem 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    cursor: pointer;
+    transition: border-color 0.15s var(--jt-ease), background-color 0.15s var(--jt-ease);
+  }
+  .meter-vcard:hover { border-color: var(--color-line-strong); background: var(--color-surface-2); }
+  .meter-vcard:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: 2px; }
+  .meter-vcard.api-live { cursor: default; }
+  .meter-vcard.is-flash { border-color: var(--color-ok); }
+  .mv-label { display: flex; align-items: baseline; gap: 0.5rem; color: var(--color-ink-soft); font-size: 0.875rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+  .live-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-ok); animation: mon-pulse 1.8s infinite; }
+  .mv-figure { display: flex; align-items: baseline; gap: 0.375rem; min-width: 0; }
+  .mv-value {
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    transition: color 0.4s var(--jt-ease);
+  }
+  .mv-value.updated { color: var(--color-ok-ink); }
+  .mv-ok,
+  .mv-bad { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .mv-ok { color: var(--color-ok-ink); }
+  .mv-bad { color: var(--color-bad-ink); }
+  .mv-ok .bi,
+  .mv-bad .bi { font-size: 1.25rem; line-height: 1; }
+  .mv-unit { color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .mv-time { padding-bottom: 0.75rem; color: var(--color-ink-muted); font-size: 0.75rem; }
+  .mv-api { margin: 0.25rem 0 0.875rem; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .meter-vcard .sparkline-container { min-height: 4rem; margin: auto -1rem 0; }
+  /* mode atur tata letak: kartu bisa diseret, tombol hapus muncul */
+  .meter-vcard .btn-delete-meter { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 2; display: none; background: var(--color-surface); }
+  .meter-grid.edit-mode .btn-delete-meter { display: inline-flex; }
+  .meter-grid.edit-mode .meter-vcard { border-style: dashed; border-color: var(--jt-brand-solid); cursor: move; }
+  .meter-grid.edit-mode .mv-label { padding-right: 2.5rem; }
+  .meter-none { color: var(--color-ink-muted); text-align: center !important; }
+  .meter-ctx { display: grid; gap: 0.25rem; margin: 0; padding-left: 1.125rem; font-size: 0.875rem; }
+  #aiAnalysisForm .mon-bulk-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); font-size: 0.875rem; }
+  .meter-ai { margin-top: 1rem; }
+  .meter-ai-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-line); color: var(--color-ink-muted); }
+  .meter-ai-plain { margin: 0; font-family: inherit; white-space: pre-wrap; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .meter-filter .btn,
+    .meter-filter .form-control { min-height: 2.75rem; }
+  }
+  @media (max-width: 575.98px) {
+    .meter-filter { justify-content: stretch; width: 100%; }
+    .meter-filter .form-control { flex: 1 1 8rem; }
+    .meter-filter .btn-primary { flex: 1 1 100%; }
+    .meter-filter:has(.btn-outline-secondary) .btn-primary { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot { animation: none; }
+    .meter-vcard,
+    .mv-value { transition: none; }
+  }
+
   /* ---------- modal import ---------- */
   .as-modal-body { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
   .as-modal-body p { margin: 0; }
