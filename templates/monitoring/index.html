@@ -1,125 +1,123 @@
 {% extends 'base.html' %}
+{% from "_ui/macros.html" import page_head %}
 
-{% block title %}Live Chiller Monitoring - CMMS{% endblock %}
+{#
+  Chiller per site (rute chiller_monitoring.site). Konteks: site_id, assets (untuk modal Add Custom Topic).
+  Kartu chiller diisi JS dari /monitoring/api_proxy dan dimuat ulang tiap 5 detik; teks dari API di-escape.
+  Gaya: mon-* (frontend/src/surface-monitoring.css).
+#}
+
+{% block title %}Live IoT Monitoring: {{ site_id }} · Monitoring · Portal Engineer{% endblock %}
+
+{% block page_head %}
+{% call page_head('Live IoT Monitoring: ' ~ site_id, keep_title=True, back_url=url_for('chiller_monitoring.index'), back_label='Hub') %}
+  {% if assets %}
+  <button type="button" class="btn btn-primary ph-btn-main" data-bs-toggle="modal" data-bs-target="#addTopicModal"><i class="bi bi-plus-circle" aria-hidden="true"></i>Add Custom Topic</button>
+  {% endif %}
+{% endcall %}
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-    <div>
-        <a href="{{ url_for('chiller_monitoring.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill shadow-sm mb-2"><i class="bi bi-arrow-left"></i> Hub</a>
-        <h4 class="fw-bold mb-0 text-dark"><i class="bi bi-broadcast me-2 text-primary"></i>Live IoT Monitoring: {{ site_id }}</h4>
-    </div>
-    {% if assets %}
-    <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addTopicModal">
-        <i class="bi bi-plus-circle me-1"></i> Add Custom Topic
-    </button>
-    {% endif %}
-</div>
-
-<div class="row" id="chillersContainer">
-    <!-- Chillers populated via JS -->
-    <div class="col-12 text-center" id="loadingSpinner" style="margin-top: 100px;">
-        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
-        <p class="mt-3 text-muted fw-bold">Securely connecting to API Gateway...</p>
-    </div>
+<div class="mon-grid" id="chillersContainer" aria-live="polite">
+  <!-- Chillers populated via JS -->
+  <div class="mon-state" id="loadingSpinner">
+    <span class="spinner-border" role="status" aria-hidden="true"></span>
+    <p>Securely connecting to API Gateway...</p>
+  </div>
 </div>
 
 <!-- Add Topic Modal -->
 <div class="modal fade" id="addTopicModal" tabindex="-1" aria-labelledby="addTopicModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content border-0 shadow">
-            <form action="{{ url_for('chiller_monitoring.add_topic') }}" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold" id="addTopicModalLabel"><i class="bi bi-hdd-network"></i> Add MQTT Topic Data Source</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Target Asset</label>
-                        <select name="asset_id" class="form-select" required>
-                            <option value="">Select Asset...</option>
-                            {% for asset in assets %}
-                            <option value="{{ asset.id }}">{{ asset.name }} ({{ asset.code }}){% if asset.site %} - {{ asset.site.name }}{% endif %}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Meter Name</label>
-                            <input type="text" name="name" class="form-control" placeholder="e.g. Current Sensor" required>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Unit</label>
-                            <input type="text" name="unit" class="form-control" placeholder="e.g. Amps">
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-8 mb-3">
-                            <label class="form-label fw-semibold">MQTT Broker</label>
-                            <input type="text" name="broker" class="form-control" placeholder="e.g. broker.hivemq.com" required>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label fw-semibold">Port</label>
-                            <input type="number" name="port" class="form-control" value="1883" required>
-                        </div>
-                    </div>
-                    <div class="row align-items-end">
-                        <div class="col-md-9 mb-3">
-                            <label class="form-label fw-semibold">MQTT Topic</label>
-                            <input type="text" name="topic" class="form-control" placeholder="e.g. factory/machine/current" required>
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <button type="button" class="btn btn-outline-secondary w-100" id="btnScanMqtt">
-                                <i class="bi bi-search"></i> Scan
-                            </button>
-                        </div>
-                    </div>
-                    <div class="mb-3" id="payloadKeyContainer">
-                        <label class="form-label fw-semibold">Payload Key (Optional)</label>
-                        <input type="text" name="payload_key" class="form-control" placeholder="e.g. current_value">
-                        <div class="form-text">Specify the JSON key to extract the value if the payload is a JSON object.</div>
-                    </div>
-
-                    <!-- Auto-bulk sensor selector: shown after scan -->
-                    <div id="sensorBulkPanel" class="d-none mt-2 p-2 rounded border bg-light">
-                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
-                            <label class="form-label small fw-bold mb-0 text-primary">
-                                <i class="bi bi-cpu"></i> Filter Sensor:
-                            </label>
-                            <select id="sensorPrefixSelect" class="form-select form-select-sm" style="width:auto; min-width:130px;">
-                                <option value="">-- All Tags --</option>
-                            </select>
-                            <button type="button" id="btnSelectAll" class="btn btn-sm btn-success">
-                                <i class="bi bi-check-all"></i> Select All
-                            </button>
-                            <button type="button" id="btnDeselectAll" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-x-square"></i> Deselect
-                            </button>
-                            <span id="selectedCount" class="badge bg-primary ms-auto">0 selected</span>
-                        </div>
-                        <div id="payloadKeyCheckboxList" class="d-flex flex-column gap-1" style="max-height:220px; overflow-y:auto;">
-                            <!-- Checkboxes injected here by JS -->
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save & Connect</button>
-                </div>
-            </form>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="{{ url_for('chiller_monitoring.add_topic') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="modal-header">
+          <h5 class="modal-title" id="addTopicModalLabel">Add MQTT Topic Data Source</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
+        <div class="modal-body mon-modal-body">
+          <div class="cwf-field">
+            <label class="jt-label" for="topicAsset">Target Asset<span class="cwf-req" aria-hidden="true"> *</span></label>
+            <select name="asset_id" id="topicAsset" class="form-select" required>
+              <option value="">Select Asset...</option>
+              {% for asset in assets %}
+              <option value="{{ asset.id }}">{{ asset.name }} ({{ asset.code }}){% if asset.site %} - {{ asset.site.name }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="cwf-grid">
+            <div class="cwf-field">
+              <label class="jt-label" for="topicName">Meter Name<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" name="name" id="topicName" class="form-control" placeholder="e.g. Current Sensor" required>
+            </div>
+            <div class="cwf-field">
+              <label class="jt-label" for="topicUnit">Unit</label>
+              <input type="text" name="unit" id="topicUnit" class="form-control" placeholder="e.g. Amps">
+            </div>
+          </div>
+          <div class="mon-broker">
+            <div class="cwf-field">
+              <label class="jt-label" for="topicBroker">MQTT Broker<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" name="broker" id="topicBroker" class="form-control" placeholder="e.g. broker.hivemq.com" required>
+            </div>
+            <div class="cwf-field">
+              <label class="jt-label" for="topicPort">Port<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="number" name="port" id="topicPort" class="form-control" value="1883" required>
+            </div>
+          </div>
+          <div class="cwf-field">
+            <label class="jt-label" for="topicTopic">MQTT Topic<span class="cwf-req" aria-hidden="true"> *</span></label>
+            <div class="mon-topic-row">
+              <input type="text" name="topic" id="topicTopic" class="form-control" placeholder="e.g. factory/machine/current" required>
+              <button type="button" class="btn btn-outline-secondary" id="btnScanMqtt"><i class="bi bi-search"></i> Scan</button>
+            </div>
+          </div>
+          <div class="cwf-field" id="payloadKeyContainer">
+            <label class="jt-label" for="topicPayloadKey">Payload Key (Optional)</label>
+            <input type="text" name="payload_key" id="topicPayloadKey" class="form-control" placeholder="e.g. current_value" aria-describedby="topicPayloadHint">
+            <p class="cwf-hint" id="topicPayloadHint">Specify the JSON key to extract the value if the payload is a JSON object.</p>
+          </div>
+
+          <!-- Auto-bulk sensor selector: shown after scan -->
+          <div id="sensorBulkPanel" class="d-none mon-bulk">
+            <div class="mon-bulk-bar">
+              <label class="jt-label" for="sensorPrefixSelect"><i class="bi bi-cpu" aria-hidden="true"></i> Filter Sensor:</label>
+              <select id="sensorPrefixSelect" class="form-select form-select-sm">
+                <option value="">-- All Tags --</option>
+              </select>
+              <button type="button" id="btnSelectAll" class="btn btn-sm btn-outline-primary"><i class="bi bi-check-all" aria-hidden="true"></i> Select All</button>
+              <button type="button" id="btnDeselectAll" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-square" aria-hidden="true"></i> Deselect</button>
+              <span id="selectedCount" class="jt-count mon-bulk-count">0 selected</span>
+            </div>
+            <div id="payloadKeyCheckboxList" class="mon-bulk-list">
+              <!-- Checkboxes injected here by JS -->
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save" aria-hidden="true"></i>Save &amp; Connect</button>
+        </div>
+      </form>
     </div>
+  </div>
 </div>
 
 <script>
     const API_BASE = "/monitoring/api_proxy";
-    const TARGET_SITE = "{{ site_id }}";
+    const TARGET_SITE = {{ site_id|tojson }};
+
+    function monEsc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
 
     async function loadChillers() {
         try {
             // 1. Fetch chillers
             let res = await fetch(`${API_BASE}/chillers`);
             let rawChillers = await res.json();
+            if (!res.ok) throw new Error(rawChillers.error || `HTTP ${res.status}`);
             
             // Filter by selected site dynamically
             let chillers = rawChillers.filter(ch => ch.site_id === TARGET_SITE);
@@ -142,7 +140,7 @@
             
             chillers.forEach(ch => {
                 let d = dataMap[ch.id];
-                let statusHtml = '<span class="badge bg-secondary">Offline</span>';
+                let statusHtml = '<span class="jt-badge tone-mute">Offline</span>';
                 let isRunning = false;
                 if(d) {
                     if (d.fla !== undefined && d.fla !== null && !isNaN(d.fla)) {
@@ -153,55 +151,47 @@
                     }
 
                     if(isRunning) {
-                        statusHtml = '<span class="badge bg-success shadow-sm px-3 py-2 rounded-pill">RUNNING</span>';
+                        statusHtml = '<span class="jt-badge tone-ok"><span class="jt-dot" aria-hidden="true"></span>RUNNING</span>';
                     } else {
-                        statusHtml = '<span class="badge bg-danger shadow-sm px-3 py-2 rounded-pill">STOPPED</span>';
+                        statusHtml = '<span class="jt-badge tone-mute"><span class="jt-dot" aria-hidden="true"></span>STOPPED</span>';
                     }
                     if(d.safety_fault > 0) {
-                        statusHtml += ` <span class="badge bg-warning text-dark mt-1 shadow-sm px-3 py-2 rounded-pill"><i class="bi bi-exclamation-triangle-fill"></i> FAULT</span>`;
+                        statusHtml += ` <span class="jt-badge tone-bad"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>FAULT</span>`;
                     }
                 }
-                
-                let imgFile = isRunning ? "{{ url_for('static', filename='images/chiller-active.gif') }}" : "{{ url_for('static', filename='images/chiller.png') }}";
-                
-                let card = document.createElement('div');
-                card.className = "col-md-6 col-lg-4 mb-4";
-                card.innerHTML = `
-                    <div class="card h-100 border-0 shadow rounded-4 overflow-hidden" style="cursor: pointer; transition: transform 0.2s;" onclick="window.location.href='/monitoring/dashboard/${ch.id}';" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
-                        <div class="card-header bg-dark text-white border-0 py-3">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h5 class="fw-bold mb-1 text-white"><i class="bi bi-cpu text-info me-2"></i>${ch.chiller_num}</h5>
-                                    <span class="badge bg-secondary border border-light">${ch.chiller_type} | SN: ${ch.serial_number || 'N/A'}</span>
-                                </div>
-                                <div class="text-end">${statusHtml}</div>
-                            </div>
-                        </div>
-                        <div class="card-body bg-light">
-                            <div class="text-center py-3 mb-2">
-                                <img src="${imgFile}" style="max-height: 110px; object-fit: contain;">
-                            </div>
-                            ${d ? `
 
-                            <div class="d-flex justify-content-between align-items-center mt-3 mx-1">
-                                <small class="text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-clock-history text-secondary me-1"></i> Data: ${new Date(d.timestamp).toLocaleString()}</small>
-                            </div>
-                            ` : '<div class="text-center py-4"><i class="bi bi-hdd-network text-muted" style="font-size: 2rem;"></i><p class="text-muted small mt-2">No telemetry data arriving from API.</p></div>'}
-                        </div>
-                        <div class="card-footer bg-white border-top border-light py-3 text-center" style="transition: background-color 0.2s;" onmouseover="this.classList.add('bg-primary', 'text-white')" onmouseout="this.classList.remove('bg-primary', 'text-white')">
-                            <span class="fw-bold" style="font-size:0.9rem;">View Dashboard <i class="bi bi-arrow-right"></i></span>
+                let imgFile = isRunning ? "{{ url_for('static', filename='images/chiller-active.gif') }}" : "{{ url_for('static', filename='images/chiller.png') }}";
+
+                let card = document.createElement('a');
+                card.className = "jt-panel mon-card mon-chiller";
+                card.href = `/monitoring/dashboard/${ch.id}`;
+                card.innerHTML = `
+                    <div class="mon-card-head">
+                        <img class="mon-thumb" src="${imgFile}" alt="" width="72" height="72">
+                        <div class="mon-card-text">
+                            <h2 class="mon-card-title">${monEsc(ch.chiller_num)}</h2>
+                            <span class="mon-meta">${monEsc(ch.chiller_type)} | SN: ${monEsc(ch.serial_number || 'N/A')}</span>
                         </div>
                     </div>
+                    <div class="mon-status">${statusHtml}</div>
+                    ${d ? `
+                    <p class="mon-time"><i class="bi bi-clock-history" aria-hidden="true"></i> Data: ${monEsc(new Date(d.timestamp).toLocaleString())}</p>
+                    ` : '<p class="mon-time is-empty"><i class="bi bi-hdd-network" aria-hidden="true"></i> No telemetry data arriving from API.</p>'}
+                    <span class="mon-card-foot">View Dashboard <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                 `;
                 container.appendChild(card);
             });
             
         } catch(err) {
-            document.getElementById('loadingSpinner').innerHTML = `
-                <div class="alert alert-danger rounded-4 py-4 d-inline-block shadow-sm">
-                    <i class="bi bi-exclamation-triangle-fill fs-2"></i><br>
-                    <strong>Failed to connect to API Server.</strong><br>
-                    <small>Attempted to reach: ${API_BASE}<br>${err.message}</small>
+            // spinner hilang setelah muat pertama; galat lalu tampil di kontainer dan diganti lagi saat pulih
+            let spin = document.getElementById('loadingSpinner') || document.getElementById('chillersContainer');
+            spin.innerHTML = `
+                <div class="jt-panel tone-bad mon-error" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>
+                        <strong>Failed to connect to API Server.</strong>
+                        <small>Attempted to reach: ${API_BASE}<br>${monEsc(err.message)}</small>
+                    </div>
                 </div>
             `;
         }
@@ -273,7 +263,7 @@
         let prefixSelect = document.getElementById('sensorPrefixSelect');
         prefixSelect.innerHTML = '<option value="">-- All Tags --</option>';
         prefixes.forEach(p => {
-            prefixSelect.innerHTML += `<option value="${p}">${p}</option>`;
+            prefixSelect.innerHTML += `<option value="${monEsc(p)}">${monEsc(p)}</option>`;
         });
 
         if (prefixes.length > 0) prefixSelect.value = prefixes[0];
@@ -281,7 +271,7 @@
         document.getElementById('sensorBulkPanel').classList.remove('d-none');
         let container = document.getElementById('payloadKeyContainer');
         if (container) {
-            container.innerHTML = '<label class="form-label fw-semibold text-muted">Payload Key</label><p class="text-success small mb-0"><i class="bi bi-check-circle"></i> Keys detected! Use the panel below.</p>';
+            container.innerHTML = '<span class="jt-label">Payload Key</span><p class="cwf-hint mon-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Keys detected! Use the panel below.</p>';
         }
 
         renderCheckboxes(prefixSelect.value);
@@ -301,10 +291,10 @@
             div.className = 'form-check';
             div.innerHTML = `
                 <input class="form-check-input sensor-key-cb" type="checkbox"
-                       name="payload_key" value="${k}" id="cb_${k.replace(/[^a-zA-Z0-9]/g,'_')}">
-                <label class="form-check-label small" for="cb_${k.replace(/[^a-zA-Z0-9]/g,'_')}">
-                    <span class="text-muted">${filterPrefix ? filterPrefix + ':' : ''}</span><strong>${label}</strong>
-                    <span class="text-muted ms-1">(${k})</span>
+                       name="payload_key" value="${monEsc(k)}" id="cb_${k.replace(/[^a-zA-Z0-9]/g,'_')}">
+                <label class="form-check-label" for="cb_${k.replace(/[^a-zA-Z0-9]/g,'_')}">
+                    <span class="mon-muted">${monEsc(filterPrefix ? filterPrefix + ':' : '')}</span><strong>${monEsc(label)}</strong>
+                    <span class="mon-muted">(${monEsc(k)})</span>
                 </label>`;
             list.appendChild(div);
         });

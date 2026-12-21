@@ -5,7 +5,7 @@
 {% block toolbar_left %}
     <h3 class="mb-0 text-dark fw-bold me-3">Dashboard Maintenance</h3>
     
-    <form action="{{ url_for('dashboard') }}" method="GET" class="d-inline-flex align-items-center bg-white border rounded-pill px-3 shadow-sm py-1 me-2" id="dashboardFilterForm">
+    <form action="{{ url_for('dashboard') }}" method="GET" class="d-inline-flex align-items-center bg-white border rounded-pill px-3 shadow-sm py-1 me-2 exec-filter" id="dashboardFilterForm">
         <input type="hidden" name="view" value="executive">
         <!-- Site Filter -->
         {% if available_sites %}
@@ -144,106 +144,43 @@
     </button>
 
     <!-- KPI Row -->
-    <div class="mb-4">
-        <h6 class="mb-3 fw-bold text-dark fs-5">Key Performance Indicators</h6>
-        {% set total_wos = total_wos_count %}
-        {% set pct_selesai = (completed_wos_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
-        {% set terkendala_count = total_wos - completed_wos_count %}
-        {% set pct_terkendala = (terkendala_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
-        {% set pct_overdue = (overdue_wos_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
-        
-        <div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 widget-container">
-            <!-- % Selesai -->
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h6 class="text-secondary text-uppercase fw-bold mb-2" style="letter-spacing: 0.05em; font-size: 0.75rem;">% SELESAI</h6>
-                                <h2 class="mb-0 fs-2 fw-bold text-dark" style="letter-spacing: -1px;">{{ pct_selesai }}%</h2>
-                            </div>
-                            <div class="p-3 rounded-circle d-flex align-items-center justify-content-center soft-badge-success" style="width: 50px; height: 50px;">
-                                <i class="bi bi-check2-circle fs-4"></i>
-                            </div>
-                        </div>
-                        <small class="text-success fw-bold mt-1 d-block"><i class="bi bi-check-square me-1"></i> {{ completed_wos_count }} / {{ total_wos }} WO</small>
-                    </div>
-                </div>
+    {% set total_wos = total_wos_count %}
+    {% set pct_selesai = (completed_wos_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
+    {% set terkendala_count = total_wos - completed_wos_count %}
+    {% set pct_terkendala = (terkendala_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
+    {% set pct_overdue = (overdue_wos_count / total_wos * 100)|round(1) if total_wos > 0 else 0 %}
+    <section class="jt-panel jt-panel--clip exec-kpis mb-4" aria-labelledby="exec_kpi_title">
+        <header class="jt-panel-head">
+            <h2 class="jt-panel-title" id="exec_kpi_title"><i class="bi bi-speedometer2" aria-hidden="true"></i>Key Performance Indicators</h2>
+        </header>
+        <div class="jt-kpis">
+            <div class="jt-kpi tone-ok">
+                <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>% Selesai</div>
+                <div class="jt-kpi-value">{{ pct_selesai }}%</div>
+                <div class="jt-kpi-note">{{ completed_wos_count }} / {{ total_wos }} WO</div>
             </div>
-
-            <!-- % Terkendala -->
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h6 class="text-secondary text-uppercase fw-bold mb-2" style="letter-spacing: 0.05em; font-size: 0.75rem;">% TERKENDALA</h6>
-                                <h2 class="mb-0 fs-2 fw-bold text-dark" style="letter-spacing: -1px;">{{ pct_terkendala }}%</h2>
-                            </div>
-                            <div class="p-3 rounded-circle d-flex align-items-center justify-content-center soft-badge-warning" style="width: 50px; height: 50px;">
-                                <i class="bi bi-pause-circle fs-4"></i>
-                            </div>
-                        </div>
-                        <small class="text-warning fw-bold mt-1 d-block"><i class="bi bi-hourglass me-1"></i> {{ terkendala_count }} / {{ total_wos }} WO</small>
-                    </div>
-                </div>
+            <div class="jt-kpi tone-warn">
+                <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>% Terkendala</div>
+                <div class="jt-kpi-value">{{ pct_terkendala }}%</div>
+                <div class="jt-kpi-note">{{ terkendala_count }} / {{ total_wos }} WO</div>
             </div>
-
-            <!-- % Overdue -->
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h6 class="text-secondary text-uppercase fw-bold mb-2" style="letter-spacing: 0.05em; font-size: 0.75rem;">% OVERDUE</h6>
-                                <h2 class="mb-0 fs-2 fw-bold text-dark" style="letter-spacing: -1px;">{{ pct_overdue }}%</h2>
-                            </div>
-                            <div class="p-3 rounded-circle d-flex align-items-center justify-content-center soft-badge-danger" style="width: 50px; height: 50px;">
-                                <i class="bi bi-exclamation-octagon fs-4"></i>
-                            </div>
-                        </div>
-                        <small class="text-danger fw-bold mt-1 d-block"><i class="bi bi-clock me-1"></i> {{ overdue_wos_count }} / {{ total_wos }} WO</small>
-                    </div>
-                </div>
+            <div class="jt-kpi tone-bad">
+                <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>% Overdue</div>
+                <div class="jt-kpi-value">{{ pct_overdue }}%</div>
+                <div class="jt-kpi-note">{{ overdue_wos_count }} / {{ total_wos }} WO</div>
             </div>
-
-            <!-- MTTR -->
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h6 class="text-secondary text-uppercase fw-bold mb-2" style="letter-spacing: 0.05em; font-size: 0.75rem;">MTTR (JAM)</h6>
-                                <h2 class="mb-0 fs-2 fw-bold text-dark" style="letter-spacing: -1px;">{{ mttr_hours }}</h2>
-                            </div>
-                            <div class="p-3 rounded-circle d-flex align-items-center justify-content-center soft-badge-info" style="width: 50px; height: 50px;">
-                                <i class="bi bi-tools fs-4"></i>
-                            </div>
-                        </div>
-                        <small class="text-info fw-bold mt-1 d-block"><i class="bi bi-wrench me-1"></i> Rata-rata perbaikan</small>
-                    </div>
-                </div>
+            <div class="jt-kpi tone-info">
+                <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>MTTR (Jam)</div>
+                <div class="jt-kpi-value">{{ mttr_hours }}</div>
+                <div class="jt-kpi-note">Rata-rata perbaikan</div>
             </div>
-
-            <!-- MTBF -->
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <h6 class="text-secondary text-uppercase fw-bold mb-2" style="letter-spacing: 0.05em; font-size: 0.75rem;">MTBF (JAM)</h6>
-                                <h2 class="mb-0 fs-2 fw-bold text-dark" style="letter-spacing: -1px;">{{ mtbf_hours }}</h2>
-                            </div>
-                            <div class="p-3 rounded-circle d-flex align-items-center justify-content-center soft-badge-purple" style="width: 50px; height: 50px;">
-                                <i class="bi bi-activity fs-4"></i>
-                            </div>
-                        </div>
-                        <small class="soft-badge-purple bg-transparent fw-bold mt-1 d-block"><i class="bi bi-graph-up me-1"></i> Waktu operasi</small>
-                    </div>
-                </div>
+            <div class="jt-kpi tone-violet">
+                <div class="jt-kpi-label"><span class="jt-dot" aria-hidden="true"></span>MTBF (Jam)</div>
+                <div class="jt-kpi-value">{{ mtbf_hours }}</div>
+                <div class="jt-kpi-note">Waktu operasi</div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Charts and Lists Row -->
     <div class="row g-4 widget-container">
