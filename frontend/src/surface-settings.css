@@ -356,6 +356,132 @@
     font-weight: 600;
   }
 
+  /* ---------- template kerja: tasklist, checklist, logsheet (batch 7c) ---------- */
+  .st-proj + .st-proj { margin-top: 1.25rem; }
+  .st-proj-h { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.625rem; color: var(--color-ink); font-size: 0.875rem; font-weight: 600; }
+  .st-proj-h > i { color: var(--color-warn); font-size: 1rem; }
+  .st-proj-name { min-width: 0; overflow-wrap: anywhere; }
+  /* kepala akordeon dengan tombol aksi di sampingnya (aksi tidak boleh di dalam tombol buka-tutup) */
+  .st-acc-split { display: flex; align-items: center; gap: 0.25rem; padding-right: 0.5rem; }
+  .st-acc-split .st-acc-btn { flex: 1 1 auto; min-width: 0; border-bottom: 0 !important; background: none !important; }
+  .st-acc-split:has(> .st-acc-btn:hover) { background: var(--jt-hover); }
+  .st-acc-split:has(> .st-acc-btn[aria-expanded="true"]) { border-bottom: 1px solid var(--color-line); background: var(--color-sunken); }
+  .st-acc-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.125rem; min-width: 0; }
+  .st-acc-desc { color: var(--color-ink-muted); font-size: 0.8125rem; font-weight: 400; overflow-wrap: anywhere; }
+  .st-acc-body { padding: 0.75rem 1rem 1rem; }
+  @container st-list (max-width: 30rem) {
+    .st-acc-split .st-acc-ic { display: none; }
+    .st-acc-split .st-acc-btn { gap: 0.5rem; padding-inline: 0.75rem 0.25rem; }
+    .st-acc-split { gap: 0; padding-right: 0.25rem; }
+  }
+  .st-acc-body .st-subs { margin: 0; }
+  .st-sub .jt-badge { flex: none; }
+  .st-sub-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: auto; }
+
+  /* baris editor di modal (prosedur / parameter), bisa diseret lewat .st-grip */
+  .st-field-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .st-field-head .btn { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .st-rows { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.25rem 0 0; padding: 0; list-style: none; }
+  .st-rows:empty { min-height: 3rem; border: 1px dashed var(--color-line); border-radius: var(--radius-ctl); }
+  .st-rows-note { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; border: 1px dashed var(--color-line); border-radius: var(--radius-ctl); color: var(--color-ink-muted); font-size: 0.875rem; }
+  .st-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.125rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-surface);
+  }
+  .st-grip { display: inline-grid; place-items: center; width: 1.75rem; height: 2.5rem; color: var(--color-ink-muted); font-size: 1.125rem; cursor: grab; touch-action: none; }
+  .st-row > .icon-btn { grid-row: 1; grid-column: -2; color: var(--color-bad-ink); }
+  .st-row-main { display: flex; gap: 0.5rem; min-width: 0; }
+  .st-row-main > .form-control { flex: 1 1 auto; min-width: 0; }
+  .st-row-main > .form-select { flex: 0 0 9.5rem; }
+  .st-row-opts { display: flex; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
+  .st-row-opts > .form-control { flex: 1 1 8rem; min-width: 0; }
+  .st-row-opts[hidden] { display: none; }
+  .st-bounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-row-check,
+  .st-row-num { display: inline-flex; align-items: center; gap: 0.375rem; margin: 0; color: var(--color-ink-soft); font-size: 0.8125rem; white-space: nowrap; }
+  .st-row-check { min-height: 2.5rem; cursor: pointer; }
+  .st-row-check .form-check-input { float: none; margin: 0; }
+  .st-row-num .form-control { width: 4.75rem; }
+  /* logsheet: opsi selalu di baris kedua; ponsel: semua baris begitu */
+  .st-row--stack { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .st-row--stack > .st-grip { grid-row: 1 / span 2; align-self: start; }
+  .st-row--stack > .st-row-opts { grid-row: 2; grid-column: 2 / -1; }
+  @media (max-width: 767.98px) {
+    .st-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .st-row > .st-grip { grid-row: 1 / span 2; align-self: start; }
+    .st-row > .st-row-opts { grid-row: 2; grid-column: 2 / -1; flex-wrap: wrap; }
+    .st-row-main { flex-wrap: wrap; }
+    .st-row-main > .form-select { flex: 1 1 100%; }
+  }
+
+  /* ---------- tab System ---------- */
+  .st-sys { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1024px) { .st-sys { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .st-sys-wide { grid-column: 1 / -1; }
+  .st-sys-card { overflow: clip; }
+  .st-sys-card .cwf-sec-icon { background: var(--tone-bg, var(--jt-brand-soft)); color: var(--tone-ink, var(--jt-brand-text)); }
+  .st-sys-group { display: flex; flex-direction: column; gap: 1.25rem; }
+  .st-sys-group.d-none { display: none; }
+  .st-secret { display: flex; gap: 0.5rem; }
+  .st-secret .form-control { flex: 1 1 auto; min-width: 0; }
+  .st-secret .btn { flex: none; width: 2.75rem; padding-inline: 0; }
+  .st-mono { font-family: var(--font-mono); font-size: 0.8125rem; }
+  .cwf-hint code, .st-note code { overflow-wrap: anywhere; }
+  .st-sys-foot { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--color-line); }
+  .st-sys-foot--row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .st-sys-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
+  .st-sys-foot:not(.st-sys-foot--row) .st-sys-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .st-sys-btns .btn,
+  .st-sys-stack .btn { display: inline-flex; align-items: center; justify-content: center; }
+  .st-sys-stack { display: flex; flex-direction: column; gap: 0.5rem; }
+  .st-sys-stack .btn { min-height: 2.75rem; }
+  .st-sys-card .cwf-sec-head { flex-wrap: wrap; }
+  .st-sys-card .cwf-sec-text { flex: 1 1 14rem; min-width: 0; }
+  .st-sys-model { flex: none; margin-left: auto; align-self: center; }
+  .st-sys-ai { display: grid; gap: 1rem 1.25rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 768px) { .st-sys-ai { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
+  .st-modal-sub { margin-top: 0.125rem; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .st-kpis.jt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 992px) { .st-kpis.jt-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .st-kpis .jt-kpi-label { display: flex; align-items: center; gap: 0.5rem; }
+  .st-sys-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .st-sys-search { flex: 0 1 17.5rem; min-width: 0; }
+  .st-scroll { max-height: 30rem; overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .st-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--color-sunken); white-space: nowrap; }
+  .st-scroll td { white-space: nowrap; }
+  .st-sys-unreg { display: flex; flex-direction: column; gap: 0.75rem; }
+  .st-sys-unreg.d-none { display: none; }
+  .st-td-empty { padding: 1.5rem 1rem !important; color: var(--color-ink-muted); text-align: center; white-space: normal !important; }
+  .st-bad { color: var(--color-bad-ink); font-weight: 600; }
+  .st-json-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .st-json-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+  .st-json-meta { color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .st-json-bar .btn { display: inline-flex; align-items: center; white-space: nowrap; }
+  .st-json {
+    max-height: 32rem;
+    margin: 0;
+    padding: 0.875rem 1rem;
+    overflow: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-sunken);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .st-json.d-none { display: none; }
+  @media (max-width: 640px) {
+    .st-sys-foot { padding: 0.875rem 1rem; }
+    .st-sys-search { flex: 1 1 100%; }
+  }
+
   /* ---------- tab lama (belum dirancang ulang) ---------- */
   .st-legacy {
     padding: 1.25rem;

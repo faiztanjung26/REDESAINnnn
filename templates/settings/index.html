@@ -23,12 +23,12 @@
     ('parts', 'nut', 'Master Parts', True, 'parts', True),
   ]),
   ('Template Kerja', [
-    ('tasklists', 'ui-checks', 'Tasklists', False, 'tasklists', False),
-    ('checklists', 'list-check', 'Checklists', False, 'checklists', False),
-    ('logsheet-templates', 'journal-check', 'Logsheet Templates', False, 'logsheet_templates', False),
+    ('tasklists', 'ui-checks', 'Tasklists', False, 'tasklists', True),
+    ('checklists', 'list-check', 'Checklists', False, 'checklists', True),
+    ('logsheet-templates', 'journal-check', 'Logsheet Templates', False, 'logsheet_templates', True),
   ]),
   ('Sistem', [
-    ('system', 'gear', 'System', True, 'system', False),
+    ('system', 'gear', 'System', True, 'system', True),
   ]),
 ] %}
 {% set st_global = not current_user.site_id %}

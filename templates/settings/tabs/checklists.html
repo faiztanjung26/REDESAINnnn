@@ -1,142 +1,112 @@
-<div class="row align-items-start">
-    <div class="col-md-12">
-        <div class="card shadow-sm border-0 rounded-4 mb-4">
-            <div class="card-header bg-white pb-0 border-0 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-3">
-                <h5 class="fw-bold mb-0">Checklist Data Parameters</h5>
-                <div class="d-flex flex-wrap gap-1 w-100 w-md-auto">
-                    <a href="{{ url_for('settings.export_checklists') }}" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0 text-nowrap"><i class="bi bi-download"></i> Export Excel</a>
-                    <button class="btn btn-sm btn-outline-primary flex-grow-1 flex-md-grow-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#importChecklistsModal"><i class="bi bi-upload"></i> Import Excel</button>
-                    <button class="btn btn-sm btn-warning flex-grow-1 flex-md-grow-0 text-nowrap" onclick="openAddChecklistModal()"><i class="bi bi-plus text-dark"></i> Add Checklist</button>
-                </div>
+{% from "settings/_st_ui.html" import st_tools, st_import_modal %}
+{% from "_ui/macros.html" import empty_state %}
+{#- Tab Checklists. Konteks: checklists (dengan project_code_group, cached_parameters / parameters), project_codes.
+    Tambah dan ubah checklist memakai satu modal (#editChecklistModal); parameter dikirim sebagai parameters_json. -#}
+<section class="jt-panel jt-panel--clip st-list" aria-labelledby="checklistListTitle">
+  <div class="st-head">
+    <h2 class="jt-panel-title" id="checklistListTitle"><span class="st-tile tone-warn" aria-hidden="true"><i class="bi bi-list-check"></i></span>Checklist Data Parameters</h2>
+    {% call st_tools(None, url_for('settings.export_checklists'), 'importChecklistsModal') %}
+    <button type="button" class="btn btn-primary" onclick="openAddChecklistModal()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Checklist</button>
+    {% endcall %}
+  </div>
+  {% if checklists %}
+  <div class="st-body">
+    {% for proj, group in checklists|groupby('project_code_group') %}
+    <section class="st-proj" aria-labelledby="checklistProj{{ loop.index }}">
+      <h3 class="st-proj-h" id="checklistProj{{ loop.index }}"><i class="bi bi-folder2-open" aria-hidden="true"></i><span class="st-proj-name">{{ proj if proj else 'General (No Project Code)' }}</span><span class="jt-count">{{ group|length }}</span></h3>
+      <div class="st-acc">
+        {% for cl in group %}
+        {% set cl_params = cl.cached_parameters if cl.cached_parameters is not none else cl.parameters %}
+        {% set n_params = cl_params|length if cl.cached_parameters is not none else cl.parameters.count() %}
+        <div class="st-acc-item">
+          <div class="st-acc-h st-acc-split">
+            <button class="st-acc-btn collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseChecklist{{ cl.id }}" aria-expanded="false" aria-controls="collapseChecklist{{ cl.id }}">
+              <i class="bi bi-list-check st-acc-ic" aria-hidden="true"></i>
+              <span class="st-acc-name">{{ cl.name }}</span>
+              <span class="jt-count">{{ n_params }}<span class="st-long">&nbsp;Parameters</span></span>
+              <i class="bi bi-chevron-down st-acc-chev" aria-hidden="true"></i>
+            </button>
+            <div class="st-act-group">
+              <button type="button" class="icon-btn is-brand" title="Edit checklist" aria-label="Edit checklist {{ cl.name }}" onclick='openEditChecklistModal({{ cl.id }}, {{ cl.name|tojson }}, {{ cl.project_code|tojson if cl.project_code else "null" }})'><i class="bi bi-pencil" aria-hidden="true"></i></button>
+              <button type="button" class="icon-btn is-danger" title="Delete checklist" aria-label="Delete checklist {{ cl.name }}" onclick="deleteChecklist({{ cl.id }})"><i class="bi bi-trash" aria-hidden="true"></i></button>
             </div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush border rounded">
-                    {% for proj, group in checklists|groupby('project_code_group') %}
-                    <li class="list-group-item px-3 py-3 border-bottom bg-white">
-                        <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-folder2-open text-warning me-2"></i> {{ proj if proj else 'General (No Project Code)' }}</h6>
-                        <ul class="list-group list-group-flush border-start border-3 border-light ms-3">
-                            {% for cl in group %}
-                            <li class="list-group-item px-3 py-2 border-0 border-bottom border-light">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <button class="btn btn-link text-decoration-none text-start p-0 m-0 flex-grow-1 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseChecklist{{ cl.id }}" aria-expanded="false" style="color: inherit;">
-                                        <span class="fw-bold text-dark fs-6">
-                                            <i class="bi bi-list-check text-secondary me-2"></i> {{ cl.name }} 
-                                            <i class="bi bi-chevron-down ms-2 toggle-icon text-muted" style="transition: transform 0.2s; font-size: 0.8rem;"></i>
-                                        </span>
-                                    </button>
-                                    <div class="d-inline-flex ms-3 align-items-center">
-                                        <button type="button" class="btn btn-sm text-primary border-0 bg-transparent p-0 me-3" onclick='openEditChecklistModal({{ cl.id }}, {{ cl.name|tojson }}, {{ cl.project_code|tojson if cl.project_code else "null" }})'><i class="bi bi-pencil fs-5"></i></button>
-                                        <button type="button" class="btn btn-sm text-danger border-0 bg-transparent p-0" onclick="deleteChecklist({{ cl.id }})"><i class="bi bi-trash fs-5"></i></button>
-                                    </div>
-                                </div>
-                                
-                                <!-- Checklist Parameters Branch -->
-                                <div class="collapse" id="collapseChecklist{{ cl.id }}">
-                                <div class="ms-4 mt-2 mb-1 fw-bold small text-muted"><i class="bi bi-input-cursor"></i> Parameters</div>
-                                {% set cl_params = cl.cached_parameters if cl.cached_parameters is not none else cl.parameters %}
-                                <ul class="list-group list-group-flush ms-4 border-start border-2 border-warning rounded-0 pl-3">
-                                    {% for param in cl_params %}
-                                    <li class="list-group-item bg-transparent border-0 py-1 pe-0 ps-3">
-                                        <div class="d-flex justify-content-between align-items-center bg-white p-2 rounded border shadow-sm" style="transition: all 0.2s ease;">
-                                            <span class="text-secondary small fw-semibold">
-                                                <i class="bi bi-rulers text-warning"></i> {{ param.parameter }}
-                                                <span class="badge bg-light text-dark border ms-2" style="font-size:0.65rem;">Std: {{ param.standard }}</span>
-                                            </span>
-                                        </div>
-                                    </li>
-                                    {% endfor %}
-                                    {% if not (cl_params|length if cl.cached_parameters is not none else cl.parameters.count()) %}
-                                    <li class="list-group-item bg-transparent border-0 py-1 ps-3 text-muted small fst-italic">No parameters defined.</li>
-                                    {% endif %}
-                                </ul>
-                                </div>
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                    {% else %}
-                    <li class="list-group-item text-center text-muted py-4">No Checklists configured.</li>
-                    {% endfor %}
-                </ul>
+          </div>
+          <div class="collapse" id="collapseChecklist{{ cl.id }}">
+            <div class="st-acc-body">
+              <ul class="st-subs" aria-label="Parameters">
+                {% for param in cl_params %}
+                <li class="st-sub">
+                  <i class="bi bi-rulers" aria-hidden="true"></i>
+                  <span class="st-sub-name">{{ param.parameter }}</span>
+                  <span class="jt-badge tone-mute">Std: {{ param.standard }}</span>
+                </li>
+                {% endfor %}
+                {% if not n_params %}
+                <li class="st-sub is-empty">No parameters defined.</li>
+                {% endif %}
+              </ul>
             </div>
+          </div>
         </div>
-    </div>
-</div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ empty_state('list-check', 'No Checklists configured.') }}
+  {% endif %}
+</section>
 
 <!-- Global Hidden Forms for Delete -->
-<form id="globalDeleteChecklistForm" method="POST" style="display:none;">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+<form id="globalDeleteChecklistForm" method="POST" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 </form>
-<form id="globalDeleteChecklistParamForm" method="POST" style="display:none;">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+<form id="globalDeleteChecklistParamForm" method="POST" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 </form>
 
-<!-- Import Checklists Modal -->
-<div class="modal fade" id="importChecklistsModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
+{{ st_import_modal('importChecklistsModal', 'Import Checklists', url_for('settings.import_checklists'), url_for('settings.download_checklist_template'), 'Upload an Excel file (.xlsx) containing Checklist Parameters.', 'Checklist Name,Project Code,Parameter,Standard') }}
+
+<!-- Add / Edit Checklist Modal -->
+<div class="modal fade" id="editChecklistModal" tabindex="-1" aria-labelledby="editChecklistModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Import Checklists</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <form action="{{ url_for('settings.import_checklists') }}" method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <p class="small text-muted mb-0">Upload an Excel file (.xlsx) containing Checklist Parameters. The Excel file must have the following exact headers:</p>
-                <a href="{{ url_for('settings.download_checklist_template') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-excel"></i> Download Template</a>
-            </div>
-            <pre class="bg-light p-2 small border">Checklist Name,Project Code,Parameter,Standard</pre>
-            <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary">Import Excel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Checklist Modal -->
-<div class="modal fade" id="editChecklistModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content form-glass">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold"><i class="bi bi-list-check text-warning me-2"></i>Edit Checklist & Parameters</h5>
+        <h5 class="modal-title" id="editChecklistModalLabel">Edit Checklist &amp; Parameters</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form id="editChecklistForm" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <div class="modal-body">
-            <div class="row">
-              <div class="col-md-6 mb-2">
-                  <label class="form-label small fw-bold">Checklist Name *</label>
-                  <input type="text" name="name" id="editChecklistName" class="form-control form-control-sm" required>
-              </div>
-              <div class="col-md-6 mb-2">
-                  <label class="form-label small fw-bold">Project Code</label>
-                  <select name="project_code" id="editChecklistProjectCode" class="form-select form-select-sm">
-                      <option value="">-- No Project Code (General) --</option>
-                      {% for proj in project_codes %}
-                      <option value="{{ proj.code }}">{{ proj.code }} - {{ proj.description or 'No desc' }}</option>
-                      {% endfor %}
-                  </select>
-              </div>
+        <div class="modal-body st-modal-body">
+          <div class="cwf-grid">
+            <div class="cwf-field">
+              <label class="jt-label" for="editChecklistName">Checklist Name<span class="cwf-req" aria-hidden="true"> *</span></label>
+              <input type="text" name="name" id="editChecklistName" class="form-control" required>
             </div>
-            
-            <hr class="text-muted">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="form-label small fw-bold mb-0">Parameters</label>
-                <button type="button" class="btn btn-sm btn-outline-warning" id="addParameterBtn"><i class="bi bi-plus"></i> Add Parameter</button>
+            <div class="cwf-field">
+              <label class="jt-label" for="editChecklistProjectCode">Project Code</label>
+              <select name="project_code" id="editChecklistProjectCode" class="form-select">
+                <option value="">-- No Project Code (General) --</option>
+                {% for proj in project_codes %}
+                <option value="{{ proj.code }}">{{ proj.code }} - {{ proj.description or 'No desc' }}</option>
+                {% endfor %}
+              </select>
             </div>
-            <p class="text-muted small mb-2"><i class="bi bi-info-circle"></i> Drag and drop the handles (<i class="bi bi-grip-vertical"></i>) to reorder parameters.</p>
-            <ul id="editChecklistParameters" class="list-group list-group-flush mb-2 border rounded p-1 bg-light" style="min-height: 50px;"></ul>
+          </div>
+          <div class="cwf-field">
+            <div class="st-field-head">
+              <span class="jt-label" id="editChecklistParametersLabel">Parameters</span>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addParameterBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Parameter</button>
+            </div>
+            <p class="cwf-hint">Drag and drop the handles (<i class="bi bi-grip-vertical" aria-hidden="true"></i>) to reorder parameters.</p>
+            <ul id="editChecklistParameters" class="st-rows" aria-labelledby="editChecklistParametersLabel"></ul>
             <input type="hidden" name="parameters_json" id="editChecklistParametersJson">
+          </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-warning text-dark fw-bold">Save Changes</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
     </div>
@@ -150,25 +120,24 @@ function renderParameters() {
     const list = document.getElementById('editChecklistParameters');
     if (!list) return;
     list.innerHTML = '';
+
     currentParameters.forEach((param) => {
         const li = document.createElement('li');
-        li.className = "list-group-item d-flex justify-content-between align-items-center bg-white border mb-1 rounded shadow-sm p-2";
+        li.className = "st-row";
         li.dataset.id = param.id || ('new_' + Math.random().toString(36).substr(2, 9));
-        
         li.innerHTML = `
-            <i class="bi bi-grip-vertical text-secondary me-2 fs-5" style="cursor: grab;"></i>
-            <div class="row w-100 gx-2">
-                <div class="col-7">
-                    <input type="text" class="form-control form-control-sm param-name-input w-100" value="${param.parameter || ''}" placeholder="Parameter Name" title="Parameter Name" required>
-                </div>
-                <div class="col-5">
-                    <input type="text" class="form-control form-control-sm param-std-input w-100" value="${param.standard || ''}" placeholder="Standard (eg 10 - 15A)" title="Standard Value" required>
-                </div>
+            <i class="bi bi-grip-vertical st-grip" title="Drag to reorder" aria-hidden="true"></i>
+            <input type="text" class="form-control param-name-input" placeholder="Parameter Name" title="Parameter Name" aria-label="Parameter name" required>
+            <div class="st-row-opts">
+                <input type="text" class="form-control param-std-input" placeholder="Standard (eg 10 - 15A)" title="Standard Value" aria-label="Standard value" required>
             </div>
-            <button type="button" class="btn btn-sm text-danger border-0 bg-transparent p-0 ms-2" onclick="removeParameter(this)"><i class="bi bi-x-circle fs-5"></i></button>
+            <button type="button" class="icon-btn is-danger" title="Remove parameter" aria-label="Remove parameter" onclick="removeParameter(this)"><i class="bi bi-x-circle" aria-hidden="true"></i></button>
         `;
+        // nilai lewat DOM, bukan HTML: teks berisi tanda kutip tidak terpotong saat disimpan
+        li.querySelector('.param-name-input').value = param.parameter || '';
+        li.querySelector('.param-std-input').value = param.standard || '';
         list.appendChild(li);
-        
+
         li.querySelector('.param-name-input').addEventListener('input', updateParametersJson);
         li.querySelector('.param-std-input').addEventListener('input', updateParametersJson);
     });
@@ -203,13 +172,9 @@ function openAddChecklistModal() {
     document.getElementById('editChecklistForm').action = "/settings/checklist/add";
     document.getElementById('editChecklistName').value = "";
     document.getElementById('editChecklistProjectCode').value = "";
-    
-    const titleEl = document.querySelector('#editChecklistModal .modal-title');
-    if (titleEl) titleEl.innerHTML = '<i class="bi bi-list-check text-warning me-2"></i>Add Checklist & Parameters';
-    
+    document.getElementById('editChecklistModalLabel').textContent = 'Add Checklist & Parameters';
     currentParameters = [];
     renderParameters();
-    
     new bootstrap.Modal(document.getElementById('editChecklistModal')).show();
 }
 
@@ -217,19 +182,16 @@ function openEditChecklistModal(id, name, projectCode) {
     document.getElementById('editChecklistForm').action = "/settings/checklist/" + id + "/edit";
     document.getElementById('editChecklistName').value = name;
     document.getElementById('editChecklistProjectCode').value = projectCode || "";
-    
-    const titleEl = document.querySelector('#editChecklistModal .modal-title');
-    if (titleEl) titleEl.innerHTML = '<i class="bi bi-list-check text-warning me-2"></i>Edit Checklist & Parameters';
-    
-    document.getElementById('editChecklistParameters').innerHTML = '<li class="list-group-item text-center text-muted border-0 bg-transparent py-2"><div class="spinner-border spinner-border-sm text-warning"></div> Loading...</li>';
-    
+    document.getElementById('editChecklistModalLabel').textContent = 'Edit Checklist & Parameters';
+
+    document.getElementById('editChecklistParameters').innerHTML = '<li class="st-rows-note"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Loading...</li>';
     fetch('/settings/api/checklist/' + id + '/parameters')
-    .then(r => r.json())
-    .then(data => {
-        currentParameters = data.parameters || [];
-        renderParameters();
-    });
-    
+        .then(r => r.json())
+        .then(data => {
+            currentParameters = data.parameters || [];
+            renderParameters();
+        });
+
     new bootstrap.Modal(document.getElementById('editChecklistModal')).show();
 }
 
