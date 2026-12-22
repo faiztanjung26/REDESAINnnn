@@ -1866,7 +1866,7 @@ def api_overtime(site_id):
     if current_user.role not in ['Admin', 'Supervisor']:
         return jsonify({'error': 'Unauthorized'}), 403
         
-    from models import EmployeeOvertime, User, Site
+    from models import EmployeeOvertime, User, Site, Shift, UserShift
     from datetime import datetime
     site = Site.query.get(site_id)
     is_kp = bool(site and 'kantor pusat' in site.name.lower())
