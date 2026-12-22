@@ -963,6 +963,10 @@ def update_widget(widget_id):
         return jsonify({'error': 'Access denied'}), 403
 
     data = request.get_json()
+    # Block custom_sql for non-admins (also when only data_config of an existing SQL widget is sent)
+    if data.get('data_source', widget.data_source) == 'custom_sql' and current_user.role != 'Admin':
+        return jsonify({'error': 'Custom SQL hanya untuk Admin'}), 403
+
     if 'title' in data:
         widget.title = data['title']
     if 'color' in data:
