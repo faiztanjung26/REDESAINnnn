@@ -1391,6 +1391,28 @@ def get_or_create_cuti_shift(site_id):
         db.session.commit()
     return cuti_shift
 
+# shortcut: jadwal sebelum cuti dicatat di SystemSetting, karena kolom shift asal di EmployeeLeave
+# hanya memuat hari pertama. Pindahkan ke kolom sendiri bila struktur tabel boleh berubah.
+def _catatan_shift_asal(leave_id):
+    from models import SystemSetting
+    return SystemSetting.query.filter_by(setting_key=f'CUTI_{leave_id}_SHIFT_ASAL').first()
+
+def _catat_shift_asal(leave, user_id):
+    """Catat shift user per hari selama rentang cuti. Panggil sebelum jadwalnya diubah."""
+    import json
+    from models import SystemSetting, UserShift
+    catatan = _catatan_shift_asal(leave.id)
+    if not catatan:
+        catatan = SystemSetting(setting_key=f'CUTI_{leave.id}_SHIFT_ASAL', setting_value='{}',
+                                description='Jadwal sebelum cuti, dipakai saat cuti dibatalkan')
+        db.session.add(catatan)
+    harian = {}
+    for i in range((leave.end_date - leave.start_date).days + 1):
+        harian[(leave.start_date + timedelta(days=i)).isoformat()] = []
+    for us in UserShift.query.filter(UserShift.user_id == user_id, UserShift.date.between(leave.start_date, leave.end_date)).order_by(UserShift.id):
+        harian[us.date.isoformat()].append(us.shift_id)
+    catatan.setting_value = json.dumps({**json.loads(catatan.setting_value), str(user_id): harian})
+
 @schedule_bp.route('/api/leaves/available_replacements/<int:site_id>')
 @login_required
 def api_available_replacements(site_id):
@@ -1658,6 +1680,10 @@ def api_create_leave(site_id):
             created_by_id=current_user.id
         )
         db.session.add(leave_record)
+        db.session.flush()
+        _catat_shift_asal(leave_record, leave_record.user_id)
+        if replacement_user_id:
+            _catat_shift_asal(leave_record, replacement_user_id)
         
         # Update/assign UserShifts for each day in range
         curr_d = start_date
@@ -1758,6 +1784,7 @@ def api_assign_leave_replacement(site_id):
         leave.is_shift_swap = is_shift_swap
         leave.replacement_user_id = rep_user.id
         leave.replacement_status = 'assigned'
+        _catat_shift_asal(leave, rep_user.id)
         
         target_shift_id = leave.original_shift_id
         if not target_shift_id:
@@ -1823,36 +1850,40 @@ def api_delete_leave(site_id, leave_id):
         cuti_shift = Shift.query.filter_by(site_id=site_id).filter(Shift.name.ilike('%cuti%')).first()
         cuti_shift_id = cuti_shift.id if cuti_shift else None
         
+        import json
+        catatan = _catatan_shift_asal(leave.id)
+        shift_asal = json.loads(catatan.setting_value) if catatan else {}
+        shift_ada = {row[0] for row in db.session.query(Shift.id)}
+        
+        def sebelum_cuti(user_id, hari, shift_hari_pertama):
+            # Cuti lama tidak punya catatan per hari, jadi memakai shift hari pertama
+            ids = shift_asal.get(str(user_id), {}).get(hari.isoformat(), [shift_hari_pertama])
+            return [i for i in ids if i in shift_ada]
+        
         curr_d = leave.start_date
         while curr_d <= leave.end_date:
             u_shift = UserShift.query.filter_by(user_id=leave.user_id, date=curr_d).first()
             if u_shift and u_shift.shift_id == cuti_shift_id:
-                if leave.original_shift_id:
-                    u_shift.shift_id = leave.original_shift_id
+                asal = sebelum_cuti(leave.user_id, curr_d, leave.original_shift_id)
+                if asal:
+                    u_shift.shift_id = asal[0]
                 else:
                     db.session.delete(u_shift)
                     
             if leave.replacement_user_id and leave.original_shift_id:
-                if leave.is_shift_swap and leave.replacement_original_shift_id:
-                    # Revert shift back to original shift before swap
-                    rep_shift = UserShift.query.filter_by(user_id=leave.replacement_user_id, date=curr_d).first()
-                    if rep_shift:
-                        rep_shift.shift_id = leave.replacement_original_shift_id
-                else:
-                    rep_shifts = UserShift.query.filter_by(user_id=leave.replacement_user_id, date=curr_d).all()
-                    for rs in rep_shifts:
-                        if rs.shift_id == leave.original_shift_id:
-                            if len(rep_shifts) > 1:
-                                db.session.delete(rs)
-                            else:
-                                off_shift = Shift.query.filter_by(site_id=site_id, is_off_day=True).first()
-                                if off_shift:
-                                    rs.shift_id = off_shift.id
-                                else:
-                                    db.session.delete(rs)
+                asal = sebelum_cuti(leave.replacement_user_id, curr_d, leave.replacement_original_shift_id)
+                rep_shifts = UserShift.query.filter_by(user_id=leave.replacement_user_id, date=curr_d).order_by(UserShift.id).all()
+                rs = next((us for us in rep_shifts if us.shift_id == leave.original_shift_id), None)
+                if rs and rs.shift_id not in asal:
+                    if len(rep_shifts) > len(asal):
+                        db.session.delete(rs)
+                    else:
+                        rs.shift_id = asal[0]
                     
             curr_d += timedelta(days=1)
             
+        if catatan:
+            db.session.delete(catatan)
         db.session.delete(leave)
         db.session.commit()
         return jsonify({'success': True, 'message': 'Data cuti berhasil dihapus'})
