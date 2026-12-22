@@ -126,13 +126,11 @@
 
   /*
     Ungu "Lembur" di modal dan banner. Sebelumnya hex di atribut style: tidak ikut mode gelap (teks #5b21b6 di atas navy hanya 1.84:1)
-    dan tombolnya tanpa hover. Putih di atas dua nada padat ini 7.1:1 dan 5.7:1 (ungu), 6.5:1 dan 4.8:1 (merah).
+    dan tombolnya tanpa hover. Putih di atas dua nada padat ini 7.1:1 dan 5.7:1.
   */
-  :root { --sch-violet-solid: #6d28d9; --sch-bad-solid: #b91c1c; }
-  [data-bs-theme="dark"] { --sch-violet-solid: #7c3aed; --sch-bad-solid: #dc2626; }
+  :root { --sch-violet-solid: #6d28d9; }
+  [data-bs-theme="dark"] { --sch-violet-solid: #7c3aed; }
   .sch-ico-violet { color: var(--color-violet); }
-  .badge.sch-b-violet-solid { background-color: var(--sch-violet-solid); color: #fff; }
-  .badge.sch-b-bad-solid { background-color: var(--sch-bad-solid); color: #fff; }
   .btn.sch-btn-violet {
     --bs-btn-bg: var(--sch-violet-solid);
     --bs-btn-border-color: var(--sch-violet-solid);
@@ -182,52 +180,182 @@
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  .sch-dur .badge { flex: none; }
 
-  /* banner dan kotak hasil rakitan skrip (detail jadwal, bagian pengganti cuti) */
-  .alert.sch-alert {
-    --sch-tone: var(--color-violet);
-    --sch-bg: var(--color-violet-bg);
-    --sch-ink: var(--color-violet-ink);
-    border: 1px solid color-mix(in srgb, var(--sch-tone) 32%, transparent);
-    background-color: var(--sch-bg);
-    color: var(--sch-ink);
-  }
-  .alert.sch-alert-info { --sch-tone: var(--color-info); --sch-bg: var(--color-info-bg); --sch-ink: var(--color-info-ink); }
-  .sch-alert-sub { color: color-mix(in srgb, var(--sch-ink) 92%, var(--sch-bg)); }
-  /* teks hijau dan merah di atas kotak berwarna (text-success dan text-danger Bootstrap hanya 4.4:1 dan 4.3:1 di atas kuning dan hijau muda) */
   .sch-t-ok { color: var(--color-ok-ink); }
   .sch-t-bad { color: var(--color-bad-ink); }
-  /*
-    Lencana warna acara di daftar jadwal harian. Hex dari server dengan teks putih tidak terbaca pada hijau, kuning, oranye, abu muda
-    (kontras putih 1.5:1 sampai 4.2:1, batasnya 4.5:1); nada token dipetakan lewat EVENT_TONES seperti kalender.
-  */
-  .badge.sch-evb {
-    background-color: var(--tone-bg);
-    color: var(--tone-ink);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+
+  /* ---------- popup: kerangka bersama ---------- */
+  .sch-modal-body { display: flex; flex-direction: column; gap: 1.25rem; }
+  .sch-modal-body p b { color: var(--color-ink); font-weight: 600; }
+  /* form membungkus isi dan kaki: teruskan rantai flex supaya hanya isinya yang bergulir */
+  .sch-modal-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+  @media (max-width: 575.98px) {
+    .sch-modal-foot .btn { flex: 1 1 auto; min-height: 2.75rem; margin: 0; }
   }
-  .sch-box-ok {
-    border: 1px solid color-mix(in srgb, var(--color-ok) 35%, transparent);
-    background-color: var(--color-ok-bg);
+  .sch-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; margin-bottom: 0.375rem; }
+  .sch-row-head > * { margin: 0; }
+  .sch-stack { display: flex; flex-direction: column; gap: 0.5rem; }
+  .sch-blk {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-sunken);
+  }
+  .sch-blk > .sch-row-head,
+  .sch-blk > .cwf-sec-sub { margin: 0; }
+  .sch-blk > .st-switch + .cwf-sec-sub { margin-top: -0.75rem; }
+  .sch-blk-foot { display: flex; justify-content: flex-end; gap: 0.5rem; }
+  .sch-sub { display: flex; flex-direction: column; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+  .sch-switch-end { align-self: end; }
+  .btn.sch-link { display: inline-flex; align-items: center; padding: 0.25rem 0; font-weight: 600; text-decoration: none; }
+  .btn.sch-link:hover { text-decoration: underline; }
+  .btn.sch-link-bad { color: var(--color-bad-ink); }
+  @media (pointer: coarse), (max-width: 768px) {
+    .btn.sch-link { min-height: 2.75rem; }
   }
 
-  /* baris saklar di modal cuti dan pengganti: rata kiri (dulu terdorong 2.5em oleh padding Bootstrap), area ketuk 44px */
-  #inputCutiModal .form-switch,
-  #assignReplacementModal .form-switch { display: flex; flex-wrap: wrap; align-items: center; padding-left: 0; }
-  #inputCutiModal .form-switch .form-check-input,
-  #assignReplacementModal .form-switch .form-check-input { float: none; flex: none; margin-top: 0; }
-  #inputCutiModal .form-switch .form-check-label,
-  #assignReplacementModal .form-switch .form-check-label {
+  /* daftar pilih orang: satu baris = satu label, seluruh baris bisa diketuk. Kelas is-on diatur skrip */
+  .sch-pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .sch-pick-bar .jt-search { flex: 1 1 15rem; }
+  .sch-pick-acts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .sch-pick-bar .sch-pick-acts { gap: 0.5rem; }
+  .sch-pick-bar .btn { min-height: 2.5rem; }
+  .sch-pick {
+    display: grid;
+    align-content: start;
+    max-height: 13rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-ctl);
+    background: var(--color-surface);
+    gap: 0.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  .jt-search + .sch-loading + .sch-pick { margin-top: 0.5rem; }
+  .sch-pick-item {
     display: flex;
     align-items: center;
-    flex: 1 1 0;
+    gap: 0.625rem;
     min-width: 0;
     min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: calc(var(--radius-ctl) - 0.25rem);
+    color: var(--color-ink);
+    font-size: 0.875rem;
     cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s var(--jt-ease-std);
   }
-  #inputCutiModal .form-switch > div,
-  #assignReplacementModal .form-switch > div { flex: 1 0 100%; }
+  .sch-pick-item:hover { background: var(--jt-hover); }
+  .sch-pick-item.is-on { background: var(--jt-brand-soft); }
+  .sch-pick-item .form-check-input { flex: none; float: none; margin: 0; cursor: pointer; }
+  .sch-pick-name { flex: 1 1 auto; min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+  .sch-pick-item.is-on .sch-pick-name { font-weight: 600; }
+  .sch-pick-nrp { flex: none; color: var(--color-ink-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  .sch-pick-none { margin: 0; padding: 0.75rem; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .sch-pick-foot { margin: 0.375rem 0 0; }
+  @media (max-width: 575.98px) {
+    .sch-wide { display: none; }
+    .sch-pick-bar .sch-pick-acts { flex: 1 1 100%; }
+    .sch-pick-bar .btn { flex: 1 1 0; min-height: 2.75rem; }
+  }
+
+  .sch-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.25rem; }
+  .sch-chips > .cwf-sec-sub { margin: 0; }
+  .sch-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding-left: 0.75rem;
+    border-radius: 999px;
+    background: var(--jt-brand-soft);
+    color: var(--jt-brand-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .sch-chip > span { min-width: 0; padding-block: 0.25rem; overflow-wrap: anywhere; }
+  .sch-chip small { font-size: 0.75rem; font-weight: 400; }
+  .sch-chip-x {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 0.75rem;
+  }
+  .sch-chip-x:hover { background: var(--jt-brand-edge); }
+  .sch-chip-x:focus-visible { outline: 2px solid var(--jt-brand-solid); outline-offset: -2px; }
+  @media (pointer: coarse), (max-width: 768px) {
+    .sch-chip-x { width: 2.75rem; height: 2.75rem; }
+  }
+
+  /* ---------- popup jadwal harian: satu baris per teknisi, rona shift dari tone-* pada li ---------- */
+  .sch-day { margin: 0; padding: 0 0 0.5rem; list-style: none; }
+  .sch-day > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem 0.625rem 1.5rem; }
+  .sch-day > li + li { border-top: 1px solid var(--color-line); }
+  .sch-day > li > .icon-btn { flex: none; }
+  .sch-day-main { flex: 1 1 auto; min-width: 0; }
+  .sch-day-name { color: var(--color-ink); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .sch-day-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.25rem; color: var(--color-ink-muted); font-size: 0.8125rem; }
+
+  /* ---------- popup detail jadwal ---------- */
+  .sch-d { display: flex; flex-direction: column; gap: 1rem; }
+  .sch-d-name { margin: 0; color: var(--color-ink); font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+  .sch-d-date { margin: 0.25rem 0 0; color: var(--color-ink-muted); font-size: 0.875rem; }
+  .sch-d .cwf-banner { flex-wrap: nowrap; align-items: flex-start; gap: 0.75rem; }
+  .sch-d-facts { display: grid; margin: 0; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sch-d-facts > div { min-width: 0; padding: 0.75rem 1rem; }
+  .sch-d-facts > .is-wide { grid-column: 1 / -1; }
+  .sch-d-facts > div + div { border-top: 1px solid var(--color-line); }
+  .sch-d-facts > div:not(.is-wide) + div:not(.is-wide) { border-left: 1px solid var(--color-line); }
+  .sch-d-facts dt { color: var(--color-ink-muted); font-size: 0.8125rem; font-weight: 500; }
+  .sch-d-facts dd { margin: 0.125rem 0 0; color: var(--color-ink); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .sch-d-facts .sch-d-note { font-weight: 400; }
+  .sch-d-site > i { margin-right: 0.5rem; color: var(--jt-brand-text); }
+  .sch-d-time { margin-left: 0.25rem; color: var(--color-ink-muted); font-size: 0.875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .sch-d-facts .sch-d-clock { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .sch-d-facts .jt-badge { height: auto; min-height: 1.5rem; margin-top: 0.125rem; white-space: normal; }
+  @media (min-width: 576px) {
+    .sch-d-dialog { max-width: 27rem; }
+  }
+
+  /* ---------- popup tukar shift ---------- */
+  .sch-swap { display: grid; align-items: center; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+  .sch-side { min-width: 0; padding: 0.875rem; border: 1px solid var(--color-line); border-radius: var(--radius-ctl); background: var(--color-surface); }
+  .sch-now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-height: 2rem; margin-top: 0.5rem; color: var(--color-ink-muted); font-size: 0.8125rem; }
+  .sch-swap-ico { display: inline-grid; justify-self: center; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--jt-brand-solid); color: #fff; font-size: 1.125rem; line-height: 1; }
+  @media (min-width: 640px) {
+    .sch-swap { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  }
+  @media (max-width: 639.98px) {
+    .sch-swap-ico { transform: rotate(90deg); }
+  }
+  .sch-result { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .sch-result > .is-wide { grid-column: 1 / -1; }
+  .sch-result-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.25rem; color: var(--color-ink-muted); font-size: 0.875rem; }
+
+  /* ---------- popup lembur: baris mulai dan baris selesai, tanggal lebih lebar daripada jam ---------- */
+  .sch-span { display: grid; gap: 1rem 0.75rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .sch-span .jt-label { overflow-wrap: anywhere; }
+
+  /* ---------- popup penugasan site: ringkasan ---------- */
+  .sch-sum { display: flex; flex-wrap: wrap; gap: 0.375rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .sch-sum li { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+  .sch-sum li > i { flex: none; color: var(--jt-brand-text); }
+  .sch-sum .is-wide { flex: 1 1 100%; }
+  .sch-sum strong { color: var(--color-ink); font-weight: 600; }
 
   /* ---------- permukaan kalender ---------- */
   .sch-cal {
@@ -414,27 +542,4 @@
     background: var(--jt-brand-solid-hover) !important;
   }
   .sch-cal .fc .fc-expandToggleBtn-button:focus-visible { outline: 0 !important; box-shadow: 0 0 0 3px var(--jt-focus-ring) !important; }
-
-  /* kartu pilih teknisi di modal deploy (kelas selected-tech-card diatur skrip) */
-  .tech-check-item .form-check {
-    border-color: var(--color-line);
-    cursor: pointer;
-    user-select: none;
-    transition: border-color 0.15s var(--jt-ease-std), background-color 0.15s var(--jt-ease-std);
-  }
-  .tech-check-item .form-check:hover {
-    border-color: var(--jt-brand-edge) !important;
-    background-color: var(--jt-hover) !important;
-  }
-  .tech-check-item .form-check.selected-tech-card {
-    border-color: var(--jt-brand-solid) !important;
-    background-color: var(--jt-brand-soft) !important;
-  }
-  .selected-tech-badge {
-    border: 1px solid var(--color-line-strong) !important;
-    background-color: var(--color-surface) !important;
-    color: var(--color-ink) !important;
-    transition: border-color 0.15s var(--jt-ease-std);
-  }
-  .selected-tech-badge:hover { border-color: var(--color-ink-faint) !important; }
 }

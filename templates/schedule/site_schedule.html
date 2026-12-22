@@ -217,25 +217,27 @@
     </section>
 </div>
 
+{# Sebelas popup jadwal. Kerangka sama: judul, isi bergulir, tombol di kaki. Kelas cwf-, jt-, dan st-switch dipakai bersama halaman lain. #}
+
 <!-- Import Schedule Modal -->
-<div class="modal fade" id="importScheduleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+<div class="modal fade" id="importScheduleModal" tabindex="-1" aria-labelledby="importScheduleTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-upload"></i> Import Schedule</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="importScheduleTitle"><i class="bi bi-upload me-2" aria-hidden="true"></i>Import Schedule</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form action="{{ url_for('schedule.import_schedule', site_id=site.id) }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="modal-body">
-                    <p class="text-muted small">Upload an Excel file to import schedule assignments. Make sure you use the correct template.</p>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Excel File (.xlsx)</label>
-                        <input class="form-control" type="file" name="file" accept=".xlsx, .xls" required>
+                <div class="modal-body sch-modal-body">
+                    <p class="cwf-sec-sub">Upload an Excel file to import schedule assignments. Make sure you use the correct template.</p>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="importScheduleFile">Excel File (.xlsx)</label>
+                        <input class="form-control" type="file" name="file" id="importScheduleFile" accept=".xlsx, .xls" required>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Import</button>
                 </div>
             </form>
@@ -244,24 +246,24 @@
 </div>
 
 <!-- Import Absensi Modal -->
-<div class="modal fade" id="importAbsensiModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+<div class="modal fade" id="importAbsensiModal" tabindex="-1" aria-labelledby="importAbsensiTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-upload"></i> Import Data Absensi</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="importAbsensiTitle"><i class="bi bi-upload me-2" aria-hidden="true"></i>Import Data Absensi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form action="{{ url_for('schedule.import_absensi', site_id=site.id) }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="modal-body">
-                    <p class="text-muted small">Upload an Excel file to import attendance records (Clock In/Out). Make sure you use the correct template.</p>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Excel File (.xlsx)</label>
-                        <input class="form-control" type="file" name="file" accept=".xlsx, .xls" required>
+                <div class="modal-body sch-modal-body">
+                    <p class="cwf-sec-sub">Upload an Excel file to import attendance records (Clock In/Out). Make sure you use the correct template.</p>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="importAbsensiFile">Excel File (.xlsx)</label>
+                        <input class="form-control" type="file" name="file" id="importAbsensiFile" accept=".xlsx, .xls" required>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Import</button>
                 </div>
             </form>
@@ -270,16 +272,16 @@
 </div>
 
 <!-- Manage Shifts Modal -->
-<div class="modal fade" id="manageShiftsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="manageShiftsModal" tabindex="-1" aria-labelledby="manageShiftsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-gear"></i> Manage Shifts for {{ site.name }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="manageShiftsTitle"><i class="bi bi-gear me-2" aria-hidden="true"></i>Manage Shifts for {{ site.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body">
-                <div class="table-responsive mb-4">
-                    <table class="table table-hover align-middle">
+            <div class="modal-body sch-modal-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
                                 <th>Shift Name</th>
@@ -295,30 +297,30 @@
                         </tbody>
                     </table>
                 </div>
-                <hr>
-                <h6 class="fw-bold mb-3" id="shiftFormTitle">Add New Shift</h6>
-                <form id="addShiftForm">
+                <form id="addShiftForm" class="sch-blk">
+                    <h6 class="cwf-sub-title" id="shiftFormTitle">Add New Shift</h6>
                     <input type="hidden" id="editShiftId" value="">
-                    <div class="row g-3 align-items-center">
-                        <div class="col-md-3">
+                    <div class="cwf-grid">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="shiftName">Shift Name</label>
                             <input type="text" class="form-control" id="shiftName" placeholder="Shift Name (e.g., Libur)" required>
                         </div>
-                        <div class="col-md-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="isOffDay" onchange="toggleTimeInputs()">
-                                <label class="form-check-label small" for="isOffDay">Off Day / Libur</label>
-                            </div>
+                        <div class="form-check form-switch st-switch sch-switch-end">
+                            <input class="form-check-input" type="checkbox" role="switch" id="isOffDay" onchange="toggleTimeInputs()">
+                            <label class="form-check-label" for="isOffDay">Off Day / Libur</label>
                         </div>
-                        <div class="col-md-2 time-input">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="shiftStart">Start Time</label>
                             <input type="time" class="form-control" id="shiftStart" required>
                         </div>
-                        <div class="col-md-2 time-input">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="shiftEnd">End Time</label>
                             <input type="time" class="form-control" id="shiftEnd" required>
                         </div>
-                        <div class="col-md-2">
-                            <button type="submit" class="btn btn-primary w-100 mb-1" id="btnSubmitShift">Add</button>
-                            <button type="button" class="btn btn-light w-100 border d-none" id="btnCancelEdit" onclick="resetShiftForm()">Cancel</button>
-                        </div>
+                    </div>
+                    <div class="sch-blk-foot">
+                        <button type="button" class="btn btn-outline-secondary d-none" id="btnCancelEdit" onclick="resetShiftForm()">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="btnSubmitShift">Add</button>
                     </div>
                 </form>
                 <script>
@@ -336,30 +338,30 @@
 </div>
 
 <!-- Daily Schedule Modal -->
-<div class="modal fade" id="dailyScheduleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+<div class="modal fade" id="dailyScheduleModal" tabindex="-1" aria-labelledby="dailyScheduleTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-calendar-day"></i> Schedule for <span id="dailyScheduleDateDisplay"></span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="dailyScheduleTitle"><i class="bi bi-calendar-day me-2" aria-hidden="true"></i>Schedule for <span id="dailyScheduleDateDisplay"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body p-0">
                 <div id="dailyScheduleContent">
                     <!-- Events will be populated here -->
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="modal-footer sch-modal-foot">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn sch-btn-violet" onclick="openInputLemburModal(selectedDateStr)">
-                    <i class="bi bi-stopwatch me-1"></i> Input Lembur
+                    <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>Input Lembur
                 </button>
                 {% if is_kantor_pusat %}
-                <button type="button" class="btn btn-primary fw-bold" onclick="openDeployModalForDate(selectedDateStr)">
-                    <i class="bi bi-geo-alt-fill me-1"></i> Tugaskan ke Site
+                <button type="button" class="btn btn-primary" onclick="openDeployModalForDate(selectedDateStr)">
+                    <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>Tugaskan ke Site
                 </button>
                 {% else %}
                 <button type="button" class="btn btn-primary" id="btnOpenAssignModal">
-                    <i class="bi bi-plus-circle"></i> Add Schedule
+                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Add Schedule
                 </button>
                 {% endif %}
             </div>
@@ -368,67 +370,49 @@
 </div>
 
 <!-- Assign Shift Modal -->
-<div class="modal fade" id="assignShiftModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header bg-light border-bottom p-3 px-4">
-                <div class="d-flex align-items-center">
-                    <div class="rounded-circle p-2 bg-primary bg-opacity-10 text-primary me-3">
-                        <i class="bi bi-person-plus-fill fs-5"></i>
-                    </div>
-                    <div>
-                        <h5 class="modal-title fw-bold mb-0">Assign Shift ke Teknisi</h5>
-                        <div class="text-muted small">Pilih tanggal, shift, dan tambahkan teknisi yang ditugaskan</div>
-                    </div>
+<div class="modal fade" id="assignShiftModal" tabindex="-1" aria-labelledby="assignShiftTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="assignShiftTitle"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Assign Shift ke Teknisi</h5>
+                    <p class="cwf-sec-sub">Pilih tanggal, shift, dan tambahkan teknisi yang ditugaskan</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body p-4">
-                <form id="assignShiftForm">
+            <div class="modal-body">
+                <form id="assignShiftForm" class="sch-modal-body">
                     <input type="hidden" id="assignDate">
-                    
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">
-                                <i class="bi bi-calendar3 me-1 text-primary"></i> Tanggal Jadwal
-                            </label>
-                            <input type="text" class="form-control fw-bold bg-light" id="displayDate" disabled readonly>
+
+                    <div class="cwf-grid">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="displayDate">Tanggal Jadwal</label>
+                            <input type="text" class="form-control" id="displayDate" disabled readonly>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">
-                                <i class="bi bi-clock-history me-1 text-primary"></i> Pilihan Shift <span class="text-danger">*</span>
-                            </label>
-                            <select class="form-select fw-semibold" id="assignShiftId" required>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="assignShiftId">Pilihan Shift<span class="cwf-req" aria-hidden="true"> *</span></label>
+                            <select class="form-select" id="assignShiftId" required>
                                 <option value="">Loading shifts...</option>
                             </select>
                         </div>
-                    </div>
-
-                    <!-- Assign by Team (Optional) -->
-                    <div class="mb-3 p-3 bg-light bg-opacity-50 border rounded-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label text-muted small fw-bold mb-0">
-                                <i class="bi bi-people-fill me-1 text-primary"></i> Assign Berdasarkan Tim (Opsional)
-                            </label>
-                            <span class="text-muted" style="font-size: 0.75rem;">Otomatis memilih seluruh anggota tim</span>
+                        <div class="cwf-field cwf-span">
+                            <label class="jt-label" for="assignTeam">Assign Berdasarkan Tim (Opsional)</label>
+                            <select class="form-select" id="assignTeam" onchange="onAssignTeamChange()">
+                                <option value="">-- Pilih Tim (Opsional) --</option>
+                                {% for team in teams %}
+                                    <option value="{{ team.id }}">{{ team.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <p class="cwf-hint">Otomatis memilih seluruh anggota tim</p>
                         </div>
-                        <select class="form-select mt-1" id="assignTeam" onchange="onAssignTeamChange()">
-                            <option value="">-- Pilih Tim (Opsional) --</option>
-                            {% for team in teams %}
-                                <option value="{{ team.id }}">{{ team.name }}</option>
-                            {% endfor %}
-                        </select>
                     </div>
 
-                    <!-- Add Technician Section -->
-                    <div class="mb-2">
-                        <label class="form-label text-muted small fw-bold d-flex justify-content-between align-items-center mb-2">
-                            <span><i class="bi bi-person-check-fill me-1 text-primary"></i> Tambah Karyawan / Teknisi</span>
-                            <span class="badge bg-primary rounded-pill px-3 py-1" id="selectedTechCountBadge">0 Karyawan Dipilih</span>
-                        </label>
-                        
-                        <!-- Quick Add Dropdown + Button -->
-                        <div class="input-group mb-3 shadow-sm">
+                    <div class="cwf-field">
+                        <div class="sch-row-head">
+                            <label class="jt-label" for="quickAddTechSelect">Tambah Karyawan / Teknisi</label>
+                            <span class="jt-badge tone-brand" id="selectedTechCountBadge" role="status">0 Karyawan Dipilih</span>
+                        </div>
+                        <div class="st-member-add">
                             <select class="form-select" id="quickAddTechSelect">
                                 <option value="">-- Pilih Karyawan untuk Ditambahkan --</option>
                                 {% for tech in technicians %}
@@ -437,69 +421,50 @@
                                     </option>
                                 {% endfor %}
                             </select>
-                            <button type="button" class="btn btn-primary px-3 fw-bold" id="btnAddTechnician">
-                                <i class="bi bi-plus-lg me-1"></i> Tambah Karyawan
+                            <button type="button" class="btn btn-outline-primary" id="btnAddTechnician">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>Tambah<span class="sch-wide">Karyawan</span>
                             </button>
                         </div>
+                    </div>
 
-                        <!-- Selected Badges Container -->
-                        <div class="mb-3 p-3 bg-light rounded-3 border">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="small fw-bold text-secondary" style="font-size: 0.75rem;">
-                                    Daftar Karyawan Terpilih:
-                                </span>
-                                <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 fw-semibold" id="btnClearSelectedTech" style="font-size: 0.8rem;">
-                                    <i class="bi bi-trash3 me-1"></i> Hapus Semua Pilihan
-                                </button>
+                    <div class="sch-blk">
+                        <div class="sch-row-head">
+                            <h6 class="cwf-sub-title">Daftar Karyawan Terpilih</h6>
+                            <button type="button" class="btn btn-link btn-sm sch-link sch-link-bad" id="btnClearSelectedTech">
+                                <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Hapus Semua Pilihan
+                            </button>
+                        </div>
+                        <div id="selectedTechBadges" class="sch-chips"></div>
+                    </div>
+
+                    <div class="cwf-field">
+                        <div class="sch-pick-bar">
+                            <div class="jt-search">
+                                <i class="bi bi-search jt-search-icon" aria-hidden="true"></i>
+                                <input type="text" id="techSearchInput" class="form-control" placeholder="Cari nama atau NRP karyawan..." aria-label="Cari nama atau NRP karyawan">
                             </div>
-                            <div id="selectedTechBadges" class="d-flex flex-wrap gap-2" style="min-height: 38px;">
-                                <div class="text-muted small fst-italic py-1" id="noTechSelectedPlaceholder">
-                                    <i class="bi bi-info-circle me-1"></i> Belum ada karyawan yang ditambahkan. Pilih dari menu dropdown di atas atau centang dari daftar di bawah.
-                                </div>
+                            <div class="sch-pick-acts">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnSelectAllTech">Pilih Semua</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDeselectAllTech">Batalkan Semua</button>
                             </div>
                         </div>
-
-                        <!-- Searchable Technician Checklist Card -->
-                        <div class="border rounded-3 p-3 bg-white">
-                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
-                                <div class="input-group input-group-sm flex-grow-1" style="max-width: 320px;">
-                                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                                    <input type="text" id="techSearchInput" class="form-control border-start-0" placeholder="Cari nama atau NRP karyawan...">
-                                </div>
-                                <div class="d-flex gap-1">
-                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1" id="btnSelectAllTech" style="font-size: 0.75rem;">
-                                        <i class="bi bi-check-all me-1"></i> Pilih Semua
-                                    </button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1" id="btnDeselectAllTech" style="font-size: 0.75rem;">
-                                        <i class="bi bi-x-lg me-1"></i> Batalkan Semua
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="overflow-auto border rounded-2 p-2 bg-light bg-opacity-25" id="techChecklistContainer" style="max-height: 180px;">
-                                <div class="row g-2" id="techChecklistRow">
-                                    {% for tech in technicians %}
-                                    <div class="col-md-6 tech-check-item" data-id="{{ tech.id }}" data-name="{{ tech.name|lower }}" data-nrp="{{ (tech.nrp or '')|lower }}" data-team-id="{{ tech.team_id or '' }}">
-                                        <div class="form-check p-2 bg-white rounded border d-flex align-items-center h-100" id="techCard_{{ tech.id }}" onclick="toggleTechCheckItem({{ tech.id }})">
-                                            <input class="form-check-input ms-0 me-2 tech-checkbox" type="checkbox" value="{{ tech.id }}" id="techCheck_{{ tech.id }}" onclick="event.stopPropagation(); onTechCheckboxChanged({{ tech.id }});">
-                                            <label class="form-check-label text-dark w-100 mb-0 d-flex justify-content-between align-items-center" for="techCheck_{{ tech.id }}" style="cursor: pointer;">
-                                                <span class="fw-semibold text-truncate me-1" style="font-size: 0.85rem;">{{ tech.name }}</span>
-                                                {% if tech.nrp %}
-                                                <span class="badge bg-secondary bg-opacity-10 text-secondary border" style="font-size: 0.7rem;">{{ tech.nrp }}</span>
-                                                {% endif %}
-                                            </label>
-                                        </div>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
+                        <div class="sch-pick" id="techChecklistContainer" role="group" aria-label="Daftar karyawan">
+                            {% for tech in technicians %}
+                            <label class="sch-pick-item tech-check-item" id="techCard_{{ tech.id }}" data-id="{{ tech.id }}" data-name="{{ tech.name|lower }}" data-nrp="{{ (tech.nrp or '')|lower }}" data-team-id="{{ tech.team_id or '' }}">
+                                <input class="form-check-input tech-checkbox" type="checkbox" value="{{ tech.id }}" id="techCheck_{{ tech.id }}" onchange="onTechCheckboxChanged({{ tech.id }})">
+                                <span class="sch-pick-name">{{ tech.name }}</span>
+                                {% if tech.nrp %}<span class="sch-pick-nrp">{{ tech.nrp }}</span>{% endif %}
+                            </label>
+                            {% else %}
+                            <p class="sch-pick-none">Belum ada karyawan di site ini.</p>
+                            {% endfor %}
                         </div>
                     </div>
                 </form>
             </div>
-            <div class="modal-footer bg-light border-top p-3 px-4">
-                <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Batal</button>
-                <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="btnSaveAssignment">
+            <div class="modal-footer sch-modal-foot">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary" id="btnSaveAssignment">
                     <i class="bi bi-check-circle-fill me-1"></i> Simpan Penugasan
                 </button>
             </div>
@@ -508,18 +473,19 @@
 </div>
 
 <!-- Event Details Modal (for delete) -->
-<div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-sm">
+<div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-labelledby="eventDetailsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered sch-d-dialog">
         <div class="modal-content">
-            <div class="modal-header bg-light">
-                <h5 class="modal-title fw-bold"><i class="bi bi-info-circle me-2"></i> Assignment Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventDetailsTitle"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Assignment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body py-4">
-                <div id="eventDetailsContent" class="mb-4">
+            <div class="modal-body">
+                <div id="eventDetailsContent" class="sch-d">
                     <!-- Dynamic content will go here -->
                 </div>
-                <hr>
+            </div>
+            <div class="modal-footer sch-modal-foot">
                 <button type="button" class="btn btn-outline-danger w-100" id="btnDeleteAssignment">
                     <i class="bi bi-trash"></i> Delete Assignment
                 </button>
@@ -527,123 +493,94 @@
         </div>
     </div>
 </div>
+
 <!-- Modal Tukar / Pindah Shift -->
-<div class="modal fade" id="swapShiftModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="swapShiftModal" tabindex="-1" aria-labelledby="swapShiftTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-light">
-                <h5 class="modal-title fw-bold"><i class="bi bi-arrow-left-right text-primary me-2"></i>Tukar / Pindah Shift Teknisi</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h5 class="modal-title" id="swapShiftTitle"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Tukar / Pindah Shift Teknisi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="swapShiftForm">
-                <div class="modal-body p-4">
-                    <!-- Pilihan Tanggal & Mode -->
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Jadwal</label>
+            <form id="swapShiftForm" class="sch-modal-form">
+                <div class="modal-body sch-modal-body">
+                    <div class="cwf-grid">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="swapDate">Tanggal Jadwal</label>
                             <input type="date" class="form-control" id="swapDate" required onchange="loadDailyUsersForSwap()">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Jenis Perubahan</label>
-                            <div class="d-flex gap-2 pt-1">
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="swapType" id="typeSwap" value="swap" checked onchange="toggleSwapMode()">
-                                    <label class="form-check-label fw-bold" for="typeSwap">
-                                        <i class="bi bi-arrow-repeat text-primary me-1"></i> Tukar Shift (2 Orang)
-                                    </label>
-                                </div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="swapType" id="typeChange" value="change" onchange="toggleSwapMode()">
-                                    <label class="form-check-label fw-bold" for="typeChange">
-                                        <i class="bi bi-pencil-square text-success me-1"></i> Ubah Shift (1 Orang)
-                                    </label>
-                                </div>
+                        <fieldset class="cwf-field">
+                            <legend class="jt-label">Jenis Perubahan</legend>
+                            <div class="cwf-choice" style="--cols: 2">
+                                <label class="cwf-opt">
+                                    <input type="radio" name="swapType" id="typeSwap" value="swap" checked onchange="toggleSwapMode()">
+                                    <span>Tukar Shift (2 Orang)</span>
+                                </label>
+                                <label class="cwf-opt">
+                                    <input type="radio" name="swapType" id="typeChange" value="change" onchange="toggleSwapMode()">
+                                    <span>Ubah Shift (1 Orang)</span>
+                                </label>
                             </div>
-                        </div>
+                        </fieldset>
                     </div>
 
                     <!-- Mode 1: Tukar Shift (2 Orang) -->
-                    <div id="sectionSwapMode" class="border rounded-4 p-4 bg-light mb-3">
-                        <div class="d-flex align-items-center mb-3">
-                            <span class="badge bg-primary px-3 py-2 rounded-pill me-2"><i class="bi bi-arrow-left-right me-1"></i> Pertukaran Shift</span>
-                            <span class="text-muted small">Jadwal kedua karyawan pada tanggal ini akan otomatis saling bertukar.</span>
-                        </div>
-                        <div class="row g-3 align-items-center">
-                            <div class="col-md-5">
-                                <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
-                                    <label class="form-label text-muted small fw-bold mb-1">Karyawan 1</label>
-                                    <select class="form-select mb-2" id="swapUser1" onchange="updateSwapPreview()">
-                                        <option value="">-- Pilih Karyawan 1 --</option>
-                                    </select>
-                                    <div class="small p-2 bg-light rounded text-center" id="swapUser1ShiftInfo">
-                                        <span class="text-muted">Pilih karyawan untuk melihat jadwal</span>
-                                    </div>
-                                </div>
+                    <div id="sectionSwapMode" class="sch-blk">
+                        <p class="cwf-sec-sub">Jadwal kedua karyawan pada tanggal ini akan otomatis saling bertukar.</p>
+                        <div class="sch-swap">
+                            <div class="sch-side">
+                                <label class="jt-label" for="swapUser1">Karyawan 1</label>
+                                <select class="form-select" id="swapUser1" onchange="updateSwapPreview()">
+                                    <option value="">-- Pilih Karyawan 1 --</option>
+                                </select>
+                                <div class="sch-now" id="swapUser1ShiftInfo">Pilih karyawan untuk melihat jadwal</div>
                             </div>
-                            <div class="col-md-2 text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-circle shadow-sm" style="width: 48px; height: 48px;">
-                                    <i class="bi bi-arrow-left-right fs-4"></i>
-                                </div>
-                            </div>
-                            <div class="col-md-5">
-                                <div class="p-3 bg-white rounded-3 border shadow-sm h-100">
-                                    <label class="form-label text-muted small fw-bold mb-1">Karyawan 2</label>
-                                    <select class="form-select mb-2" id="swapUser2" onchange="updateSwapPreview()">
-                                        <option value="">-- Pilih Karyawan 2 --</option>
-                                    </select>
-                                    <div class="small p-2 bg-light rounded text-center" id="swapUser2ShiftInfo">
-                                        <span class="text-muted">Pilih karyawan untuk melihat jadwal</span>
-                                    </div>
-                                </div>
+                            <span class="sch-swap-ico" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
+                            <div class="sch-side">
+                                <label class="jt-label" for="swapUser2">Karyawan 2</label>
+                                <select class="form-select" id="swapUser2" onchange="updateSwapPreview()">
+                                    <option value="">-- Pilih Karyawan 2 --</option>
+                                </select>
+                                <div class="sch-now" id="swapUser2ShiftInfo">Pilih karyawan untuk melihat jadwal</div>
                             </div>
                         </div>
-
-                        <!-- Visual Preview Hasil Tukar -->
-                        <div class="mt-3 p-3 rounded-3 bg-white border border-primary border-opacity-25 d-none" id="swapVisualPreview">
-                            <div class="small fw-bold text-primary mb-2"><i class="bi bi-info-circle me-1"></i> Hasil Pertukaran:</div>
-                            <div class="row g-2 text-center small" id="swapVisualContent">
+                        <div class="d-none" id="swapVisualPreview" role="status">
+                            <h6 class="cwf-sub-title">Hasil Pertukaran</h6>
+                            <div class="sch-result" id="swapVisualContent">
                                 <!-- Dynamic Preview -->
                             </div>
                         </div>
                     </div>
 
                     <!-- Mode 2: Ubah Shift (1 Orang) -->
-                    <div id="sectionChangeMode" class="border rounded-4 p-4 bg-light mb-3 d-none">
-                        <div class="d-flex align-items-center mb-3">
-                            <span class="badge bg-success px-3 py-2 rounded-pill me-2"><i class="bi bi-pencil-square me-1"></i> Ubah Jadwal Shift</span>
-                            <span class="text-muted small">Pindahkan shift karyawan ke shift lain pada tanggal tersebut.</span>
-                        </div>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-bold">Karyawan</label>
+                    <div id="sectionChangeMode" class="sch-blk d-none">
+                        <p class="cwf-sec-sub">Pindahkan shift karyawan ke shift lain pada tanggal tersebut.</p>
+                        <div class="cwf-grid">
+                            <div class="cwf-field">
+                                <label class="jt-label" for="changeUser">Karyawan</label>
                                 <select class="form-select" id="changeUser" onchange="updateChangeCurrentShift()">
                                     <option value="">-- Pilih Karyawan --</option>
                                 </select>
-                                <div class="small mt-2 p-2 bg-white rounded border" id="changeUserShiftInfo">
-                                    <span class="text-muted">Jadwal saat ini: -</span>
-                                </div>
+                                <p class="cwf-hint" id="changeUserShiftInfo">Jadwal saat ini: -</p>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-bold">Ganti Menjadi Shift</label>
+                            <div class="cwf-field">
+                                <label class="jt-label" for="changeTargetShift">Ganti Menjadi Shift</label>
                                 <select class="form-select" id="changeTargetShift">
                                     <option value="">-- Pilih Shift Baru --</option>
                                 </select>
-                                <div class="small text-muted mt-2">
-                                    <i class="bi bi-info-circle me-1"></i> Shift karyawan pada hari ini akan diperbarui ke shift pilihan di atas.
-                                </div>
+                                <p class="cwf-hint">Shift karyawan pada hari ini akan diperbarui ke shift pilihan di atas.</p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Catatan / Alasan Opsional -->
-                    <div class="mb-0">
-                        <label class="form-label text-muted small fw-bold">Catatan / Keterangan (Opsional)</label>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="swapNotes">Catatan / Keterangan (Opsional)</label>
                         <input type="text" class="form-control" id="swapNotes" placeholder="Contoh: Tukar shift karena keperluan mendesak...">
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary px-4 fw-bold" id="btnSubmitSwap">
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitSwap">
                         <i class="bi bi-check-circle-fill me-1"></i> Simpan Perubahan Shift
                     </button>
                 </div>
@@ -653,18 +590,18 @@
 </div>
 
 <!-- Input Cuti Modal -->
-<div class="modal fade" id="inputCutiModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="inputCutiModal" tabindex="-1" aria-labelledby="inputCutiTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-calendar-plus text-warning me-2"></i>Input Jadwal Cuti Karyawan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="inputCutiTitle"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Input Jadwal Cuti Karyawan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="inputCutiForm">
-                <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Karyawan</label>
+            <form id="inputCutiForm" class="sch-modal-form">
+                <div class="modal-body sch-modal-body">
+                    <div class="cwf-grid">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="cutiUserId">Karyawan</label>
                             <select class="form-select" id="cutiUserId" required onchange="onCutiUserOrDateChange()">
                                 <option value="">-- Pilih Karyawan --</option>
                                 {% for tech in technicians %}
@@ -672,8 +609,8 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Jenis Cuti</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="cutiType">Jenis Cuti</label>
                             <select class="form-select" id="cutiType" required>
                                 <option value="Cuti Tahunan">Cuti Tahunan</option>
                                 <option value="Cuti Sakit">Cuti Sakit</option>
@@ -682,75 +619,57 @@
                                 <option value="Izin Tidak Masuk">Izin Tidak Masuk</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Mulai Cuti</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="cutiStartDate">Tanggal Mulai Cuti</label>
                             <input type="date" class="form-control" id="cutiStartDate" required onchange="onCutiDateChange()">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Selesai Cuti</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="cutiEndDate">Tanggal Selesai Cuti</label>
                             <input type="date" class="form-control" id="cutiEndDate" required>
                         </div>
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold">Keterangan / Alasan</label>
+                        <div class="cwf-field cwf-span">
+                            <label class="jt-label" for="cutiReason">Keterangan / Alasan</label>
                             <textarea class="form-control" id="cutiReason" rows="2" placeholder="Catatan atau alasan cuti (opsional)..."></textarea>
                         </div>
-                        
-                        <!-- Checkbox Butuh Pengganti -->
-                        <div class="col-12 mt-4">
-                            <div class="p-3 bg-light rounded-4 border">
-                                <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="cutiNeedsReplacement" onchange="toggleReplacementSection()" style="width: 2.5em; height: 1.25em;">
-                                    <label class="form-check-label fw-bold text-dark fs-6" for="cutiNeedsReplacement">
-                                        Butuh Pengganti?
-                                    </label>
-                                    <div class="text-muted small mt-1">
-                                        Jika dicentang, sistem akan otomatis menampilkan teknisi yang sedang <b>Off Day / Libur</b> maupun dari <b>shift lainnya</b> pada hari tersebut.
-                                    </div>
-                                </div>
-                            </div>
+                    </div>
+
+                    <div class="sch-blk">
+                        <div class="form-check form-switch st-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="cutiNeedsReplacement" onchange="toggleReplacementSection()" aria-describedby="cutiNeedsReplacementHint">
+                            <label class="form-check-label" for="cutiNeedsReplacement">Butuh Pengganti?</label>
                         </div>
+                        <p class="cwf-sec-sub" id="cutiNeedsReplacementHint">Jika dicentang, sistem akan otomatis menampilkan teknisi yang sedang <b>Off Day / Libur</b> maupun dari <b>shift lainnya</b> pada hari tersebut.</p>
 
                         <!-- Bagian Pilih Pengganti yang Otomatis Muncul -->
-                        <div class="col-12 d-none" id="replacementSection">
-                            <div class="p-3 rounded-4 sch-box-ok">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <label class="form-label small fw-bold sch-t-ok mb-0">
-                                        <i class="bi bi-people-fill me-1"></i> Teknisi Pengganti (Off Day / Dari Shift Lainnya)
-                                    </label>
-                                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 sch-t-ok fw-bold" onclick="onCutiUserOrDateChange()">
-                                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Daftar
+                        <div class="sch-sub d-none" id="replacementSection">
+                            <div class="cwf-field">
+                                <div class="sch-row-head">
+                                    <label class="jt-label" for="cutiReplacementUserId">Teknisi Pengganti (Off Day / Dari Shift Lainnya)</label>
+                                    <button type="button" class="btn btn-link btn-sm sch-link" onclick="onCutiUserOrDateChange()">
+                                        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh Daftar
                                     </button>
                                 </div>
-                                <div id="replacementLoadingIndicator" class="text-muted small py-2 d-none">
-                                    <div class="spinner-border spinner-border-sm text-success me-2" role="status"></div>
-                                    Memeriksa jadwal teknisi (Off Day & Shift Lainnya)...
+                                <div id="replacementLoadingIndicator" class="cwf-hint d-none" role="status">
+                                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Memeriksa jadwal teknisi (Off Day &amp; Shift Lainnya)...
                                 </div>
                                 <select class="form-select" id="cutiReplacementUserId">
                                     <option value="">-- Pilih Karyawan Pengganti (Atau Biarkan Kosong Untuk Dipilih Nanti) --</option>
                                 </select>
-                                <div class="small text-muted mt-2" id="replacementFeedbackText">
-                                    <i class="bi bi-info-circle me-1"></i> Teknisi dapat dipilih dari yang sedang Off Day ataupun dari shift lainnya.
+                                <p class="cwf-hint" id="replacementFeedbackText">Teknisi dapat dipilih dari yang sedang Off Day ataupun dari shift lainnya.</p>
+                            </div>
+                            <div>
+                                <div class="form-check form-switch st-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="cutiIsShiftSwap" aria-describedby="cutiIsShiftSwapHint">
+                                    <label class="form-check-label" for="cutiIsShiftSwap">Pindah Shift? (Tukar Shift / Bukan Lembur)</label>
                                 </div>
-                                
-                                <!-- Opsi Pindah Shift / Tukar Shift -->
-                                <div class="mt-3 p-3 bg-white rounded-3 border">
-                                    <div class="form-check form-switch mb-0">
-                                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="cutiIsShiftSwap" style="width: 2.4em; height: 1.2em;">
-                                        <label class="form-check-label fw-bold text-dark" for="cutiIsShiftSwap">
-                                            <i class="bi bi-arrow-left-right text-primary me-1"></i> Pindah Shift? (Tukar Shift / Bukan Lembur)
-                                        </label>
-                                        <div class="text-muted small mt-1">
-                                            Jika dicentang, shift asal teknisi pengganti akan <b>dipindahkan langsung</b> ke shift yang ditinggalkan oleh karyawan cuti (bukan lembur rangkap dua shift).
-                                        </div>
-                                    </div>
-                                </div>
+                                <p class="cwf-sec-sub" id="cutiIsShiftSwapHint">Jika dicentang, shift asal teknisi pengganti akan <b>dipindahkan langsung</b> ke shift yang ditinggalkan oleh karyawan cuti (bukan lembur rangkap dua shift).</p>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4" id="btnSubmitCuti">
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitCuti">
                         <i class="bi bi-check-circle-fill me-1"></i> Simpan Jadwal Cuti
                     </button>
                 </div>
@@ -760,48 +679,40 @@
 </div>
 
 <!-- Modal Assign / Ganti Pengganti dari Monitoring -->
-<div class="modal fade" id="assignReplacementModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+<div class="modal fade" id="assignReplacementModal" tabindex="-1" aria-labelledby="assignReplacementTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-person-check text-primary me-2"></i>Pilih Teknisi Pengganti</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="assignReplacementTitle"><i class="bi bi-person-check me-2" aria-hidden="true"></i>Pilih Teknisi Pengganti</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <form id="assignReplacementForm">
                 <input type="hidden" id="modalAssignLeaveId">
-                <div class="modal-body p-4">
-                    <div class="p-3 bg-light rounded-3 mb-3">
-                        <div class="small text-muted mb-1">Karyawan Cuti</div>
-                        <div class="fw-bold fs-6 text-dark" id="modalAssignUserName">-</div>
-                        <div class="small text-muted mt-2 mb-1">Tanggal & Shift Asli</div>
-                        <div class="fw-bold text-primary" id="modalAssignDateAndShift">-</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold">Teknisi Pengganti (Off Day / Dari Shift Lainnya)</label>
-                        <div id="modalAssignLoading" class="text-muted small py-2 d-none">
-                            <div class="spinner-border spinner-border-sm text-primary me-1"></div> Mencari teknisi...
+                <div class="modal-body sch-modal-body">
+                    <dl class="sch-d-facts">
+                        <div class="is-wide"><dt>Karyawan Cuti</dt><dd id="modalAssignUserName">-</dd></div>
+                        <div class="is-wide"><dt>Tanggal &amp; Shift Asli</dt><dd id="modalAssignDateAndShift">-</dd></div>
+                    </dl>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="modalAssignReplacementUserId">Teknisi Pengganti (Off Day / Dari Shift Lainnya)</label>
+                        <div id="modalAssignLoading" class="cwf-hint d-none" role="status">
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Mencari teknisi...
                         </div>
                         <select class="form-select" id="modalAssignReplacementUserId" required>
                             <option value="">-- Pilih Teknisi Pengganti --</option>
                         </select>
                     </div>
-                    
-                    <!-- Switch Pindah Shift di Modal Assign -->
-                    <div class="p-3 bg-light rounded-3 border mb-3">
-                        <div class="form-check form-switch mb-0">
-                            <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="modalAssignIsShiftSwap" style="width: 2.4em; height: 1.2em;">
-                            <label class="form-check-label fw-bold text-dark" for="modalAssignIsShiftSwap">
-                                <i class="bi bi-arrow-left-right text-primary me-1"></i> Pindah Shift? (Tukar Shift / Bukan Lembur)
-                            </label>
-                            <div class="text-muted small mt-1">
-                                Jika dicentang, jadwal shift pengganti akan dialihkan ke shift ini (tidak dihitung rangkap lembur).
-                            </div>
+                    <div class="sch-blk">
+                        <div class="form-check form-switch st-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="modalAssignIsShiftSwap" aria-describedby="modalAssignIsShiftSwapHint">
+                            <label class="form-check-label" for="modalAssignIsShiftSwap">Pindah Shift? (Tukar Shift / Bukan Lembur)</label>
                         </div>
+                        <p class="cwf-sec-sub" id="modalAssignIsShiftSwapHint">Jika dicentang, jadwal shift pengganti akan dialihkan ke shift ini (tidak dihitung rangkap lembur).</p>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
-                    <button type="submit" class="btn btn-primary px-4" id="btnSubmitAssignReplacement">
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitAssignReplacement">
                         <i class="bi bi-check-lg me-1"></i> Tugaskan Pengganti
                     </button>
                 </div>
@@ -811,69 +722,60 @@
 </div>
 
 <!-- Modal Form Input Jadwal Lembur -->
-<div class="modal fade" id="inputLemburModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="inputLemburModal" tabindex="-1" aria-labelledby="inputLemburTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-light">
-                <h5 class="modal-title fw-bold">
-                    <i class="bi bi-stopwatch sch-ico-violet me-2"></i>Form Input Jadwal Lembur
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h5 class="modal-title" id="inputLemburTitle"><i class="bi bi-stopwatch sch-ico-violet me-2" aria-hidden="true"></i>Form Input Jadwal Lembur</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="inputLemburForm">
-                <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-12">
-                            <label class="form-label text-muted small fw-bold">Teknisi</label>
-                            <select class="form-select" id="lemburUserId" required>
-                                <option value="">-- Pilih Teknisi Yang Lembur --</option>
-                                {% for tech in technicians %}
-                                    <option value="{{ tech.id }}">{{ tech.name }} ({{ tech.nrp or '-' }})</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Mulai Lembur</label>
+            <form id="inputLemburForm" class="sch-modal-form">
+                <div class="modal-body sch-modal-body">
+                    <div class="cwf-field">
+                        <label class="jt-label" for="lemburUserId">Teknisi</label>
+                        <select class="form-select" id="lemburUserId" required>
+                            <option value="">-- Pilih Teknisi Yang Lembur --</option>
+                            {% for tech in technicians %}
+                                <option value="{{ tech.id }}">{{ tech.name }} ({{ tech.nrp or '-' }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sch-span">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="lemburStartDate">Tanggal Mulai Lembur</label>
                             <input type="date" class="form-control" id="lemburStartDate" required onchange="onLemburDateOrTimeChange()">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Jam Mulai Lembur</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="lemburStartTime">Jam Mulai Lembur</label>
                             <input type="time" class="form-control" id="lemburStartTime" value="17:00" required onchange="onLemburDateOrTimeChange()">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Selesai Lembur</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="lemburEndDate">Tanggal Selesai Lembur</label>
                             <input type="date" class="form-control" id="lemburEndDate" required onchange="onLemburDateOrTimeChange()">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Jam Selesai Lembur</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="lemburEndTime">Jam Selesai Lembur</label>
                             <input type="time" class="form-control" id="lemburEndTime" value="21:00" required onchange="onLemburDateOrTimeChange()">
                         </div>
-
-                        <!-- Live Duration Preview Badge -->
-                        <div class="col-12">
-                            <div class="sch-dur" id="lemburDurationBox" data-state="ok">
-                                <div class="sch-dur-main">
-                                    <i class="bi bi-clock-history sch-dur-ico" aria-hidden="true"></i>
-                                    <div>
-                                        <div class="sch-dur-label">Estimasi Durasi Kerja Lembur</div>
-                                        <div class="sch-dur-val" id="lemburDurationPreview" role="status">4.0 Jam</div>
-                                    </div>
-                                </div>
-                                <span class="badge rounded-pill px-3 py-2 sch-b-violet-solid" id="lemburValidationBadge">
-                                    <i class="bi bi-check-circle me-1"></i> Valid
-                                </span>
+                    </div>
+                    <div class="sch-dur" id="lemburDurationBox" data-state="ok">
+                        <div class="sch-dur-main">
+                            <i class="bi bi-clock-history sch-dur-ico" aria-hidden="true"></i>
+                            <div>
+                                <div class="sch-dur-label">Estimasi Durasi Kerja Lembur</div>
+                                <div class="sch-dur-val" id="lemburDurationPreview" role="status">4.0 Jam</div>
                             </div>
                         </div>
-
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold">Keterangan / Alasan Lembur (Opsional)</label>
-                            <textarea class="form-control" id="lemburReason" rows="2" placeholder="Contoh: Pekerjaan perbaikan mendesak chiller, pemeliharaan genset..."></textarea>
-                        </div>
+                        <span class="jt-badge tone-violet" id="lemburValidationBadge"><i class="bi bi-check-circle" aria-hidden="true"></i>Valid</span>
+                    </div>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="lemburReason">Keterangan / Alasan Lembur (Opsional)</label>
+                        <textarea class="form-control" id="lemburReason" rows="2" placeholder="Contoh: Pekerjaan perbaikan mendesak chiller, pemeliharaan genset..."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn sch-btn-violet px-4" id="btnSubmitLembur">
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn sch-btn-violet" id="btnSubmitLembur">
                         <i class="bi bi-check-circle-fill me-1"></i> Simpan Jadwal Lembur
                     </button>
                 </div>
@@ -883,72 +785,64 @@
 </div>
 
 <!-- Modal Deploy Teknisi Kantor Pusat ke Site -->
-<div class="modal fade" id="deployTechModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="deployTechModal" tabindex="-1" aria-labelledby="deployTechTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="bi bi-geo-alt-fill text-primary me-2"></i>Pemetaan Penugasan Teknisi ke Site</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="deployTechTitle"><i class="bi bi-geo-alt-fill me-2" aria-hidden="true"></i>Pemetaan Penugasan Teknisi ke Site</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <form id="deployTechForm">
+            <form id="deployTechForm" class="sch-modal-form">
                 <input type="hidden" id="deployReplaceSite" value="false">
-                <div class="modal-body p-4">
-                    <div class="alert alert-primary bg-primary-subtle text-primary border-primary rounded-4 mb-4">
-                        <i class="bi bi-info-circle-fill me-2"></i>
-                        <strong>Pemetaan Penugasan:</strong> Memetakan teknisi Kantor Pusat ke site tujuan pada tanggal yang ditentukan (hanya pemetaan, tanpa pengaturan shift).
+                <div class="modal-body sch-modal-body">
+                    <p class="cwf-sec-sub">Memetakan teknisi Kantor Pusat ke site tujuan pada tanggal yang ditentukan (hanya pemetaan, tanpa pengaturan shift).</p>
+
+                    <div class="cwf-field">
+                        <div class="sch-row-head">
+                            <label class="jt-label" for="deployTechSearchInput">Pilih Teknisi Kantor Pusat</label>
+                            <span class="jt-badge tone-brand" role="status"><span id="deploySelectedCount">0</span> teknisi dipilih</span>
+                        </div>
+                        <div class="jt-search">
+                            <i class="bi bi-search jt-search-icon" aria-hidden="true"></i>
+                            <input type="text" id="deployTechSearchInput" class="form-control" placeholder="Ketik untuk mencari nama atau NRP teknisi..." oninput="filterDeployTechList()" autocomplete="off">
+                            <button type="button" class="jt-search-clear" onclick="resetDeployTechFilter()" title="Hapus pencarian" aria-label="Hapus pencarian teknisi"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        </div>
+                        <div id="deployTechLoading" class="sch-loading">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Memuat teknisi...
+                        </div>
+                        <div id="deployTechList" class="sch-pick d-none" role="group" aria-label="Daftar teknisi Kantor Pusat">
+                            <!-- Tech checkboxes will be loaded here -->
+                        </div>
+                        <div class="sch-row-head sch-pick-foot">
+                            <span class="cwf-sec-sub" id="deployTechCountLabel">Klik nama untuk memilih.</span>
+                            <div class="sch-pick-acts">
+                                <button type="button" class="btn btn-link btn-sm sch-link" onclick="selectAllDeployTech()">Pilih Semua (Tampil)</button>
+                                <button type="button" class="btn btn-link btn-sm sch-link sch-link-bad" onclick="deselectAllDeployTech()">Hapus Semua</button>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label text-muted small fw-bold mb-0">Pilih Teknisi Kantor Pusat</label>
-                                <span class="small text-muted"><span id="deploySelectedCount" class="fw-bold text-primary">0</span> teknisi dipilih</span>
-                            </div>
-                            <!-- Live Filter / Search Input Teknisi -->
-                            <div class="input-group input-group-sm mb-2">
-                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                                <input type="text" id="deployTechSearchInput" class="form-control border-start-0" placeholder="Ketik untuk mencari nama atau NRP teknisi..." oninput="filterDeployTechList()" autocomplete="off">
-                                <button type="button" class="btn btn-outline-secondary" onclick="resetDeployTechFilter()" title="Hapus pencarian">
-                                    <i class="bi bi-x-lg"></i>
-                                </button>
-                            </div>
-                            {# impeccable-disable-next-line cramped-padding: Claude 2026-12-02, false positive: padding comes from Bootstrap p-3 in legacy.css, which the static scan cannot load #}
-                            <div class="border rounded-4 p-3" style="max-height: 200px; overflow-y: auto; background-color: #f8fafc;">
-                                <div id="deployTechLoading" class="text-center text-muted py-3">
-                                    <div class="spinner-border spinner-border-sm text-info me-2" role="status"></div>
-                                    Memuat teknisi...
-                                </div>
-                                <div id="deployTechList" class="d-none">
-                                    <!-- Tech checkboxes will be loaded here -->
-                                </div>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center small text-muted mt-2">
-                                <span id="deployTechCountLabel"><i class="bi bi-check-all me-1"></i> Klik nama untuk memilih.</span>
-                                <div>
-                                    <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 me-2" onclick="selectAllDeployTech()">Pilih Semua (Tampil)</button>
-                                    <button type="button" class="btn btn-sm btn-link text-decoration-none text-danger p-0" onclick="deselectAllDeployTech()">Hapus Semua</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Mulai</label>
+                    <div class="cwf-grid">
+                        <div class="cwf-field">
+                            <label class="jt-label" for="deployStartDate">Tanggal Mulai</label>
                             <input type="date" class="form-control" id="deployStartDate" required>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold">Tanggal Selesai</label>
+                        <div class="cwf-field">
+                            <label class="jt-label" for="deployEndDate">Tanggal Selesai</label>
                             <input type="date" class="form-control" id="deployEndDate" required>
                         </div>
+                    </div>
 
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold">Site Tujuan</label>
-                            <!-- Live Filter / Search Input Site Tujuan -->
-                            <div class="input-group input-group-sm mb-2">
-                                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                                <input type="text" id="deploySiteSearchInput" class="form-control border-start-0" list="deploySiteDatalist" placeholder="Ketik untuk mencari nama site / kode project..." oninput="onDeploySiteSearchInput()" autocomplete="off">
-                                <button type="button" class="btn btn-outline-secondary" onclick="resetDeploySiteFilter()" title="Hapus pencarian">
-                                    <i class="bi bi-x-lg"></i>
-                                </button>
+                    <div class="cwf-field">
+                        <div class="sch-row-head">
+                            <label class="jt-label" for="deploySiteId">Site Tujuan</label>
+                            <span id="siteFilterMatchCount" class="cwf-sec-sub" role="status"></span>
+                        </div>
+                        <div class="sch-stack">
+                            <div class="jt-search">
+                                <i class="bi bi-search jt-search-icon" aria-hidden="true"></i>
+                                <input type="text" id="deploySiteSearchInput" class="form-control" list="deploySiteDatalist" placeholder="Ketik untuk mencari nama site / kode project..." oninput="onDeploySiteSearchInput()" autocomplete="off" aria-label="Cari site tujuan">
+                                <button type="button" class="jt-search-clear" onclick="resetDeploySiteFilter()" title="Hapus pencarian" aria-label="Hapus pencarian site"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </div>
                             <datalist id="deploySiteDatalist">
                                 {% for s in all_sites %}
@@ -961,36 +855,24 @@
                                 <option value="{{ s.id }}" data-search="{{ s.name|lower }} {{ (s.project_code or '')|lower }}">{{ s.name }} ({{ s.project_code or '-' }})</option>
                                 {% endfor %}
                             </select>
-                            <div class="small text-muted mt-1 d-flex justify-content-between align-items-center">
-                                <span><i class="bi bi-geo-alt me-1"></i>Teknisi akan dipetakan bertugas di site ini pada kalender Schedule Plan</span>
-                                <span id="siteFilterMatchCount" class="text-primary fw-bold" style="font-size: 0.75rem;"></span>
-                            </div>
                         </div>
+                        <p class="cwf-hint">Teknisi akan dipetakan bertugas di site ini pada kalender Schedule Plan</p>
+                    </div>
 
-                        <div class="col-12">
-                            <label class="form-label text-muted small fw-bold">Catatan / Keterangan Penugasan (Opsional)</label>
-                            <textarea class="form-control" id="deployNotes" rows="2" placeholder="Contoh: Bantuan troubleshooting chiller, overhaul trafo, instalasi panel..." oninput="updateDeploySummary()"></textarea>
-                            <div class="small text-muted mt-1">
-                                <i class="bi bi-info-circle me-1"></i>Catatan ini akan tampil pada kartu Jadwal Hari Ini
-                            </div>
-                        </div>
+                    <div class="cwf-field">
+                        <label class="jt-label" for="deployNotes">Catatan / Keterangan Penugasan (Opsional)</label>
+                        <textarea class="form-control" id="deployNotes" rows="2" placeholder="Contoh: Bantuan troubleshooting chiller, overhaul trafo, instalasi panel..." oninput="updateDeploySummary()"></textarea>
+                        <p class="cwf-hint">Catatan ini akan tampil pada kartu Jadwal Hari Ini</p>
+                    </div>
 
-                        <div class="col-12 mt-3">
-                            <div class="p-3 bg-light rounded-4 border">
-                                <div class="d-flex align-items-center mb-2">
-                                    <i class="bi bi-calendar-check text-primary me-2"></i>
-                                    <span class="fw-bold text-dark">Ringkasan Penugasan</span>
-                                </div>
-                                <div class="small text-muted" id="deploySummary">
-                                    Pilih teknisi dan rentang tanggal untuk melihat ringkasan.
-                                </div>
-                            </div>
-                        </div>
+                    <div class="sch-blk">
+                        <h6 class="cwf-sub-title">Ringkasan Penugasan</h6>
+                        <div class="cwf-sec-sub" id="deploySummary" role="status">Pilih teknisi dan rentang tanggal untuk melihat ringkasan.</div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary text-white fw-bold px-4" id="btnSubmitDeploy">
+                <div class="modal-footer sch-modal-foot">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitDeploy">
                         <i class="bi bi-check2-circle me-1"></i> Simpan Penugasan
                     </button>
                 </div>
@@ -1048,9 +930,7 @@
         if (badgesContainer) {
             if (selectedAssignTechIds.size === 0) {
                 badgesContainer.innerHTML = `
-                    <div class="text-muted small fst-italic py-1" id="noTechSelectedPlaceholder">
-                        <i class="bi bi-info-circle me-1"></i> Belum ada karyawan yang ditambahkan. Pilih dari menu dropdown di atas atau centang dari daftar di bawah.
-                    </div>
+                    <p class="cwf-sec-sub" id="noTechSelectedPlaceholder">Belum ada karyawan yang ditambahkan. Pilih dari menu dropdown di atas atau centang dari daftar di bawah.</p>
                 `;
             } else {
                 let html = '';
@@ -1058,11 +938,9 @@
                     const tech = allTechsList.find(t => t.id === id);
                     if (tech) {
                         html += `
-                            <span class="selected-tech-badge badge d-inline-flex align-items-center gap-2 py-2 px-3 rounded-pill" style="font-size: 0.85rem;">
-                                <i class="bi bi-person-check-fill text-primary"></i>
-                                <span class="fw-semibold text-dark">${tech.name}</span>
-                                ${tech.nrp ? `<span class="text-muted small" style="font-size: 0.75rem;">(${tech.nrp})</span>` : ''}
-                                <button type="button" class="btn-close ms-1" style="font-size: 0.65rem;" onclick="removeSelectedTech(${tech.id})" title="Hapus"></button>
+                            <span class="sch-chip">
+                                <span>${escHtml(tech.name)}${tech.nrp ? ` <small>(${escHtml(tech.nrp)})</small>` : ''}</span>
+                                <button type="button" class="sch-chip-x" onclick="removeSelectedTech(${tech.id})" title="Hapus" aria-label="Hapus ${escHtml(tech.name)}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </span>
                         `;
                     }
@@ -1079,11 +957,7 @@
                 const isSelected = selectedAssignTechIds.has(tech.id);
                 cb.checked = isSelected;
                 if (card) {
-                    if (isSelected) {
-                        card.classList.add('selected-tech-card');
-                    } else {
-                        card.classList.remove('selected-tech-card');
-                    }
+                    card.classList.toggle('is-on', isSelected);
                 }
             }
         });
@@ -1098,17 +972,6 @@
     window.removeSelectedTech = function(techId) {
         if (!techId) return;
         selectedAssignTechIds.delete(parseInt(techId));
-        updateTechUIState();
-    };
-
-    window.toggleTechCheckItem = function(techId) {
-        if (!techId) return;
-        const id = parseInt(techId);
-        if (selectedAssignTechIds.has(id)) {
-            selectedAssignTechIds.delete(id);
-        } else {
-            selectedAssignTechIds.add(id);
-        }
         updateTechUIState();
     };
 
@@ -2164,23 +2027,23 @@
             if(s.is_off_day) {
                 tbody.innerHTML += `
                     <tr>
-                        <td class="fw-bold text-secondary"><i class="bi bi-calendar-x me-1"></i> ${s.name}</td>
-                        <td colspan="2" class="text-muted fst-italic">Off Day / Libur</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editShift(${s.id})"><i class="bi bi-pencil"></i></button>
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteShift(${s.id})"><i class="bi bi-trash"></i></button>
+                        <td class="sch-name" data-label="Shift Name">${escHtml(s.name)}</td>
+                        <td colspan="2" data-label=""><span class="jt-badge tone-mute">Off Day / Libur</span></td>
+                        <td class="text-end" data-label="Actions">
+                            <button type="button" class="icon-btn is-brand" onclick="editShift(${s.id})" title="Edit" aria-label="Edit ${escHtml(s.name)}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                            <button type="button" class="icon-btn is-danger" onclick="deleteShift(${s.id})" title="Delete" aria-label="Delete ${escHtml(s.name)}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                         </td>
                     </tr>
                 `;
             } else {
                 tbody.innerHTML += `
                     <tr>
-                        <td class="fw-bold">${s.name}</td>
-                        <td>${s.start_time}</td>
-                        <td>${s.end_time}</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-outline-primary me-1" onclick="editShift(${s.id})"><i class="bi bi-pencil"></i></button>
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteShift(${s.id})"><i class="bi bi-trash"></i></button>
+                        <td class="sch-name" data-label="Shift Name">${escHtml(s.name)}</td>
+                        <td class="sch-n" data-label="Start Time">${s.start_time}</td>
+                        <td class="sch-n" data-label="End Time">${s.end_time}</td>
+                        <td class="text-end" data-label="Actions">
+                            <button type="button" class="icon-btn is-brand" onclick="editShift(${s.id})" title="Edit" aria-label="Edit ${escHtml(s.name)}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                            <button type="button" class="icon-btn is-danger" onclick="deleteShift(${s.id})" title="Delete" aria-label="Delete ${escHtml(s.name)}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                         </td>
                     </tr>
                 `;
@@ -2224,28 +2087,27 @@
         // Wait briefly for events to be sure, though they should be cached in memory
         setTimeout(() => {
             const allEvents = calendar.getEvents();
-            // Fullcalendar event start is a Date object, we can format it to YYYY-MM-DD
-            const dayEvents = allEvents.filter(e => {
-                const eDate = e.start.toISOString().split('T')[0];
-                return eDate === dateStr;
-            });
+            // startStr memakai tanggal lokal. toISOString() memakai UTC, sehingga di WIB jadwal besok yang muncul.
+            const dayEvents = allEvents.filter(e => e.startStr.split('T')[0] === dateStr);
             
             let html = '';
             if (dayEvents.length === 0) {
-                html = '<div class="text-center p-4 text-muted">No schedules assigned for this day.</div>';
+                html = '<div class="jt-empty"><i class="bi bi-calendar-x" aria-hidden="true"></i><p>No schedules assigned for this day.</p></div>';
             } else {
-                html = '<ul class="list-group list-group-flush">';
+                html = '<ul class="sch-day">';
                 dayEvents.forEach(ev => {
                     const techName = escHtml(ev.title.split(' - ')[0]);
-                    const badgeLabel = ev.extendedProps.is_deployed ? `<i class="bi bi-geo-alt-fill me-1"></i>${escHtml(ev.extendedProps.site_name)}` : escHtml(ev.extendedProps.shift_name);
-                    html += `<li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                        <div>
-                            <span class="badge me-2 sch-evb tone-${EVENT_TONES[String(ev.backgroundColor || '').toLowerCase()] || 'brand'}">${badgeLabel}</span>
-                            <span class="fw-bold">${techName}</span>
-                            ${ev.extendedProps.is_deployed ? `<span class="badge bg-light text-dark border ms-1" style="font-size:0.75rem;">Shift: ${escHtml(ev.extendedProps.shift_name)} (${escHtml(ev.extendedProps.expected_time)})</span>` : ''}
-                            ${ev.extendedProps.is_overtime ? `<span class="badge sch-b-violet ms-2"><i class="bi bi-stopwatch me-1"></i>Lembur</span>` : ''}
+                    const badgeLabel = ev.extendedProps.is_deployed ? `<i class="bi bi-geo-alt-fill" aria-hidden="true"></i>${escHtml(ev.extendedProps.site_name)}` : escHtml(ev.extendedProps.shift_name);
+                    html += `<li class="tone-${EVENT_TONES[String(ev.backgroundColor || '').toLowerCase()] || 'brand'}">
+                        <div class="sch-day-main">
+                            <div class="sch-day-name">${techName}</div>
+                            <div class="sch-day-meta">
+                                <span class="jt-badge">${badgeLabel}</span>
+                                ${ev.extendedProps.is_deployed ? `<span>Shift: ${escHtml(ev.extendedProps.shift_name)} (${escHtml(ev.extendedProps.expected_time)})</span>` : ''}
+                                ${ev.extendedProps.is_overtime ? `<span class="jt-badge tone-violet"><i class="bi bi-stopwatch" aria-hidden="true"></i>Lembur</span>` : ''}
+                            </div>
                         </div>
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteEventFromDaily('${ev.id}')"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="icon-btn is-danger" onclick="deleteEventFromDaily('${ev.id}')" title="Hapus" aria-label="Hapus jadwal ${techName}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </li>`;
                 });
                 html += '</ul>';
@@ -2339,53 +2201,55 @@
         if (props.is_multiday && props.start_date && props.end_date) {
             const sFormatted = formatIndonesianDate(props.start_date);
             const eFormatted = formatIndonesianDate(props.end_date);
-            eDate = `<span class="fw-semibold text-primary">${sFormatted}</span> s/d <span class="fw-semibold text-primary">${eFormatted}</span> <span class="badge bg-primary text-white rounded-pill ms-1">${props.day_count} Hari</span>`;
+            eDate = `${sFormatted} s/d ${eFormatted} <span class="jt-badge tone-brand">${props.day_count} Hari</span>`;
         } else {
             eDate = event.start.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         }
         
         let statusHtml = '';
         if (props.status === 'Sesuai Jadwal') {
-            statusHtml = `<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Ontime</span>`;
+            statusHtml = `<span class="jt-badge tone-ok"><i class="bi bi-check-circle" aria-hidden="true"></i>Ontime</span>`;
         } else if (props.status === 'Belum Hadir') {
-            statusHtml = `<span class="badge bg-secondary">Belum Hadir</span>`;
+            statusHtml = `<span class="jt-badge tone-mute">Belum Hadir</span>`;
         } else if (props.status === 'Alpha') {
-            statusHtml = `<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Alpha</span>`;
+            statusHtml = `<span class="jt-badge tone-bad"><i class="bi bi-x-circle" aria-hidden="true"></i>Alpha</span>`;
         } else if (props.status === 'Hadir dalam Waktu Libur' || props.status === 'Hadir di Hari Libur' || (props.is_off_day && props.actual_in && props.actual_in !== '-' && !props.is_overtime)) {
-            statusHtml = `<span class="badge sch-b-brand"><i class="bi bi-calendar-check me-1"></i> Hadir dalam Waktu Libur</span>`;
+            statusHtml = `<span class="jt-badge tone-brand"><i class="bi bi-calendar-check" aria-hidden="true"></i>Hadir dalam Waktu Libur</span>`;
         } else if ((props.status === 'Lembur Hari Libur' || props.status === 'Lembur') && props.is_overtime) {
-            statusHtml = `<span class="badge sch-b-violet"><i class="bi bi-stopwatch me-1"></i> Lembur</span>`;
+            statusHtml = `<span class="jt-badge tone-violet"><i class="bi bi-stopwatch" aria-hidden="true"></i>Lembur</span>`;
         } else if (props.status === 'Libur') {
-            statusHtml = `<span class="badge bg-secondary"><i class="bi bi-moon me-1"></i> Libur / Off Day</span>`;
+            statusHtml = `<span class="jt-badge tone-mute"><i class="bi bi-moon" aria-hidden="true"></i>Libur / Off Day</span>`;
         } else {
-            statusHtml = `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> ${props.status}</span>`;
+            statusHtml = `<span class="jt-badge tone-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>${props.status}</span>`;
         }
 
-        let deployBanner = '';
-        if (props.is_deployed && props.site_name) {
-            deployBanner = `
-                <div class="alert alert-primary py-2 px-3 small rounded-3 mb-3 text-start border-primary">
-                    <div class="fw-bold text-primary"><i class="bi bi-geo-alt-fill me-1"></i> Penugasan Site: ${props.site_name}</div>
-                    <div class="text-dark small mt-1">Teknisi dipetakan bertugas di site <b>${props.site_name}</b> pada tanggal ini.</div>
-                    ${props.notes ? `<div class="text-dark small mt-1"><b>Catatan:</b> ${props.notes}</div>` : ''}
-                </div>
-            `;
-        }
+        const detailHead = `
+            <div>
+                <p class="sch-d-name">${props.user_name}</p>
+                <p class="sch-d-date">${eDate}</p>
+            </div>
+        `;
 
         let leaveBanner = '';
         if (props.is_cuti) {
             leaveBanner = `
-                <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3 text-start border-warning">
-                    <div class="fw-bold text-dark"><i class="bi bi-calendar-event me-1"></i> Jadwal Cuti: ${props.leave_type || 'Cuti'}</div>
-                    ${props.leave_reason && props.leave_reason !== '-' ? `<div class="text-muted mt-1"><b>Alasan:</b> ${props.leave_reason}</div>` : ''}
-                    ${props.replacement_name ? `<div class="mt-1 sch-t-ok fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Pengganti: ${props.replacement_name}</div>` : (props.replacement_status === 'pending' ? `<div class="mt-1 sch-t-bad fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Belum Ada Pengganti</div>` : '')}
+                <div class="cwf-banner tone-warn">
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                    <div class="cwf-banner-text">
+                        <strong>Jadwal Cuti: ${props.leave_type || 'Cuti'}</strong>
+                        ${props.leave_reason && props.leave_reason !== '-' ? `<div>Alasan: ${props.leave_reason}</div>` : ''}
+                        ${props.replacement_name ? `<div class="sch-t-ok"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Pengganti: ${props.replacement_name}</div>` : (props.replacement_status === 'pending' ? `<div class="sch-t-bad"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Belum Ada Pengganti</div>` : '')}
+                    </div>
                 </div>
             `;
         } else if (props.is_replacement) {
             leaveBanner = `
-                <div class="alert alert-info py-2 px-3 small rounded-3 mb-3 text-start border-info">
-                    <div class="fw-bold text-primary"><i class="bi bi-arrow-repeat me-1"></i> Teknisi Pengganti</div>
-                    <div class="text-dark small">Menggantikan shift <b>${props.replacing_user_name}</b> yang sedang cuti.</div>
+                <div class="cwf-banner tone-info">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    <div class="cwf-banner-text">
+                        <strong>Teknisi Pengganti</strong>
+                        <div>Menggantikan shift <b>${props.replacing_user_name}</b> yang sedang cuti.</div>
+                    </div>
                 </div>
             `;
         }
@@ -2393,38 +2257,28 @@
         let overtimeBanner = '';
         if (props.is_overtime) {
             overtimeBanner = `
-                <div class="alert sch-alert sch-alert-violet py-2 px-3 small rounded-3 mb-3 text-start">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="fw-bold"><i class="bi bi-stopwatch me-1"></i> Jadwal Lembur Resmi</div>
-                        <span class="badge rounded-pill sch-b-violet-solid">${props.overtime_hours || 0} Jam</span>
+                <div class="cwf-banner tone-violet">
+                    <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                    <div class="cwf-banner-text">
+                        <strong>Jadwal Lembur Resmi (${props.overtime_hours || 0} Jam)</strong>
+                        <div>Waktu: ${props.overtime_start || '-'} s/d ${props.overtime_end || '-'}</div>
+                        ${props.overtime_reason && props.overtime_reason !== '-' ? `<div>Keterangan: ${props.overtime_reason}</div>` : ''}
                     </div>
-                    <div class="mt-1 small"><b>Waktu:</b> ${props.overtime_start || '-'} s/d ${props.overtime_end || '-'}</div>
-                    ${props.overtime_reason && props.overtime_reason !== '-' ? `<div class="mt-1 small sch-alert-sub"><b>Keterangan:</b> ${props.overtime_reason}</div>` : ''}
                 </div>
             `;
         }
 
         if (props.is_deployed) {
             const deployHtml = `
-                <div class="text-center mb-4">
-                    <h5 class="fw-bold text-primary mb-1">${props.user_name}</h5>
-                    <div class="text-muted small">${eDate}</div>
-                </div>
-                <div class="card border-0 bg-primary bg-opacity-10 rounded-4 p-4 mb-3 text-start border-start border-4 border-primary">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="bi bi-geo-alt-fill text-primary fs-3 me-3"></i>
-                        <div>
-                            <div class="text-muted small fw-bold">Lokasi Penugasan Site</div>
-                            <h4 class="fw-bold text-dark mb-0">${props.site_name}</h4>
-                        </div>
+                ${detailHead}
+                <dl class="sch-d-facts">
+                    <div class="is-wide">
+                        <dt>Lokasi Penugasan Site</dt>
+                        <dd class="sch-d-site"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>${props.site_name}</dd>
                     </div>
-                    <div class="small text-muted mt-2">Teknisi dipetakan bertugas di site <b>${props.site_name}</b> pada tanggal ini.</div>
-                    ${props.notes ? `
-                    <div class="mt-3 p-2 px-3 rounded-3 bg-white border">
-                        <div class="text-muted small fw-bold"><i class="bi bi-sticky me-1 text-primary"></i>Catatan Penugasan / Work Order</div>
-                        <div class="text-dark small mt-1">${props.notes}</div>
-                    </div>` : ''}
-                </div>
+                    ${props.notes ? `<div class="is-wide"><dt>Catatan Penugasan / Work Order</dt><dd class="sch-d-note">${props.notes}</dd></div>` : ''}
+                </dl>
+                <p class="cwf-sec-sub">Teknisi dipetakan bertugas di site <b>${props.site_name}</b> pada tanggal ini.</p>
             `;
             document.getElementById('eventDetailsContent').innerHTML = deployHtml;
             const deleteBtn = document.getElementById('btnDeleteAssignment');
@@ -2445,52 +2299,33 @@
                 rawDate = `${year}-${month}-${day}`;
             }
             unassignedOvertimeBanner = `
-                <div class="alert sch-alert sch-alert-info py-2 px-3 small rounded-3 mb-3 text-start d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="fw-bold"><i class="bi bi-info-circle-fill me-1"></i> Hadir dalam Waktu Libur</div>
-                        <div class="small sch-alert-sub">Teknisi hadir tapi form lembur belum dibuat.</div>
+                <div class="cwf-banner tone-info">
+                    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                    <div class="cwf-banner-text">
+                        <strong>Hadir dalam Waktu Libur</strong>
+                        <div>Teknisi hadir tapi form lembur belum dibuat.</div>
+                        <button type="button" class="btn btn-sm sch-btn-violet mt-2" onclick="bootstrap.Modal.getInstance(document.getElementById('eventDetailsModal')).hide(); openInputLemburModal('${rawDate}', ${props.user_id});">
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Buat Lembur
+                        </button>
                     </div>
-                    <button type="button" class="btn btn-sm sch-btn-violet px-3 ms-2 text-nowrap" onclick="bootstrap.Modal.getInstance(document.getElementById('eventDetailsModal')).hide(); openInputLemburModal('${rawDate}', ${props.user_id});">
-                        <i class="bi bi-plus-circle me-1"></i> Buat Lembur
-                    </button>
                 </div>
             `;
         }
         
         const html = `
-            <div class="text-center mb-4">
-                <h5 class="fw-bold text-primary mb-1">${props.user_name}</h5>
-                <div class="text-muted small">${eDate}</div>
-            </div>
-            
-            ${deployBanner}
+            ${detailHead}
             ${leaveBanner}
             ${overtimeBanner}
             ${unassignedOvertimeBanner}
-
-            <div class="card border-0 bg-light rounded-3">
-                <div class="card-body">
-                    <div class="row text-center g-3">
-                        <div class="col-12 border-bottom pb-2">
-                            <div class="text-muted small mb-1">Assigned Shift</div>
-                            <div class="fw-bold">${props.shift_name}</div>
-                            <div class="small mt-1 badge bg-secondary bg-opacity-25 text-dark border">${props.expected_time}</div>
-                        </div>
-                        <div class="col-6 border-end">
-                            <div class="text-muted small mb-1">Clock In</div>
-                            <div class="fw-bold fs-5">${props.actual_in}</div>
-                        </div>
-                        <div class="col-6">
-                            <div class="text-muted small mb-1">Clock Out</div>
-                            <div class="fw-bold fs-5">${props.actual_out}</div>
-                        </div>
-                        <div class="col-12 pt-2 border-top">
-                            <div class="text-muted small mb-2">Status</div>
-                            ${statusHtml}
-                        </div>
-                    </div>
+            <dl class="sch-d-facts">
+                <div class="is-wide">
+                    <dt>Assigned Shift</dt>
+                    <dd>${props.shift_name} <span class="sch-d-time">${props.expected_time}</span></dd>
                 </div>
-            </div>
+                <div><dt>Clock In</dt><dd class="sch-d-clock">${props.actual_in}</dd></div>
+                <div><dt>Clock Out</dt><dd class="sch-d-clock">${props.actual_out}</dd></div>
+                <div class="is-wide"><dt>Status</dt><dd>${statusHtml}</dd></div>
+            </dl>
         `;
         
         document.getElementById('eventDetailsContent').innerHTML = html;
@@ -2549,7 +2384,7 @@
     // ==========================================
 
     // Initialize default dates
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayStr();
     if (document.getElementById('cutiStartDate')) {
         document.getElementById('cutiStartDate').value = todayStr;
         document.getElementById('cutiEndDate').value = todayStr;
@@ -2617,7 +2452,7 @@
                     select.innerHTML = '<option value="">-- Tidak ada teknisi lain pada hari ini --</option>';
                     if (selectElementId === 'cutiReplacementUserId') {
                         document.getElementById('replacementFeedbackText').innerHTML = `
-                            <span class="text-danger fw-bold"><i class="bi bi-exclamation-circle me-1"></i> Tidak ada teknisi lain yang terdaftar di site ini.</span>
+                            <span class="sch-t-bad"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Tidak ada teknisi lain yang terdaftar di site ini.</span>
                         `;
                     }
                     return;
@@ -2653,7 +2488,7 @@
 
                 if (selectElementId === 'cutiReplacementUserId') {
                     document.getElementById('replacementFeedbackText').innerHTML = `
-                        <i class="bi bi-check-circle-fill text-success me-1"></i> Ditemukan <b>${countOff} teknisi Off Day/Libur</b> dan <b>${countOther} teknisi dari shift lainnya</b>.
+                        <i class="bi bi-check-circle-fill sch-t-ok me-1" aria-hidden="true"></i>Ditemukan <b>${countOff} teknisi Off Day/Libur</b> dan <b>${countOther} teknisi dari shift lainnya</b>.
                     `;
                 }
             })
@@ -2731,7 +2566,7 @@
 
         const modalTitle = document.querySelector('#deployTechModal .modal-title');
         if (modalTitle) {
-            modalTitle.innerHTML = '<i class="bi bi-geo-alt-fill text-primary me-2"></i>Pemetaan Penugasan Teknisi ke Site';
+            modalTitle.innerHTML = '<i class="bi bi-geo-alt-fill me-2" aria-hidden="true"></i>Pemetaan Penugasan Teknisi ke Site';
         }
         const replaceInput = document.getElementById('deployReplaceSite');
         if (replaceInput) replaceInput.value = 'false';
@@ -2766,7 +2601,7 @@
 
         const modalTitle = document.querySelector('#deployTechModal .modal-title');
         if (modalTitle) {
-            modalTitle.innerHTML = `<i class="bi bi-pencil-square text-primary me-2"></i>Edit Penugasan Site: <strong>${siteName}</strong>`;
+            modalTitle.innerHTML = `<i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Edit Penugasan Site: ${escHtml(siteName)}`;
         }
 
         const siteSelect = document.getElementById('deploySiteId');
@@ -2958,11 +2793,7 @@
         document.querySelectorAll('.deploy-tech-checkbox').forEach(cb => {
             const item = cb.closest('.deploy-tech-item');
             if (item) {
-                if (cb.checked) {
-                    item.classList.add('bg-primary-subtle', 'border-primary');
-                } else {
-                    item.classList.remove('bg-primary-subtle', 'border-primary');
-                }
+                item.classList.toggle('is-on', cb.checked);
             }
         });
 
@@ -3002,13 +2833,13 @@
         const totalSchedules = techCount * workingDays;
         const notesPreview = (document.getElementById('deployNotes')?.value || '').trim();
         summaryEl.innerHTML = `
-            <div class="d-flex flex-column gap-1">
-                <div><i class="bi bi-calendar-range me-2 text-primary"></i><strong>${workingDays}</strong> hari kerja</div>
-                <div><i class="bi bi-people me-2 text-primary"></i><strong>${techCount}</strong> teknisi</div>
-                <div><i class="bi bi-pin-map me-2 text-primary"></i>Site: <strong>${siteName}</strong></div>
-                ${notesPreview ? `<div><i class="bi bi-sticky me-2 text-primary"></i>Catatan: <strong>${notesPreview}</strong></div>` : ''}
-                <div><i class="bi bi-list-check me-2 text-success"></i><strong>${totalSchedules}</strong> schedule akan dibuat</div>
-            </div>
+            <ul class="sch-sum">
+                <li><i class="bi bi-calendar-range" aria-hidden="true"></i><span><strong>${workingDays}</strong> hari kerja</span></li>
+                <li><i class="bi bi-people" aria-hidden="true"></i><span><strong>${techCount}</strong> teknisi</span></li>
+                <li><i class="bi bi-list-check" aria-hidden="true"></i><span><strong>${totalSchedules}</strong> schedule akan dibuat</span></li>
+                <li class="is-wide"><i class="bi bi-pin-map" aria-hidden="true"></i><span>Site: <strong>${escHtml(siteName)}</strong></span></li>
+                ${notesPreview ? `<li class="is-wide"><i class="bi bi-sticky" aria-hidden="true"></i><span>Catatan: <strong>${escHtml(notesPreview)}</strong></span></li>` : ''}
+            </ul>
         `;
     }
 
@@ -3028,7 +2859,7 @@
             .then(r => r.json())
             .then(users => {
                 if (users.length === 0) {
-                    loadingEl.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-people fs-4 d-block mb-2"></i>Tidak ada teknisi Kantor Pusat</div>';
+                    loadingEl.innerHTML = 'Tidak ada teknisi Kantor Pusat';
                     return;
                 }
 
@@ -3037,24 +2868,21 @@
                     const uNameLower = (user.name || '').toLowerCase();
                     const uNrpLower = (user.nrp || '').toLowerCase();
                     html += `
-                        <div class="deploy-tech-item p-2 rounded-3 mb-1 cursor-pointer border" data-name="${uNameLower}" data-nrp="${uNrpLower}">
-                            <div class="form-check m-0">
-                                <input class="form-check-input deploy-tech-checkbox cursor-pointer" type="checkbox" value="${user.id}" id="deployTech_${user.id}" onchange="syncDeployTechSelection()">
-                                <label class="form-check-label w-100 cursor-pointer" for="deployTech_${user.id}">
-                                    <span class="fw-medium text-dark">${user.name}</span>
-                                    <span class="text-muted small ms-2">${user.nrp || ''}</span>
-                                </label>
-                            </div>
-                        </div>
+                        <label class="sch-pick-item deploy-tech-item" data-name="${escHtml(uNameLower)}" data-nrp="${escHtml(uNrpLower)}">
+                            <input class="form-check-input deploy-tech-checkbox" type="checkbox" value="${user.id}" id="deployTech_${user.id}" onchange="syncDeployTechSelection()">
+                            <span class="sch-pick-name">${escHtml(user.name)}</span>
+                            <span class="sch-pick-nrp">${escHtml(user.nrp)}</span>
+                        </label>
                     `;
                 });
 
                 listEl.innerHTML = html;
                 loadingEl.classList.add('d-none');
                 listEl.classList.remove('d-none');
+                filterDeployTechList(); // hitung ulang setelah daftar selesai dimuat
             })
             .catch(err => {
-                loadingEl.innerHTML = '<div class="text-center text-danger py-3">Gagal memuat data teknisi</div>';
+                loadingEl.innerHTML = '<span class="sch-t-bad">Gagal memuat data teknisi</span>';
                 console.error('Error loading KP technicians:', err);
             });
     });
@@ -3067,7 +2895,7 @@
         document.getElementById('deploySummary').innerHTML = 'Pilih teknisi dan rentang tanggal untuk melihat ringkasan.';
         document.querySelectorAll('.deploy-tech-checkbox').forEach(cb => cb.checked = false);
         document.querySelectorAll('.deploy-tech-item').forEach(item => {
-            item.classList.remove('bg-primary-subtle', 'border-primary', 'd-none');
+            item.classList.remove('is-on', 'd-none');
         });
         if (document.getElementById('deployNotes')) document.getElementById('deployNotes').value = '';
         resetDeployTechFilter();
@@ -3428,38 +3256,32 @@
         const previewContent = document.getElementById('swapVisualContent');
 
         if (u1) {
-            info1.innerHTML = `<span class="badge ${u1.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${escHtml(u1.shift_name)}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${escHtml(u1.shift_time)}</div>`;
+            info1.innerHTML = `<span class="jt-badge tone-${u1.is_off_day ? 'mute' : 'brand'}">${escHtml(u1.shift_name)}</span><span>Jam: ${escHtml(u1.shift_time)}</span>`;
         } else {
-            info1.innerHTML = '<span class="text-muted">Pilih karyawan untuk melihat jadwal</span>';
+            info1.textContent = 'Pilih karyawan untuk melihat jadwal';
         }
 
         if (u2) {
-            info2.innerHTML = `<span class="badge ${u2.is_off_day ? 'bg-secondary' : 'bg-primary'} mb-1">${escHtml(u2.shift_name)}</span><div class="text-muted" style="font-size:0.75rem;">Jam: ${escHtml(u2.shift_time)}</div>`;
+            info2.innerHTML = `<span class="jt-badge tone-${u2.is_off_day ? 'mute' : 'brand'}">${escHtml(u2.shift_name)}</span><span>Jam: ${escHtml(u2.shift_time)}</span>`;
         } else {
-            info2.innerHTML = '<span class="text-muted">Pilih karyawan untuk melihat jadwal</span>';
+            info2.textContent = 'Pilih karyawan untuk melihat jadwal';
         }
 
         if (u1 && u2) {
             if (u1.id === u2.id) {
                 previewBox.classList.remove('d-none');
-                previewContent.innerHTML = '<div class="col-12 text-danger fw-bold"><i class="bi bi-exclamation-circle me-1"></i> Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama</div>';
+                previewContent.innerHTML = '<div class="is-wide sch-t-bad"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Karyawan 1 dan Karyawan 2 tidak boleh orang yang sama</div>';
                 return;
             }
             previewBox.classList.remove('d-none');
             previewContent.innerHTML = `
-                <div class="col-6 border-end">
-                    <div class="text-muted fw-bold">${escHtml(u1.name)}</div>
-                    <div class="mt-1">
-                        <span class="text-decoration-line-through text-muted me-1">${escHtml(u1.shift_name)}</span><i class="bi bi-arrow-right mx-1" aria-hidden="true"></i> 
-                        <span class="badge bg-success">${escHtml(u2.shift_name)}</span>
-                    </div>
+                <div>
+                    <div class="sch-name">${escHtml(u1.name)}</div>
+                    <div class="sch-result-row"><s>${escHtml(u1.shift_name)}</s><i class="bi bi-arrow-right" aria-hidden="true"></i><span class="jt-badge tone-ok">${escHtml(u2.shift_name)}</span></div>
                 </div>
-                <div class="col-6">
-                    <div class="text-muted fw-bold">${escHtml(u2.name)}</div>
-                    <div class="mt-1">
-                        <span class="text-decoration-line-through text-muted me-1">${escHtml(u2.shift_name)}</span><i class="bi bi-arrow-right mx-1" aria-hidden="true"></i> 
-                        <span class="badge bg-success">${escHtml(u1.shift_name)}</span>
-                    </div>
+                <div>
+                    <div class="sch-name">${escHtml(u2.name)}</div>
+                    <div class="sch-result-row"><s>${escHtml(u2.shift_name)}</s><i class="bi bi-arrow-right" aria-hidden="true"></i><span class="jt-badge tone-ok">${escHtml(u1.shift_name)}</span></div>
                 </div>
             `;
         } else {
@@ -3472,9 +3294,9 @@
         const u = swapUsersList.find(x => x.id === id);
         const info = document.getElementById('changeUserShiftInfo');
         if (u) {
-            info.innerHTML = `Jadwal saat ini: <b class="text-primary">${u.shift_name}</b> (${u.shift_time})`;
+            info.innerHTML = `Jadwal saat ini: <b>${escHtml(u.shift_name)}</b> (${escHtml(u.shift_time)})`;
         } else {
-            info.innerHTML = '<span class="text-muted">Jadwal saat ini: -</span>';
+            info.textContent = 'Jadwal saat ini: -';
         }
     }
 
@@ -3567,7 +3389,7 @@
     // OVERTIME / LEMBUR MANAGEMENT JAVASCRIPT
     // ==========================================
 
-    const todayDateStr = new Date().toISOString().split('T')[0];
+    const todayDateStr = getLocalTodayStr();
     if (document.getElementById('lemburStartDate')) {
         document.getElementById('lemburStartDate').value = todayDateStr;
         document.getElementById('lemburEndDate').value = todayDateStr;
@@ -3609,15 +3431,15 @@
         if (diffMs <= 0) {
             preview.innerText = "Waktu selesai harus lebih besar dari mulai";
             box.dataset.state = 'bad';
-            badge.className = "badge rounded-pill px-3 py-2 sch-b-bad-solid";
-            badge.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Tidak Valid';
+            badge.className = "jt-badge tone-bad";
+            badge.innerHTML = '<i class="bi bi-exclamation-circle" aria-hidden="true"></i>Tidak Valid';
             btn.disabled = true;
         } else {
             const hours = (diffMs / (1000 * 60 * 60)).toFixed(1);
             preview.innerText = `${hours} Jam`;
             box.dataset.state = 'ok';
-            badge.className = "badge rounded-pill px-3 py-2 sch-b-violet-solid";
-            badge.innerHTML = '<i class="bi bi-check-circle me-1"></i> Valid';
+            badge.className = "jt-badge tone-violet";
+            badge.innerHTML = '<i class="bi bi-check-circle" aria-hidden="true"></i>Valid';
             btn.disabled = false;
         }
     }
@@ -3626,7 +3448,7 @@
         const dailyModal = bootstrap.Modal.getInstance(document.getElementById('dailyScheduleModal'));
         if (dailyModal) dailyModal.hide();
 
-        const d = dateStr || new Date().toISOString().split('T')[0];
+        const d = dateStr || getLocalTodayStr();
         document.getElementById('lemburStartDate').value = d;
         document.getElementById('lemburEndDate').value = d;
         document.getElementById('lemburStartTime').value = "17:00";

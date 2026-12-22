@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cmms-full-cache-v41';
+const CACHE_NAME = 'cmms-full-cache-v42';
 const CORE_ROUTES = [
   '/static/offline.html',
   '/static/css/app.css',
@@ -84,7 +84,10 @@ self.addEventListener('fetch', (event) => {
           const isHTMLPage = req.mode === 'navigate' || 
                              (req.headers.get('accept') && req.headers.get('accept').includes('text/html'));
           if (isHTMLPage && !req.url.match(/\.(css|js|png|jpg|jpeg|svg|woff2?|ttf|eot)$/i)) {
-            return caches.match('/work-orders/') || caches.match('/work_orders/') || caches.match('/static/offline.html') || caches.match('/');
+            // caches.match mengembalikan Promise (selalu truthy), jadi hasilnya harus diperiksa satu per satu
+            return ['/work-orders/', '/work_orders/', '/static/offline.html', '/'].reduce(
+              (prev, url) => prev.then(found => found || caches.match(url)), Promise.resolve()
+            );
           }
 
           return null;
