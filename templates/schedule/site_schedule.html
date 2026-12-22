@@ -8,6 +8,23 @@
 
 {% block page_head %}
 {% call page_head(site.name ~ ' - Team Schedule', back_url=(none if is_kantor_pusat else url_for('schedule.index')), back_label='Back to Sites') %}
+<div class="dropdown{% if not is_kantor_pusat %} flex-fill flex-md-grow-0{% endif %}">
+    <button type="button" class="btn btn-outline-secondary dropdown-toggle{% if not is_kantor_pusat %} ph-btn-main w-100{% endif %}" data-bs-toggle="dropdown" aria-expanded="false" title="Kelola Jadwal">
+        <i class="bi bi-calendar2-week" aria-hidden="true"></i><span class="ph-btn-text">Kelola Jadwal</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li><button type="button" class="dropdown-item" onclick="openInputCutiModal()"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Input Cuti</button></li>
+        {% if not is_kantor_pusat %}
+        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#swapShiftModal"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Tukar/Ubah Shift</button></li>
+        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#manageShiftsModal"><i class="bi bi-clock me-2" aria-hidden="true"></i>Kelola Shift</button></li>
+        {% endif %}
+        <li><hr class="dropdown-divider"></li>
+        {% if not is_kantor_pusat %}
+        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importScheduleModal"><i class="bi bi-upload me-2" aria-hidden="true"></i>Impor Jadwal</button></li>
+        {% endif %}
+        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importAbsensiModal"><i class="bi bi-upload me-2" aria-hidden="true"></i>Impor Absensi</button></li>
+    </ul>
+</div>
 {% if is_kantor_pusat %}
 <button type="button" class="btn btn-primary ph-btn-main" data-bs-toggle="modal" data-bs-target="#deployTechModal">
     <i class="bi bi-person-badge" aria-hidden="true"></i><span class="ph-btn-text">Assign Technician</span>
@@ -339,7 +356,7 @@
 
 <!-- Daily Schedule Modal -->
 <div class="modal fade" id="dailyScheduleModal" tabindex="-1" aria-labelledby="dailyScheduleTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="--bs-modal-width: 40rem">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="dailyScheduleTitle"><i class="bi bi-calendar-day me-2" aria-hidden="true"></i>Schedule for <span id="dailyScheduleDateDisplay"></span></h5>
@@ -352,6 +369,9 @@
             </div>
             <div class="modal-footer sch-modal-foot">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-primary" onclick="openInputCutiModal(selectedDateStr)">
+                    <i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Input Cuti
+                </button>
                 <button type="button" class="btn sch-btn-violet" onclick="openInputLemburModal(selectedDateStr)">
                     <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>Input Lembur
                 </button>
@@ -2119,6 +2139,12 @@
     }
 
     window.deleteEventFromDaily = function(eventId) {
+        // Cuti dibatalkan lewat datanya, supaya shift karyawan dan pengganti ikut kembali.
+        const ev = calendar.getEventById(String(eventId));
+        if(ev && ev.extendedProps.is_cuti && ev.extendedProps.leave_id) {
+            deleteLeave(ev.extendedProps.leave_id);
+            return;
+        }
         if(confirm('Are you sure you want to delete this assignment?')) {
             if(String(eventId).startsWith('ot-')) {
                 const otId = String(eventId).split('-')[1];
@@ -2164,7 +2190,7 @@
     
     function openAssignModal(dateStr) {
         if(availableShifts.length === 0) {
-            alert("Please create at least one shift for this site first using 'Manage Shifts'.");
+            alert("Please create at least one shift for this site first using 'Kelola Jadwal' > 'Kelola Shift'.");
             return;
         }
         document.getElementById('assignDate').value = dateStr;
@@ -2188,6 +2214,7 @@
     }
 
     let currentEventId = null;
+    let currentLeaveId = null;
     let currentEventAssignmentIds = null;
     function openEventDetails(event) {
         currentEventId = event.id;
@@ -2195,6 +2222,7 @@
 
         // Semua teks dari API masuk ke innerHTML di bawah, jadi di-escape sekali di sini.
         const rawProps = event.extendedProps || {};
+        currentLeaveId = (rawProps.is_cuti && rawProps.leave_id) || null;
         const props = {};
         Object.keys(rawProps).forEach(k => { props[k] = (typeof rawProps[k] === 'string') ? escHtml(rawProps[k]) : rawProps[k]; });
         let eDate = '';
@@ -2239,6 +2267,7 @@
                         <strong>Jadwal Cuti: ${props.leave_type || 'Cuti'}</strong>
                         ${props.leave_reason && props.leave_reason !== '-' ? `<div>Alasan: ${props.leave_reason}</div>` : ''}
                         ${props.replacement_name ? `<div class="sch-t-ok"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Pengganti: ${props.replacement_name}</div>` : (props.replacement_status === 'pending' ? `<div class="sch-t-bad"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Belum Ada Pengganti</div>` : '')}
+                        ${props.leave_id && props.replacement_status === 'pending' ? `<button type="button" class="btn btn-sm btn-primary mt-2" onclick="openReplacementFromDetails(${props.leave_id})"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Tentukan Pengganti</button>` : ''}
                     </div>
                 </div>
             `;
@@ -2332,6 +2361,8 @@
         const deleteBtn = document.getElementById('btnDeleteAssignment');
         if (String(currentEventId).startsWith('ot-')) {
             deleteBtn.innerHTML = '<i class="bi bi-trash"></i> Hapus Jadwal Lembur';
+        } else if (currentLeaveId) {
+            deleteBtn.innerHTML = '<i class="bi bi-trash"></i> Batalkan Cuti';
         } else {
             deleteBtn.innerHTML = '<i class="bi bi-trash"></i> Delete Assignment';
         }
@@ -2342,6 +2373,10 @@
     if (btnDeleteAssignment) {
         btnDeleteAssignment.addEventListener('click', function() {
             if(!currentEventId) return;
+            if(currentLeaveId) {
+                deleteLeave(currentLeaveId);
+                return;
+            }
             if(String(currentEventId).startsWith('ot-')) {
                 const otId = String(currentEventId).split('-')[1];
                 if(confirm("Apakah Anda yakin ingin menghapus jadwal lembur ini?")) {
@@ -2403,6 +2438,18 @@
             repSection.classList.add('d-none');
             document.getElementById('cutiReplacementUserId').value = '';
         }
+    }
+
+    function openInputCutiModal(dateStr) {
+        const dailyModal = bootstrap.Modal.getInstance(document.getElementById('dailyScheduleModal'));
+        if (dailyModal) dailyModal.hide();
+
+        const d = dateStr || getLocalTodayStr();
+        document.getElementById('inputCutiForm').reset();
+        document.getElementById('cutiStartDate').value = d;
+        document.getElementById('cutiEndDate').value = d;
+        toggleReplacementSection();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('inputCutiModal')).show();
     }
 
     function onCutiDateChange() {
@@ -3097,6 +3144,24 @@
         new bootstrap.Modal(document.getElementById('assignReplacementModal')).show();
     }
 
+    // Acara kalender hanya memuat satu hari dan shift-nya sudah menjadi Cuti,
+    // jadi rentang tanggal dan shift asli diambil dari data cutinya.
+    function openReplacementFromDetails(leaveId) {
+        fetch(`/api/leaves/${siteId}?status=pending`)
+            .then(r => r.json())
+            .then(data => {
+                const l = (data.leaves || []).find(x => x.id === leaveId);
+                if (!l) {
+                    alert('Data cuti tidak ditemukan. Muat ulang halaman ini.');
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('eventDetailsModal')).hide();
+                openAssignReplacementModal(l.id, l.user_name, l.start_date, l.original_shift_name);
+                document.getElementById('modalAssignDateAndShift').innerText = `${l.date_display} (Shift: ${l.original_shift_name})`;
+            })
+            .catch(() => alert('Terjadi kesalahan koneksi.'));
+    }
+
     // Handle Assign Replacement Submit
     document.getElementById('assignReplacementForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -3152,6 +3217,7 @@
             .then(r => r.json())
             .then(res => {
                 if (res.success) {
+                    ['eventDetailsModal', 'dailyScheduleModal'].forEach(id => bootstrap.Modal.getInstance(document.getElementById(id))?.hide());
                     loadLeavesData();
                     refetchAllCalendars();
                     alert(res.message);
