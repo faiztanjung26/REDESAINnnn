@@ -1004,7 +1004,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Indicate loading
         if (valContainer) valContainer.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
         
-        fetch(`/meter/${meterId}/live`)
+        fetch(`/assets/meter/${meterId}/live`)
             .then(res => res.json())
             .then(data => {
                 if (data.success && valContainer) {

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, Response
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, Response, jsonify
 from flask_login import login_required, current_user
 from models import db, Asset, Site, Category, Location, SubCategory, ProjectCode
 from datetime import datetime
