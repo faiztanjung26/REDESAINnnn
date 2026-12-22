@@ -3024,6 +3024,16 @@ Pedoman Menjawab:
     
 
             
+    # Halaman galat untuk navigasi browser. Skrip halaman, API, dan aplikasi HP tetap menerima jawaban bawaan.
+    def halaman_galat(e):
+        if 'text/html' not in request.headers.get('Accept', '') or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return e
+        # Lewat jinja_env, bukan render_template, supaya tidak memuat user dari database yang mungkin sedang mati
+        return app.jinja_env.get_template('error.html').render(kode=e.code), e.code
+
+    for kode in (403, 404, 500):
+        app.register_error_handler(kode, halaman_galat)
+
     # AUTO-PATCH FORMS FOR CSRF
     import re
     template_dir = os.path.join(os.path.dirname(os.path.abspath(__name__)), 'templates')

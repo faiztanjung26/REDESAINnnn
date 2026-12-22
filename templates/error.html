@@ -1,0 +1,30 @@
+{% extends "auth/_auth_layout.html" %}
+
+{# Halaman galat 403, 404, dan 500, dirender dari halaman_galat() di app.py. Konteks: kode.
+   Jangan memakai current_user atau data dari database di sini: halaman ini juga tampil saat database mati. #}
+
+{% set judul, pesan, nada, ikon = {
+    403: ('Akses Ditolak', 'Akun Anda tidak punya izin untuk halaman atau tindakan ini. Hubungi admin jika Anda memerlukannya.', 'bg-warn-bg text-warn-ink', 'ti-lock'),
+    404: ('Halaman Tidak Ditemukan', 'Alamatnya mungkin salah, atau datanya sudah dihapus.', 'bg-info-bg text-info-ink', 'ti-info-circle'),
+    500: ('Terjadi Kesalahan di Server', 'Permintaan Anda gagal diproses, dan perubahan terakhir mungkin belum tersimpan. Coba lagi sebentar lagi. Jika tetap gagal, hubungi admin.', 'bg-bad-bg text-bad-ink', 'ti-alert-triangle')
+}[kode] %}
+
+{% block lang %}id{% endblock %}
+{% block title %}{{ judul }} - Portal Engineer{% endblock %}
+
+{% block card %}
+                <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+                    <header class="flex items-center gap-4 border-b border-line px-6 py-5 sm:px-8 {{ nada }}">
+                        <svg class="size-10 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#{{ ikon }}"/></svg>
+                        <div>
+                            <h1 class="text-xl font-semibold tracking-tight">{{ judul }}</h1>
+                            <p class="mt-0.5 text-sm">Kode {{ kode }}</p>
+                        </div>
+                    </header>
+                    <p class="px-6 py-6 text-base leading-relaxed text-ink-soft sm:px-8">{{ pesan }}</p>
+                    <div class="space-y-3 px-6 pb-6 sm:px-8 sm:pb-8">
+                        <a href="{{ url_for('dashboard') }}" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-base font-semibold text-white no-underline transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Ke Dashboard</a>
+                        <button type="button" onclick="history.length > 1 ? history.back() : location.assign('{{ url_for('dashboard') }}')" class="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface text-sm font-medium text-ink-soft transition hover:border-line-strong hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">Kembali</button>
+                    </div>
+                </div>
+{% endblock %}
